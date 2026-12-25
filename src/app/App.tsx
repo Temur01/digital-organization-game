@@ -10,7 +10,7 @@ import type { AppScreen } from '../types/models';
 import { Toasts } from '../ui/Toasts';
 import { useReducedMotion } from './hooks';
 import { isLowPowerDevice } from './device';
-import { AuthScreen, GameScreen, LeaderboardScreen, ProfileScreen, QuizScreen, ScreenBoundary, ScreenFallback, ShootingScreen } from './lazyScreens';
+import { AuthScreen, GameScreen, GroupsScreen, LeaderboardScreen, OrganizationScreen, ProfileScreen, QuizScreen, ScreenBoundary, ScreenFallback, ShootingScreen } from './lazyScreens';
 import { useAuthStore } from './auth';
 import { audioManager, installAudioLifecycle } from '../game/audio';
 import { musicForRoom } from '../game/audio/audioConfig';
@@ -33,6 +33,8 @@ const SCREENS: Record<AppScreen, ComponentType> = {
   quiz: QuizScreen,
   shooting: ShootingScreen,
   leaderboard: LeaderboardScreen,
+  organization: OrganizationScreen,
+  groups: GroupsScreen,
 };
 
 export function App() {

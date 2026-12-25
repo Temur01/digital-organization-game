@@ -7,7 +7,7 @@ The current version includes 14 missions, five knowledge quizzes (65 questions a
 
 - Architecture and development rules: [`CLAUDE.md`](CLAUDE.md).
 - Original product specification: [`docs/MVP-SPEC.md`](docs/MVP-SPEC.md). Some decisions there (PixiJS, 3 missions, magic link) are outdated; the code and README are authoritative.
-- Current feature notes: [`docs/features/README.md`](docs/features/README.md) — characters and NPC appearance, mission chapters, room rendering, and player guidance.
+- Current feature notes: [`docs/features/README.md`](docs/features/README.md) — characters, mission chapters, room rendering and 3D shape recommendations, player guidance, and proposed organization/group competition.
 - UX issue and fix proposals: [`docs/UI-UX-PROBLEMS-AND-SOLUTIONS.md`](docs/UI-UX-PROBLEMS-AND-SOLUTIONS.md).
 - Project optimization review: [`docs/PROJECT-OPTIMIZATION.md`](docs/PROJECT-OPTIMIZATION.md).
 
@@ -29,6 +29,8 @@ bun run dev        # http://localhost:5173
 | `bun run typecheck` | `tsc --noEmit` |
 | `bun run db:migrate` | Apply Supabase migrations (`supabase/migrations/*.sql`) |
 | `bun run db:status` | Show which migrations have been applied |
+| `bun run db:test` | Test database rules on a temporary local PostgreSQL (never touches Supabase) |
+| `bun run db:org-admin <email> ["Name"]` | Create the organization and appoint its first administrator |
 | `bun run db:verify` | Check connection, email auth, tables, RLS, and leaderboard (publishable key only) |
 
 `dist/` can be served by any static web server. It cannot be opened via `file://` because it uses ES modules.
@@ -51,6 +53,10 @@ Supabase is optional: without `.env.local` the game runs entirely in guest mode 
 6. In production, connect your own mail service via **Authentication → Emails → SMTP** — Supabase's built-in mailer is limited to a few messages per hour.
 7. (Optional) Translate the confirmation and **Reset Password** email templates under **Authentication → Emails** into Uzbek.
 
+### Organization and groups (optional)
+
+After `bun run db:migrate`, the person who will manage the organization registers in the game, and the project owner runs `bun run db:org-admin <email> "Name"`. The administrator then opens Profil → Tashkilot, creates an invite code, and shares the link. Members can form groups and compete (`#/guruhlar`). The anonymous report stays off until the administrator enables it and at least five members opt in. Details: [docs/features/organizations-and-group-competition.md](docs/features/organizations-and-group-competition.md).
+
 ### Password reset
 
 "Parolni unutdingizmi?" on the sign-in tab sends a reset link through Supabase Auth's email service (`resetPasswordForEmail`). The link opens the game, which shows a "Yangi parol" form and saves it with `updateUser`. The link must be opened in the same browser where it was requested (PKCE); otherwise the game reports that the link is invalid and offers to send a new one. The response is the same whether or not an account exists for the email, so the form does not reveal who is registered.
@@ -63,7 +69,7 @@ Sign-in flow: register (name, position, email, password) or sign in with email +
 
 ### 3D target range
 
-`#/nishon` (opened from the quiz page or the map) is a 3D practice hall with three modes: **Tahdid ovi** (shoot incoming threats, let safe items pass; 3 waves of 8), **To‘g‘ri javobni ur** (shoot the panel with the right answer), and **Haqiqat yoki afsona**. Mouse, touch, and number keys work; "Ro‘yxat rejimi" plays the same content without 3D or time pressure and is used automatically when WebGL is unavailable. Results are practice only and never reach the leaderboard. Animated virus creatures burst out of threats after the player decides, taunt from beside the answer panels, and roam the back of the hall (`src/game/three/creatures.ts`). Hunt items live in `src/content/quiz/threats.ts`.
+`#/nishon` (opened from the quiz page or the map) is a 3D practice hall with three modes: **Tahdid ovi** (shoot incoming threats, let safe items pass; 3 waves of 8), **To‘g‘ri javobni ur** (shoot the panel with the right answer), and **Haqiqat yoki afsona**. Mouse, touch, and number keys work; "Ro‘yxat rejimi" plays the same content without 3D or time pressure and is used automatically when WebGL is unavailable. Results are practice only and never reach the leaderboard. Animated virus creatures burst out of threats after the player decides, taunt from beside the answer panels, and roam the back of the hall (`src/game/three/creatures.ts`). Each wave has its own colour theme, and a combo meter shows the points for the next hit. Hunt items live in `src/content/quiz/threats.ts`.
 
 ## Organization customization
 
@@ -116,6 +122,7 @@ Every screen has its own URL — refreshing keeps you on that screen, and the br
 | `#/missiya/<id>/oyin` | Gameplay |
 | `#/natija/<id>` | Result |
 | `#/nishon` | 3D target range |
+| `#/tashkilot` · `#/guruhlar` | Organization, groups (`?kod=…` pre-fills an invite code) |
 | `#/sinov` · `#/reyting` · `#/kirish` · `#/profil` · `#/sozlamalar` | Quiz, leaderboard, sign-in, profile, settings |
 
 - Hash routing was chosen because the build uses relative paths (`base: './'`) — it works on any static host with no server configuration.

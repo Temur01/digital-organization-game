@@ -54,5 +54,18 @@ for (const table of ['profiles', 'mission_results', 'quiz_results']) {
   } else bad(`Reyting funksiyasi: HTTP ${res.status} — migratsiya qo‘llanmagan bo‘lishi mumkin`);
 }
 
+// Tashkilot va guruhlar: jadvallar ham, funksiyalar ham mehmonga butunlay yopiq bo‘lishi kerak
+for (const table of ['organizations', 'organization_memberships', 'groups', 'group_memberships']) {
+  const res = await fetch(`${url}/rest/v1/${table}?select=*&limit=1`, { headers });
+  if (res.status === 404) bad(`Jadval «${table}» yo‘q — migratsiya qo‘llanmagan (bun run db:migrate)`);
+  else if (res.ok) bad(`Jadval «${table}» mehmonga ochiq — huquqlar tekshirilsin!`);
+  else ok(`Jadval «${table}» brauzerga yopiq`);
+}
+for (const fn of ['org_state', 'groups_list']) {
+  const res = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: '{}' });
+  if (res.ok) bad(`Funksiya «${fn}» mehmonga ochiq!`);
+  else if (res.status !== 404) ok(`Funksiya «${fn}» faqat kirgan foydalanuvchiga`);
+}
+
 console.log(failed === 0 ? '\n✓ Hammasi tayyor — o‘yinda kirib ko‘rishingiz mumkin.' : `\n${failed} ta muammo topildi.`);
 process.exit(failed === 0 ? 0 : 1);

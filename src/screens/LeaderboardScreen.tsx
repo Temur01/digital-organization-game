@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuthStore } from '../app/auth';
 import { useScreenHeading } from '../app/hooks';
 import { useGameStore } from '../app/store';
+import { groups } from '../content/uz/community';
 import { leaderboard as t } from '../content/uz/extra';
 import { supabase, type LeaderboardRow } from '../lib/supabase';
 import { Button } from '../ui/Button';
@@ -139,6 +140,9 @@ export function LeaderboardScreen() {
         <div className={styles.row}>
           <Button variant="ghost" onClick={closeAux}>
             ← {t.back}
+          </Button>
+          <Button variant="secondary" onClick={() => openAux('groups')}>
+            🤝 {groups.title}
           </Button>
           {supabase && status !== 'signedIn' && <Button onClick={() => openAux('auth')}>{t.guestCta} →</Button>}
         </div>

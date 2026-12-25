@@ -19,6 +19,8 @@
     "db:migrate": "bun scripts/migrate.ts",
     "db:status": "bun scripts/migrate.ts --status",
     "db:verify": "bun scripts/verify.ts",
+    "db:org-admin": "bun scripts/migrate.ts --org-admin",
+    "db:test": "bun scripts/db-test.ts",
     "content:audit": "vite build --ssr scripts/content-audit.ts --outDir node_modules/.cache/content-audit --logLevel warn && node --env-file=.env node_modules/.cache/content-audit/content-audit.js"
   },
   "dependencies": {

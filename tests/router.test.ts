@@ -18,6 +18,8 @@ describe('marshrutlar', () => {
     ['#/qahramon', { screen: 'characterSelect' }],
     ['#/sinov', { screen: 'quiz' }],
     ['#/nishon', { screen: 'shooting' }],
+    ['#/guruhlar', { screen: 'groups' }],
+    ['#/tashkilot', { screen: 'organization' }],
     ['#/reyting', { screen: 'leaderboard' }],
     ['#/kirish', { screen: 'auth' }],
     ['#/profil', { screen: 'profile' }],

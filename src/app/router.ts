@@ -1,5 +1,6 @@
 import { MISSIONS } from '../missions/data';
 import type { AppScreen, MissionId } from '../types/models';
+import { saveInvite } from './session';
 import { useGameStore, type GameStore } from './store';
 
 /**
@@ -19,6 +20,8 @@ export type Route =
   | { screen: 'quiz' }
   | { screen: 'shooting' }
   | { screen: 'leaderboard' }
+  | { screen: 'organization' }
+  | { screen: 'groups' }
   | { screen: 'briefing'; missionId: MissionId }
   | { screen: 'playing'; missionId: MissionId }
   | { screen: 'result'; missionId: MissionId };
@@ -33,6 +36,8 @@ const STATIC: Record<string, Route['screen']> = {
   sinov: 'quiz',
   nishon: 'shooting',
   reyting: 'leaderboard',
+  tashkilot: 'organization',
+  guruhlar: 'groups',
 };
 const SLUG = Object.fromEntries(Object.entries(STATIC).map(([slug, screen]) => [screen, slug])) as Record<string, string>;
 
@@ -45,6 +50,14 @@ export function parseHash(hash: string): Route {
   if (head === 'natija' && isMission(id)) return { screen: 'result', missionId: id };
   const screen = STATIC[head];
   return screen ? ({ screen } as Route) : { screen: 'title' };
+}
+
+/** Taklif havolasi (#/guruhlar?kod=…): kod eslab qolinadi, manzildan esa o‘chadi. Qo‘shilish baribir tasdiqni kutadi. */
+export function stashInvite(hash: string): void {
+  const [path, query] = hash.split('?');
+  const { screen } = parseHash(path ?? '');
+  const code = new URLSearchParams(query ?? '').get('kod');
+  if (code && /^[A-Za-z0-9-]{6,20}$/.test(code) && (screen === 'groups' || screen === 'organization')) saveInvite({ kind: screen, code });
 }
 
 export function hashFor(route: Route): string {
@@ -101,6 +114,8 @@ export function applyRoute(route: Route): void {
     case 'quiz':
     case 'shooting':
     case 'leaderboard':
+    case 'organization':
+    case 'groups':
       return s.openAux(route.screen);
     case 'settings':
       return s.openSettings();
@@ -125,6 +140,7 @@ export function startRouter(): () => void {
     else window.history.pushState(null, '', url);
   };
 
+  stashInvite(window.location.hash);
   applying = true;
   applyRoute(parseHash(window.location.hash));
   applying = false;
@@ -148,6 +164,7 @@ export function startRouter(): () => void {
   const onPop = () => {
     const s = useGameStore.getState();
     const target = parseHash(window.location.hash);
+    stashInvite(window.location.hash);
     if (s.screen === 'playing' && s.mission && target.screen !== 'playing') {
       // Tasodifiy «Orqaga» — missiya progressi yo‘qolmasin: URL’ni qaytarib, pauza menyusini ochamiz
       window.history.pushState(null, '', hashFor(routeFromState(s)));

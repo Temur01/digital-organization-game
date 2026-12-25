@@ -4,6 +4,7 @@
  *   bun run db:migrate          — kutilayotgan migratsiyalarni qo‘llaydi
  *   bun run db:status           — holat (hech narsa o‘zgartirilmaydi)
  *   bun run db:migrate --dry-run
+ *   bun run db:org-admin <email> ["Tashkilot nomi"] — tashkilotni yaratadi va birinchi administratorni tayinlaydi
  *
  * Ikki ulanish usuli (.env.local — Bun uni o‘zi o‘qiydi; ikkalasi ham MAXFIY, VITE_ prefiksisiz!):
  *   1) SUPABASE_ACCESS_TOKEN — Personal Access Token (https://supabase.com/dashboard/account/tokens).
@@ -17,11 +18,13 @@
 import { SQL } from 'bun';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { companyConfig } from '../src/app/config';
 
 const MIGRATIONS_DIR = join(import.meta.dir, '..', 'supabase', 'migrations');
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const statusOnly = args.includes('--status');
+const orgAdmin = args.includes('--org-admin');
 const via = args.find((a) => a.startsWith('--via='))?.slice('--via='.length);
 
 interface Driver {
@@ -134,9 +137,15 @@ try {
   const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith('.sql')).sort();
   const pending = files.filter((f) => !applied.has(f));
 
-  for (const f of files) console.log(`  ${applied.has(f) ? '✓ qo‘llangan ' : '• kutilmoqda '} ${f}`);
+  if (!orgAdmin) for (const f of files) console.log(`  ${applied.has(f) ? '✓ qo‘llangan ' : '• kutilmoqda '} ${f}`);
 
-  if (pending.length === 0) {
+  if (orgAdmin) {
+    const [email, name = companyConfig.name] = args.filter((a) => !a.startsWith('--'));
+    if (!email?.includes('@')) throw new Error('Foydalanish: bun run db:org-admin <email> ["Tashkilot nomi"]');
+    if (pending.length > 0) throw new Error('Avval migratsiyalarni qo‘llang: bun run db:migrate');
+    await driver.query(`select private.setup_organization(${quote(name)}, ${quote(email)})`);
+    console.log(`✓ «${name}» tayyor. Administrator o‘yinda Profil → Tashkilot bo‘limini ochib, taklif kodini yaratadi.`);
+  } else if (pending.length === 0) {
     console.log('✓ Hamma migratsiyalar qo‘llangan.');
   } else if (statusOnly) {
     console.log(`${pending.length} ta migratsiya kutilmoqda — qo‘llash uchun: bun run db:migrate`);

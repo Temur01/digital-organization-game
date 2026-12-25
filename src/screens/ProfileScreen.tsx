@@ -1,12 +1,15 @@
 import { motion } from 'motion/react';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useAuthStore } from '../app/auth';
+import { community } from '../app/community';
 import { companyConfig } from '../app/config';
 import { useScreenHeading } from '../app/hooks';
 import { totalStars, useGameStore } from '../app/store';
+import { groups, org } from '../content/uz/community';
 import { auth as ta, profile as t } from '../content/uz/extra';
 import { MISSION_LIST } from '../missions/data';
 import { Button } from '../ui/Button';
+import { useReply } from '../ui/Community';
 import { GenderPicker } from '../ui/GenderPicker';
 import { Select, type SelectOption } from '../ui/Select';
 import styles from './extra.module.css';
@@ -18,6 +21,27 @@ function initials(name: string): string {
     .slice(0, 2)
     .map((p) => p[0]!.toUpperCase())
     .join('');
+}
+
+function OrganizationCard() {
+  const id = useId();
+  const openAux = useGameStore((s) => s.openAux);
+  const { reply } = useReply(community.orgState);
+  const membership = reply?.ok ? reply.membership : null;
+  return (
+    <section className={styles.profileInsights} aria-labelledby={id}>
+      <h2 id={id}>{org.title}</h2>
+      {membership ? <p>🏢 {membership.name}</p> : <p className={styles.muted}>{org.lead}</p>}
+      <div className={styles.row}>
+        <Button variant="secondary" onClick={() => openAux('organization')}>
+          {membership ? org.manage : org.join}
+        </Button>
+        <Button variant="secondary" onClick={() => openAux('groups')}>
+          🤝 {groups.title}
+        </Button>
+      </div>
+    </section>
+  );
 }
 
 export function ProfileScreen() {
@@ -137,6 +161,10 @@ export function ProfileScreen() {
             <p className={styles.muted}>{t.insights.empty}</p>
           )}
         </section>
+
+        {status === 'signedIn' && (
+          <OrganizationCard />
+        )}
 
         {status === 'signedIn' ? (
           <form onSubmit={(e) => void submit(e)} noValidate>

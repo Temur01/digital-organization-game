@@ -4,6 +4,7 @@ import { useGameStore } from '../app/store';
 import { previousMissionTitle } from '../app/transitions';
 import { rankFor, ui } from '../content/uz/ui';
 import { MISSION_LIST } from '../missions/data';
+import { groups } from '../content/uz/community';
 import { account, range } from '../content/uz/extra';
 import { AccountChip } from '../ui/AccountChip';
 import { prefersReducedMotion, SHAKE } from '../ui/anim';
@@ -243,6 +244,9 @@ export function MissionMapScreen() {
             </Button>
             <Button variant="secondary" onClick={() => openAux('leaderboard')}>
               <span aria-hidden="true">🏆</span> {account.leaderboard}
+            </Button>
+            <Button variant="secondary" onClick={() => openAux('groups')}>
+              <span aria-hidden="true">🤝</span> {groups.title}
             </Button>
             <Button variant="secondary" onClick={openCharacterSelect}>
               {ui.map.changeCharacter}
