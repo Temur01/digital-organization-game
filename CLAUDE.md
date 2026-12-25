@@ -73,7 +73,7 @@ The user has given standing permission to commit and push in this repository aft
 
 - Push only when `bun run typecheck`, `bun run lint`, and `bun run test` pass (and `bun run build` when it applies). If a check fails, do not push; report it.
 - Commit only the files and hunks that belong to your task. Other sessions may be editing the same working tree, so review `git status` and `git diff` first and never use `git add -A`.
-- If you are on `main`, create a feature branch and push that. Do not merge into `main`, force-push, or rewrite history unless the user asks.
+- Commit on `main` and push straight to `origin/main`; do not create a feature branch unless the user asks. If the push is rejected, fetch, integrate the remote commits, and rerun the checks before pushing again. Never force-push or rewrite history unless the user asks.
 - Never commit secrets or `.env` files.
 
 ## Architecture
