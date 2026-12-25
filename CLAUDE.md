@@ -7,7 +7,7 @@ Context and working rules for Claude Code (and other coding agents) in this repo
 **Raqamli Qalqon** is a browser-based cybersecurity hygiene training game for employees of an organization. All attacks are simulations: there are no real malicious files, external links, credential forms in gameplay, or network requests during a mission.
 
 - Language of the product and all UI/mission content: **Uzbek Latin**.
-- Current content: **14 missions** (`m1`–`m14`, grouped into four map chapters in `ui.map.chapters`), five quizzes (65 questions and 16 true/false statements, `src/content/quiz/packs.ts`), leaderboard, optional accounts/profile.
+- Current content: **14 missions** (`m1`–`m14`, grouped into four map chapters in `ui.map.chapters`), a training centre (`#/markaz`: SOC shifts, investigations, lab, daily practice, achievements), eight quizzes (115 questions and 26 true/false statements, `src/content/quiz/packs.ts`), leaderboards, optional accounts/profile.
 - Stack: Vite 8, React 18, TypeScript (strict), Zustand, Three.js, Zod, Vitest + React Testing Library, ESLint.
 - Package manager/runtime for scripts: **Bun** (`packageManager: bun@1.4.3`).
 - Backend is optional. Without `.env.local` the game runs fully in guest mode and sends nothing over the network.
@@ -110,6 +110,9 @@ Key rules:
 | `src/content/` | Characters, Uzbek UI text, quiz questions |
 | `src/persistence/` | localStorage schema (Zod), migration, load/save/apply-result |
 | `src/quiz/` | Quiz session engine |
+| `src/soc/`, `src/cases/`, `src/lab/`, `src/daily/`, `src/achievements/` | Rules of the training modes; content in `src/content/{soc,cases,lab}/`, screens in `src/screens/{soc,cases,lab}/` |
+| `src/progress/` | Defence shield mastery, review schedule, streak, best activity results |
+| `src/ui/ops/` | Shared page frame, shield, and field icons of the training centre |
 | `src/types/` | Shared TypeScript models |
 | `src/styles/` | CSS tokens and globals |
 | `src/assets/` | Character art/spritesheets |
@@ -172,6 +175,13 @@ These are product requirements, not preferences:
 
 - Prefer letting players find clues over giving them away in dialogs. Add a view to `sim.inspect` (`SimInspectView`) that mixes clues with ordinary details, and open it with `{ type: 'openSim', app: 'inspect', view }` or a dialog's `thenView`. `validateMission` rejects views with no clue or with nothing but clues.
 
+### Add or change a training activity
+
+- Read `docs/features/training-centre.md`. Keep the engine pure, report a finished run once through `finishActivity`, and validate anything restored from `sessionStorage`.
+- `kind:id` keys are stored in saves and in the database, so never rename an existing shift, case, or experiment id.
+- Update the totals in `MODES` (`src/content/uz/training.ts`); `tests/hub.test.tsx` compares them with the content.
+- Stored data schemas use `zod/mini`; importing `zod` would put the full library back into the first download.
+
 ### Add a simulation app
 
 - Extend `SimAppId` and `SimContent` in `src/types/models.ts`.
@@ -202,7 +212,7 @@ These are product requirements, not preferences:
 
 ## Known gotchas
 
-- `docs/MVP-SPEC.md` is a historical design document. It mentions PixiJS, three missions, and magic-link auth; current code uses Three.js, fourteen missions, and email/password auth.
+- `docs/MVP-SPEC.md` is a historical design document. It mentions PixiJS, three missions, and magic-link auth; current code uses Three.js, fourteen missions, a training centre, and email/password auth.
 - Both `bun.lock` and `package-lock.json`/`bun.lockb` may exist. Use Bun and do not hand-edit lockfiles.
 - `npm` is not the project package manager.
 - On Node 22.14, Vitest 5 can fail to start workers with an `undici` `createZstdDecompress.bind` error. Use Node 24 (`nvm use 24`) or a newer runtime if `bun run test` fails this way.

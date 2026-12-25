@@ -1,23 +1,25 @@
 import * as THREE from 'three';
 import type { DecorItem, RoomDefinition } from '../../types/models';
-import { bentPanel, box, cyl, footprint, M, mergeStatic, mug, onWall, shadowed, slab, std, tapered, tiledPlane, type Built } from './kit';
-import { buildPlanter } from './furniture';
+import { bentPanel, box, brickMaterial, cyl, footprint, M, mergeStatic, mug, onWall, shadowed, slab, std, tapered, tiledPlane, type Built } from './kit';
+import { oliveTree, pot, pottedTuft, seeded, shrub, tuft } from './foliage';
+import { buildPlanter, lyingBook } from './furniture';
 import * as tex from './textures';
 
 const BOOKS = [0xf4f1de, 0x3d5a80, 0xd9c3a0, 0x5c6b73, 0xb5573a, 0x2f6f73];
 
-/** Zaytun daraxti: ingichka tana va mayda barg to‘plamlari */
-function oliveCrown(seed: number): THREE.Group {
-  const crown = new THREE.Group();
-  const greens = [0x6f8f62, 0x819e70, 0x5d7d55];
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2 + seed;
-    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17 + (i % 3) * 0.035, 1), std(greens[i % 3]!, 0.85, 0, { flatShading: true }));
-    const r = i === 0 ? 0 : 0.24;
-    puff.position.set(Math.cos(a) * r, (i % 3) * 0.17, Math.sin(a) * r);
-    crown.add(puff);
-  }
-  return mergeStatic(shadowed(crown));
+const tintOf = (accent: number) => new THREE.Color(accent).lerp(new THREE.Color(0x9a8f80), 0.3).getHex();
+
+/** Tik kitob: muqova, tepadan ko‘rinadigan varaqlar va umurtqasidagi yorliq. Boshlanish nuqtasi — chap past burchak */
+function standingBook(w: number, h: number, color: number): THREE.Group {
+  const g = new THREE.Group();
+  const cover = box(w, h, 0.22, std(color, 0.7), 0);
+  cover.position.set(w / 2, h / 2, 0);
+  const pages = box(w - 0.01, 0.004, 0.2, std(0xf0e8d8, 0.95), 0);
+  pages.position.set(w / 2, h + 0.001, -0.004);
+  const band = box(w * 0.98, 0.022, 0.002, std(0xe8d9b0, 0.5), 0);
+  band.position.set(w / 2, h * 0.78, 0.111);
+  g.add(cover, pages, band);
+  return g;
 }
 
 /** Xonalarga o‘ziga xoslik beruvchi qo‘shimcha jihozlar */
@@ -30,7 +32,7 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
     // ---------- Devor ----------
     case 'brick': {
       const p = onWall(item.rect, room);
-      const wall = tiledPlane(p.w, p.h, 1.3, std(0xffffff, 0.92, 0, { map: tex.brick(night ? '#5d4440' : '#b9694c') }));
+      const wall = tiledPlane(p.w, p.h, tex.BRICK_TILE, brickMaterial(night));
       wall.receiveShadow = true;
       wall.position.set(p.cx, p.cy, 0.006);
       return { object: wall };
@@ -57,14 +59,12 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
       moss.position.z = 0.035;
       g.add(frame, moss);
       // Bo‘rtib chiqqan barglar — tekis rasm bo‘lib ko‘rinmasin
-      for (let i = 0; i < 16; i++) {
-        const leaf = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.07 + (i % 4) * 0.02, 1),
-          std([0x4c8752, 0x639a5f, 0x3b7044][i % 3]!, 0.9, 0, { flatShading: true }),
-        );
-        leaf.scale.z = 0.5;
-        leaf.position.set((((i * 47 + seed * 13) % 100) / 100 - 0.5) * (p.w - 0.2), (((i * 71) % 100) / 100 - 0.5) * (p.h - 0.2), 0.05);
-        g.add(leaf);
+      const random = seeded(seed);
+      for (let i = 0; i < 22; i++) {
+        const clump = i % 3 === 0 ? tuft(0.13 + random() * 0.05, i, 10) : shrub(0.11 + random() * 0.05, 0.16, 26, i + seed);
+        clump.rotation.x = Math.PI / 2;
+        clump.position.set((random() - 0.5) * (p.w - 0.3), (random() - 0.5) * (p.h - 0.3), 0.03);
+        g.add(clump);
       }
       g.position.set(p.cx, p.cy, 0.03);
       return { object: shadowed(g) };
@@ -80,11 +80,9 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
         let k = seed + row * 3;
         for (let x = -p.w / 2 + 0.08; x < p.w / 2 - 0.14; k++) {
           if (k % 7 === 3) {
-            const pot = cyl(0.065, 0.05, 0.11, std(0xf1ede6, 0.8), 14);
-            pot.position.set(x + 0.08, y + 0.08, 0.13);
-            const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.1, 1), std(0x4c8752, 0.85, 0, { flatShading: true }));
-            leaf.position.set(x + 0.08, y + 0.2, 0.13);
-            g.add(pot, leaf);
+            const plant = pottedTuft(0.11, k + seed);
+            plant.position.set(x + 0.08, y + 0.022, 0.13);
+            g.add(plant);
             x += 0.26;
           } else {
             const w = 0.045 + (k % 3) * 0.012;
@@ -224,20 +222,46 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
             g.add(crate, lid, label);
           }
         } else {
-          for (let x = -f.w / 2 + 0.06; x < f.w / 2 - 0.1; k++) {
-            if (k % 11 === 7) {
-              const vase = cyl(0.05, 0.07, 0.2, std(accent, 0.5), 18);
-              vase.position.set(x + 0.09, y + 0.12, 0);
-              g.add(vase);
-              x += 0.2;
-              continue;
+          const random = seeded(seed * 13 + row * 7);
+          const end = f.w / 2 - 0.05;
+          let x = -f.w / 2 + 0.05;
+          while (x < end - 0.08) {
+            const pick = random();
+            if (pick < 0.14 && end - x > 0.32) {
+              // Yotqizilgan uch-to‘rt kitob
+              let top = y + 0.02;
+              for (let i = 0; i < 3 + (k % 2); i++, k++) {
+                const thick = 0.032 + random() * 0.018;
+                const lying = lyingBook(0.25 - i * 0.012, thick, 0.2, BOOKS[k % BOOKS.length]!);
+                lying.rotation.y = Math.PI + (random() - 0.5) * 0.16;
+                lying.position.set(x + 0.14, top, 0.05);
+                g.add(lying);
+                top += thick;
+              }
+              x += 0.29;
+            } else if (pick < 0.26 && end - x > 0.24) {
+              const plant = pottedTuft(0.1, k + seed, k % 2 ? 0xf1ede6 : tintOf(accent));
+              plant.position.set(x + 0.11, y + 0.02, 0.05);
+              g.add(plant);
+              x += 0.23;
+              k++;
+            } else {
+              // Bir turkum: 2–5 ta bir xil jild, oxirgisi ba’zan qiyshayib turadi
+              const color = BOOKS[k++ % BOOKS.length]!;
+              const count = 2 + Math.floor(random() * 4);
+              const bh = 0.25 + random() * 0.1;
+              const w = 0.034 + random() * 0.03;
+              for (let i = 0; i < count && x < end - w; i++) {
+                const tall = bh - (count < 4 ? random() * 0.03 : 0);
+                const lean = i === count - 1 && random() < 0.4 && x + w + 0.07 < end ? 0.2 : 0;
+                const book = standingBook(w, tall, color);
+                book.rotation.z = lean;
+                book.position.set(x + (lean ? tall * Math.sin(lean) : 0), y + 0.02, 0.03);
+                g.add(book);
+                x += w + 0.003 + (lean ? tall * Math.sin(lean) : 0);
+              }
+              x += random() < 0.3 ? 0.05 : 0.004;
             }
-            const w = 0.045 + (k % 3) * 0.014;
-            const bh = 0.26 + (k % 5) * 0.022;
-            const book = box(w, bh, 0.26, std(BOOKS[k % BOOKS.length]!, 0.75), 0);
-            book.position.set(x + w / 2, y + 0.02 + bh / 2, 0.02);
-            g.add(book);
-            x += w + 0.007;
           }
         }
       }
@@ -252,10 +276,10 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
       pole.position.y = 0.77;
       const shade = new THREE.Mesh(
         new THREE.CylinderGeometry(0.17, 0.24, 0.3, 32, 1, true),
-        std(0xfff1d8, 0.85, 0, { side: THREE.DoubleSide, emissive: 0xffd9a0, emissiveIntensity: night ? 0.9 : 0.35 }),
+        std(0xfff1d8, 0.85, 0, { side: THREE.DoubleSide, emissive: 0xffd9a0, emissiveIntensity: night ? 0.6 : 0.35 }),
       );
       shade.position.y = 1.6;
-      const light = new THREE.PointLight(0xffcf94, night ? 6 : 1.6, 4, 1.8);
+      const light = new THREE.PointLight(0xffcf94, night ? 4 : 1.6, 4.5, 1.7);
       light.position.y = 1.5;
       g.add(shadowed(base), shadowed(pole), shade, light);
       g.position.set(f.cx, 0, f.cz);
@@ -484,10 +508,10 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
       g.add(plate, arm, shade);
       for (const dir of [-1, 1]) {
         const glow = new THREE.Mesh(
-          new THREE.PlaneGeometry(1, 1.2),
+          new THREE.PlaneGeometry(0.8, 1.2),
           new THREE.MeshBasicMaterial({ map: tex.wallWash(), transparent: true, opacity: night ? 0.5 : 0.28, depthWrite: false, blending: THREE.AdditiveBlending }),
         );
-        glow.position.set(0, dir * 0.72, 0.012);
+        glow.position.set(0, dir * 0.6, 0.012);
         if (dir > 0) glow.rotation.z = Math.PI;
         g.add(glow);
       }
@@ -555,21 +579,18 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
     }
     case 'olive': {
       const f = footprint(item.rect, room);
-      const pot = cyl(0.25, 0.2, 0.46, std(night ? 0x39435a : 0xe4ddd1, 0.8), 32);
-      pot.position.y = 0.23;
-      const soil = cyl(0.23, 0.23, 0.02, std(0x3b2a1e, 1));
-      soil.position.y = 0.455;
-      const trunk = cyl(0.022, 0.035, 0.85, std(0x7a624c, 0.9), 8);
-      trunk.position.y = 0.86;
-      trunk.rotation.z = 0.06;
-      const crown = oliveCrown(seed);
-      crown.position.y = 1.3;
-      g.add(pot, soil, trunk, crown);
+      const vessel = pot(0.27, 0.2, 0.46, night ? 0x39435a : 0xd9d1c4);
+      const tree = oliveTree(seed);
+      tree.trunk.position.y = 0.4;
+      const crown = mergeStatic(tree.crown);
+      crown.position.set(0.02, 1.26, 0);
+      crown.userData.moves = true;
+      g.add(vessel, tree.trunk, crown);
       g.position.set(f.cx, 0, f.z1 - 0.3);
       return {
-        object: shadowed(g),
+        object: g,
         animate: (t, _dt, rm) => {
-          crown.rotation.z = rm ? 0 : Math.sin(t * 0.9 + seed) * 0.02;
+          crown.rotation.z = rm ? 0 : Math.sin(t * 0.9 + seed) * 0.014;
         },
       };
     }

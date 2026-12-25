@@ -2,15 +2,32 @@ import { create } from 'zustand';
 import { ui } from '../content/uz/ui';
 import { MISSIONS } from '../missions/data';
 import { isObjectiveDone, missionReducer, buildResult, createInitialState, type MissionAction } from '../missions/engine/missionReducer';
-import { applyResult, clearProgress, createDefaultProgress, isStorageAvailable, loadProgress, saveProgress } from '../persistence/storage';
+import {
+  applyResult,
+  clearProgress,
+  createDefaultProgress,
+  isStorageAvailable,
+  loadProgress,
+  saveProgress,
+  stashProgress,
+  takeStashed,
+} from '../persistence/storage';
 import type { AppScreen, CharacterId, LocalProgress, MissionId, MissionResult, MissionRuntimeState, Settings } from '../types/models';
 import { audioManager } from '../game/audio';
 import { playGameAudio } from '../game/audio/audioEvents';
 import { resolveAudioSettings } from '../game/audio/audioSettings';
 import { enqueueResult, type ServerBest } from './sync';
-import { loadMissionSession, saveMissionSession } from './session';
+import { clearRunSessions, loadMissionSession, saveMissionSession } from './session';
 import type { QuizResult } from '../quiz/engine';
 import { normalize } from '../persistence/storage';
+import { applyActivity } from '../progress/activities';
+import { dayKey } from '../progress/dates';
+import { addAnswers, MISSION_FIELD, TOPIC_FIELD } from '../progress/mastery';
+import { reviewAnswer } from '../progress/review';
+import { mergeActivityBests } from '../progress/serverMerge';
+import { addDay } from '../progress/streak';
+import type { ActivityResult, PracticeAnswer } from '../types/activity';
+import type { QuizTopic } from '../content/quiz/questions';
 
 export interface Toast {
   id: number;
@@ -52,7 +69,19 @@ export interface GameStore {
   openAux(screen: 'auth' | 'profile' | 'quiz' | 'shooting' | 'leaderboard' | 'organization' | 'groups'): void;
   closeAux(): void;
   finishQuiz(result: QuizResult, practice?: boolean): void;
+  /** Mashq markazi natijasi: rekord, qalqon, seriya va server navbati */
+  finishActivity(result: ActivityResult): void;
+  /** Bilim savollariga javoblar: qalqon va xatolar daftarini yangilaydi */
+  recordAnswers(answers: { questionId: string; topic: QuizTopic; correct: boolean }[], repeat?: boolean): void;
+  /** Savolsiz mashqlar (nishonlar): faqat qalqon */
+  practise(answers: PracticeAnswer[]): void;
+  /** Olingan muhrlar saqlanadi: keyin natija pasaysa ham qaytarib olinmaydi */
+  keepSeals(ids: string[]): void;
   mergeServerProgress(best: ServerBest): void;
+  /** Kirgan foydalanuvchi: qurilmadagi progress boshqa odamniki bo‘lsa, almashtiriladi */
+  adoptOwner(userId: string): void;
+  /** Boshqa tabda saqlangan holatni o‘qiydi */
+  reloadProgress(): void;
   pushToast(text: string, tone?: Toast['tone']): void;
   dismissToast(id: number): void;
 }
@@ -98,8 +127,10 @@ export const useGameStore = create<GameStore>()((set, get) => {
 
     resetProgress: () => {
       clearProgress();
+      clearRunSessions();
       const settings = get().progress.settings;
-      set({ progress: persist({ ...createDefaultProgress(), settings }), lastResult: null });
+      const { ownerId } = get().progress;
+      set({ progress: persist({ ...createDefaultProgress(), settings, ...(ownerId && { ownerId }) }), lastResult: null });
     },
 
     updateSettings: (patch) => set((s) => ({ progress: persist({ ...s.progress, settings: { ...s.progress.settings, ...patch } }) })),
@@ -175,8 +206,10 @@ export const useGameStore = create<GameStore>()((set, get) => {
         // Natija avval saqlanadi, keyin ekran almashadi
         const result = buildResult(next, mission);
         const starsBefore = totalStars(get().progress);
-        const progress = persist(applyResult(get().progress, result, mission.unlocks));
-        enqueueResult({ kind: 'mission', data: result });
+        const applied = applyResult(get().progress, result, mission.unlocks);
+        const answers = result.decisions.map((d) => ({ field: MISSION_FIELD[mission.topics[0] ?? 'incident'], ok: d.firstOutcome === 'safe' }));
+        const progress = persist({ ...applied, mastery: addAnswers(applied.mastery, answers) });
+        enqueueResult({ kind: 'mission', data: result }, progress.ownerId);
         saveMissionSession(null);
         set({ mission: null, lastResult: result, starsBefore, progress, screen: 'result', toasts: [] });
         return;
@@ -205,8 +238,62 @@ export const useGameStore = create<GameStore>()((set, get) => {
         set({ progress: persist({ ...current, quizBests }) });
         return;
       }
-      enqueueResult({ kind: 'quiz', data: result });
+      enqueueResult({ kind: 'quiz', data: result }, current.ownerId);
       set({ progress: persist({ ...current, quizBests, quizBest: Math.max(current.quizBest ?? 0, result.score) }) });
+    },
+
+    finishActivity: (result) => {
+      // Ball chegarasi bo‘lmasa, natija serverda ham, saqlashda ham rad etiladi
+      if (!(result.maxScore > 0)) return;
+      const current = get().progress;
+      enqueueResult({ kind: 'activity', data: result }, current.ownerId);
+      set({
+        progress: persist({
+          ...current,
+          activities: applyActivity(current.activities, result),
+          mastery: addAnswers(current.mastery, result.answers ?? []),
+          ...(result.kind === 'daily' && { dailyDays: addDay(current.dailyDays, result.id) }),
+        }),
+      });
+    },
+
+    recordAnswers: (answers, repeat = true) => {
+      const current = get().progress;
+      const today = dayKey();
+      set({
+        progress: persist({
+          ...current,
+          mastery: addAnswers(
+            current.mastery,
+            answers.map((a) => ({ field: TOPIC_FIELD[a.topic], ok: a.correct })),
+          ),
+          // Kunlik to‘plamda yo‘q savollar daftarga tushmaydi: ularni takrorlab bo‘lmaydi
+          ...(repeat && { review: answers.reduce((book, a) => reviewAnswer(book, a.questionId, a.correct, today), current.review ?? {}) }),
+        }),
+      });
+    },
+
+    practise: (answers) => {
+      const current = get().progress;
+      set({ progress: persist({ ...current, mastery: addAnswers(current.mastery, answers) }) });
+    },
+
+    adoptOwner: (userId) => {
+      const current = get().progress;
+      if (current.ownerId === userId) return;
+      if (!current.ownerId) return set({ progress: persist({ ...current, ownerId: userId }) });
+      stashProgress(current.ownerId, current);
+      clearRunSessions();
+      const mine = takeStashed(userId) ?? { ...createDefaultProgress(), settings: current.settings };
+      set({ progress: persist({ ...mine, ownerId: userId }), lastResult: null, mission: null });
+    },
+
+    reloadProgress: () => set({ progress: loadProgress() }),
+
+    keepSeals: (ids) => {
+      const current = get().progress;
+      const fresh = ids.filter((id) => !current.seals?.includes(id));
+      if (fresh.length > 0) set({ progress: persist({ ...current, seals: [...(current.seals ?? []), ...fresh] }) });
     },
 
     mergeServerProgress: (best) => {
@@ -223,7 +310,15 @@ export const useGameStore = create<GameStore>()((set, get) => {
           attempts: Math.max(local.attempts, server.attempts),
         };
       }
-      set({ progress: persist({ ...current, missions: normalize(missions), quizBest: Math.max(current.quizBest ?? 0, best.quizBest) }) });
+      set({
+        progress: persist({
+          ...current,
+          missions: normalize(missions),
+          quizBest: Math.max(current.quizBest ?? 0, best.quizBest),
+          ...(best.activities && { activities: mergeActivityBests(current.activities, best.activities) }),
+          ...(best.dailyDays?.length && { dailyDays: best.dailyDays.reduce(addDay, current.dailyDays ?? []) }),
+        }),
+      });
     },
 
     pushToast: (text, tone = 'info') => set((s) => ({ toasts: [...s.toasts.slice(-2), { id: ++toastSeq, text, tone }] })),

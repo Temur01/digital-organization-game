@@ -5,7 +5,8 @@ import { previousMissionTitle } from '../app/transitions';
 import { rankFor, ui } from '../content/uz/ui';
 import { MISSION_LIST } from '../missions/data';
 import { groups } from '../content/uz/community';
-import { account, range } from '../content/uz/extra';
+import { account } from '../content/uz/extra';
+import { training } from '../content/uz/training';
 import { AccountChip } from '../ui/AccountChip';
 import { prefersReducedMotion, SHAKE } from '../ui/anim';
 import { Button } from '../ui/Button';
@@ -184,7 +185,9 @@ export function MissionMapScreen() {
                     {c + 1}
                   </span>
                   <div>
-                    <h2 id={`chapter-${c}`} tabIndex={-1}>{chapter.title}</h2>
+                    <h2 id={`chapter-${c}`} tabIndex={-1}>
+                      {chapter.title}
+                    </h2>
                     {c === currentChapter && <span className={styles.chapterHere}>{ui.map.here}</span>}
                     <p>{chapter.text}</p>
                   </div>
@@ -236,11 +239,11 @@ export function MissionMapScreen() {
           <p className={styles.rankNext}>{nextRank ? ui.map.nextRank(nextRank.min - totalStars, nextRank.name) : ui.map.maxRank}</p>
           <div className={styles.menu}>
             <AccountChip />
+            <Button onClick={() => goTo('hub')}>
+              <span aria-hidden="true">🛡️</span> {training.title}
+            </Button>
             <Button variant="secondary" onClick={() => openAux('quiz')}>
               <span aria-hidden="true">🧠</span> {account.quiz}
-            </Button>
-            <Button variant="secondary" onClick={() => openAux('shooting')}>
-              <span aria-hidden="true">🎯</span> {range.heading}
             </Button>
             <Button variant="secondary" onClick={() => openAux('leaderboard')}>
               <span aria-hidden="true">🏆</span> {account.leaderboard}

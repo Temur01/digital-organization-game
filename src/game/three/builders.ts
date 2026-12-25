@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { DecorItem, HotspotVisualState, InteractiveObject, RoomDefinition } from '../../types/models';
+import { buildWindow } from './architecture';
 import { buildExtraDecor } from './decorExtra';
+import { monsteraCrown, pot, seeded, shrub } from './foliage';
 import { accentOf, buildCounter, buildMeetingTable, buildSofa, buildTaskChair, buildWorkSurface, tinted } from './furniture';
-import { box, cssHex, cyl, footprint, M, mergeStatic, mug, onWall, shadowed, std, SURFACE_Y, type Animator, type Built } from './kit';
+import { box, cssHex, cyl, footprint, M, mergeStatic, mug, onWall, pictureFrame, shadowed, std, SURFACE_Y, type Animator, type Built } from './kit';
 import { toX, toZ, WALL_HEIGHT_M } from './space';
 import { NpcRig } from './npcRig';
 import { GRAIN, grained } from './surface';
@@ -10,19 +12,9 @@ import * as tex from './textures';
 
 // ---------- Jihozlar ----------
 
-/** Monstera bargi: yurak shaklidagi tekis shakl */
-let leafGeo: THREE.ShapeGeometry | null = null;
-function monsteraLeaf(): THREE.ShapeGeometry {
-  if (!leafGeo) {
-    const sh = new THREE.Shape();
-    sh.moveTo(0, 0);
-    sh.bezierCurveTo(0.2, 0.04, 0.26, 0.32, 0.02, 0.46);
-    sh.lineTo(0, 0.4);
-    sh.lineTo(-0.02, 0.46);
-    sh.bezierCurveTo(-0.26, 0.32, -0.2, 0.04, 0, 0);
-    leafGeo = new THREE.ShapeGeometry(sh, 12);
-  }
-  return leafGeo;
+/** Rasm va plakat devorga yopishadi; pastki panel bor joyda esa uning reykasidan oldinda osiladi */
+function wallGap(p: { cy: number; h: number }, room: RoomDefinition): number {
+  return room.theme.wainscot !== null && p.cy - p.h / 2 < 0.95 ? 0.075 : 0.012;
 }
 
 export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number): Built | null {
@@ -31,64 +23,20 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
   switch (item.kind) {
     case 'window': {
       const p = onWall(r, room);
-      const g = new THREE.Group();
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.h), new THREE.MeshBasicMaterial({ map: tex.sky(night), toneMapped: false }));
-      glass.position.set(0, 0, 0.01);
-      const frameMat = std(0xf4f6f8, 0.35);
-      const t = 0.07;
-      for (const [w, h, x, y] of [
-        [p.w + t * 2, t, 0, p.h / 2 + t / 2],
-        [p.w + t * 2, t, 0, -p.h / 2 - t / 2],
-        [t, p.h, -p.w / 2 - t / 2, 0],
-        [t, p.h, p.w / 2 + t / 2, 0],
-        [0.035, p.h, 0, 0],
-        [p.w, 0.035, 0, 0],
-      ] as const) {
-        const b = box(w, h, 0.08, frameMat, 0.01);
-        b.position.set(x, y, 0.04);
-        g.add(b);
-      }
-      const sill = box(p.w + 0.3, 0.05, 0.22, std(0xf4f1ea, 0.4), 0.015);
-      sill.position.set(0, -p.h / 2 - 0.1, 0.11);
-      const blind = box(p.w + 0.06, p.h * 0.16, 0.03, std(night ? 0x56617d : 0xf0ebe0, 0.9), 0.005);
-      blind.position.set(0, p.h / 2 - p.h * 0.08, 0.09);
-      const rail = box(p.w + 0.06, 0.03, 0.045, std(accentOf(room), 0.5), 0.005);
-      rail.position.set(0, p.h / 2 - p.h * 0.16, 0.09);
-      g.add(glass, shadowed(sill), blind, rail);
-      g.position.set(p.cx, p.cy, 0.02);
-      if (night) return { object: g };
-      // Kunduzi derazadan polga tushgan iliq quyosh dog‘i — xona «tabiiy» ko‘rinadi
-      const outer = new THREE.Group();
-      const sun = new THREE.Mesh(
-        new THREE.PlaneGeometry(p.w * 1.5, 2.6),
-        new THREE.MeshBasicMaterial({
-          map: tex.radialGlow('255,226,170'),
-          transparent: true,
-          opacity: 0.32,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-          toneMapped: false,
-        }),
-      );
-      sun.rotation.x = -Math.PI / 2;
-      sun.position.set(p.cx + 0.4, 0.012, 1.5);
-      outer.add(g, sun);
-      return {
-        object: outer,
-        animate: (t, _dt, rm) => {
-          if (!rm) sun.material.opacity = 0.3 + Math.sin(t * 0.25 + seed) * 0.03;
-        },
-      };
+      const win = buildWindow(p.w, p.h, room);
+      win.position.set(p.cx, p.cy, 0);
+      return { object: win };
     }
     case 'wallArt': {
       const p = onWall(r, room);
       const g = new THREE.Group();
-      const frame = box(p.w + 0.1, p.h + 0.1, 0.05, std(0x2b2d42, 0.5), 0.01);
-      const art = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.h), std(0xffffff, 0.8, 0, { map: tex.abstractArt(seed) }));
-      art.position.z = 0.03;
-      g.add(frame, art);
-      g.position.set(p.cx, p.cy, 0.04);
-      return { object: shadowed(g, true, false) };
+      // Chuqur rom, oq paspartu va ichkaridagi surat
+      const mount = box(p.w, p.h, 0.012, std(0xf6f2ea, 0.92), 0);
+      const art = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 0.18, p.h - 0.18), std(0xffffff, 0.85, 0, { map: tex.abstractArt(seed) }));
+      art.position.z = 0.009;
+      g.add(pictureFrame(p.w, p.h, 0.035, 0.05, night ? M.woodDark() : std(0x2b2d36, 0.45)), mount, art);
+      g.position.set(p.cx, p.cy, wallGap(p, room));
+      return { object: shadowed(g) };
     }
     case 'clock': {
       const p = onWall(r, room);
@@ -116,6 +64,7 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
         [second, 0.05],
       ] as const) {
         hand.position.z = z;
+        hand.userData.moves = true;
         g.add(hand);
       }
       g.add(rim, face);
@@ -180,8 +129,9 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
       shade.position.y = 0.06;
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff1c9, toneMapped: false }));
       bulb.position.y = -0.04;
-      const light = new THREE.PointLight(0xffd59a, night ? 6 : 1.2, 7, 1.6);
+      const light = new THREE.PointLight(0xffd59a, night ? 4.5 : 1.2, 7, 1.6);
       light.position.y = -0.12;
+      g.userData.moves = true;
       g.add(cord, shade, bulb, light);
       g.position.set(x, y, z);
       return {
@@ -189,7 +139,7 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
         animate: (t, _dt, rm) => {
           if (rm) return;
           g.rotation.z = Math.sin(t * 0.7 + seed) * 0.02;
-          light.intensity = (night ? 6 : 1.2) * (0.97 + Math.sin(t * 3 + seed) * 0.03);
+          light.intensity = (night ? 4.5 : 1.2) * (0.97 + Math.sin(t * 3 + seed) * 0.03);
         },
       };
     }
@@ -200,15 +150,32 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
       const size = Math.min(f.w, f.d);
       const rug =
         style === 'round'
-          ? new THREE.Mesh(new THREE.CircleGeometry(size / 2, 64), std(0xffffff, 0.98, 0, { map: tex.roundRug(accent) }))
+          ? new THREE.Mesh(new THREE.CircleGeometry(size / 2, 64), std(0xffffff, 0.98, 0, { map: tex.roundRug(accent), bumpMap: tex.pile(), bumpScale: 1.6 }))
           : new THREE.Mesh(
               new THREE.PlaneGeometry(f.w, f.d),
-              std(0xffffff, 0.98, 0, { map: style === 'stripe' ? tex.stripeRug(accent) : tex.ikatRug(accent) }),
+              std(0xffffff, 0.98, 0, { map: style === 'stripe' ? tex.stripeRug(accent) : tex.ikatRug(accent), bumpMap: tex.pile(), bumpScale: 1.6 }),
             );
       rug.rotation.x = -Math.PI / 2;
       rug.position.set(f.cx, 0.006, f.cz);
       rug.receiveShadow = true;
-      return { object: rug };
+      const g = new THREE.Group();
+      g.userData.onFloor = true;
+      g.add(rug);
+      // To‘rtburchak gilamning ikki chetida popuk iplari
+      if (style !== 'round') {
+        const yarn = std(0xe4dac8, 0.95);
+        const random = seeded(seed);
+        for (let z = f.cz - f.d / 2 + 0.02; z < f.cz + f.d / 2; z += 0.045)
+          for (const s of [-1, 1]) {
+            const len = 0.075 + random() * 0.03;
+            const tassel = box(len, 0.006, 0.02, yarn, 0);
+            tassel.rotation.y = (random() - 0.5) * 0.5;
+            tassel.position.set(f.cx + s * (f.w / 2 + len / 2 - 0.005), 0.004, z);
+            tassel.receiveShadow = true;
+            g.add(tassel);
+          }
+      }
+      return { object: g };
     }
     case 'desk':
     case 'table':
@@ -245,34 +212,21 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
     }
     case 'chair':
       return buildTaskChair(item, room, seed);
-    case 'plant': {
+    case 'plant':
+    case 'monstera': {
       const f = footprint(r, room);
       const g = new THREE.Group();
-      const pot = cyl(0.22, 0.16, 0.42, std(0xc56b3c, 0.8));
-      pot.position.y = 0.21;
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 8, 24), std(0xa85a30, 0.8));
-      rim.rotation.x = Math.PI / 2;
-      rim.position.y = 0.42;
-      const soil = cyl(0.2, 0.2, 0.02, std(0x3b2a1e, 1));
-      soil.position.y = 0.41;
-      const leaves = new THREE.Group();
-      leaves.position.y = 0.42;
-      const greens = [0x3f8a4d, 0x4c9a5a, 0x5aad69, 0x2f7a43];
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2 + seed;
-        const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16 + (i % 3) * 0.03, 1), std(greens[i % greens.length]!, 0.7, 0, { flatShading: true }));
-        const radius = i === 0 ? 0 : 0.16;
-        leaf.position.set(Math.cos(a) * radius, 0.3 + (i % 3) * 0.16, Math.sin(a) * radius);
-        leaf.scale.set(1, 1.5, 1);
-        leaves.add(leaf);
-      }
-      g.add(pot, rim, soil, leaves);
-      g.position.set(f.cx, 0, f.z1 - 0.3);
+      const vessel = pot(0.25, 0.19, 0.48, seed % 2 ? 0xece6db : 0xb5633a);
+      const crown = mergeStatic(item.kind === 'plant' ? shrub(0.36, 0.95, 150, seed) : monsteraCrown(seed));
+      crown.position.y = 0.43;
+      crown.userData.moves = true;
+      g.add(vessel, crown);
+      g.position.set(f.cx, 0, f.z1 - 0.35);
       return {
-        object: shadowed(g),
+        object: g,
         animate: (t, _dt, rm) => {
-          leaves.rotation.z = rm ? 0 : Math.sin(t * 1.2 + seed) * 0.04;
-          leaves.rotation.x = rm ? 0 : Math.cos(t * 0.9 + seed) * 0.03;
+          crown.rotation.z = rm ? 0 : Math.sin(t * 0.8 + seed) * 0.018;
+          crown.rotation.x = rm ? 0 : Math.cos(t * 0.6 + seed) * 0.014;
         },
       };
     }
@@ -397,46 +351,6 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
     }
     case 'sofa':
       return buildSofa(item, room);
-    case 'monstera': {
-      const f = footprint(r, room);
-      const g = new THREE.Group();
-      const potColor = seed % 2 ? 0xf1ede6 : 0xc56b3c;
-      const pot = cyl(0.24, 0.19, 0.5, std(potColor, 0.75), 32);
-      pot.position.y = 0.25;
-      const soil = cyl(0.22, 0.22, 0.02, std(0x3b2a1e, 1));
-      soil.position.y = 0.49;
-      g.add(pot, soil);
-      const crown = new THREE.Group();
-      crown.position.y = 0.5;
-      const greens = [0x2f6f3e, 0x3a7d48, 0x26603a, 0x45894f];
-      const count = 11;
-      for (let i = 0; i < count; i++) {
-        const a = (i / count) * Math.PI * 2 + seed * 0.7;
-        const len = 0.55 + ((i * 37 + seed * 11) % 7) * 0.09;
-        const pivot = new THREE.Group();
-        pivot.rotation.y = a;
-        const arm = new THREE.Group();
-        arm.rotation.x = 0.28 + (i % 3) * 0.16;
-        const stem = cyl(0.008, 0.011, len, std(0x4f7a3a, 0.7), 6);
-        stem.position.y = len / 2;
-        const leaf = new THREE.Mesh(monsteraLeaf(), std(greens[i % greens.length]!, 0.55, 0, { side: THREE.DoubleSide }));
-        leaf.position.y = len;
-        leaf.rotation.x = 0.9 + (i % 2) * 0.3;
-        leaf.scale.setScalar(0.85 + (i % 4) * 0.12);
-        arm.add(stem, leaf);
-        pivot.add(arm);
-        crown.add(pivot);
-      }
-      g.add(mergeStatic(shadowed(crown)));
-      g.position.set(f.cx, 0, f.z1 - 0.35);
-      return {
-        object: shadowed(g),
-        animate: (t, _dt, rm) => {
-          crown.rotation.z = rm ? 0 : Math.sin(t * 0.8 + seed) * 0.025;
-          crown.rotation.x = rm ? 0 : Math.cos(t * 0.6 + seed) * 0.02;
-        },
-      };
-    }
     case 'pendant': {
       // Zamonaviy opal shar chiroq — rect ostidagi pol nuqtasi ustida osiladi
       const g = new THREE.Group();
@@ -452,8 +366,9 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
         new THREE.SphereGeometry(0.16, 32, 20),
         std(0xfff6e5, 0.35, 0, { emissive: 0xffe2b0, emissiveIntensity: night ? 1.6 : 0.7 }),
       );
-      const light = new THREE.PointLight(0xffd9a0, night ? 7 : 1.6, 6.5, 1.7);
+      const light = new THREE.PointLight(0xffd9a0, night ? 5 : 1.6, 6.5, 1.7);
       light.position.y = -0.2;
+      g.userData.moves = true;
       g.add(cord, cap, globe, light);
       g.position.set(x, y, z);
       return {
@@ -501,6 +416,7 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
       const items: { mesh: THREE.Group; base: THREE.Vector3; k: number }[] = [];
       colors.forEach((c, i) => {
         const b = new THREE.Group();
+        b.userData.moves = true;
         const top = new THREE.Vector3(Math.cos(i * 1.3) * 0.22, 1.75 + (i % 3) * 0.22, Math.sin(i * 1.3) * 0.16);
         const ball = new THREE.Mesh(
           new THREE.SphereGeometry(0.17, 24, 18),
@@ -648,85 +564,139 @@ function quoted(text: string, fallback: string): string {
   return /«([^»]+)»/.exec(text)?.[1] ?? fallback;
 }
 
-function monitor(withNote: boolean): { group: THREE.Group; cursor: THREE.Mesh } {
+/** Klaviatura: qiya korpus va alohida tugmalar qatori */
+function keyboard(w: number, d: number, body: number, key: number): THREE.Group {
   const g = new THREE.Group();
-  const bezel = box(0.66, 0.42, 0.04, std(0x1d2433, 0.35, 0.2), 0.015);
-  bezel.position.y = 0.36;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.36), new THREE.MeshBasicMaterial({ map: tex.screenUi('mail'), toneMapped: false }));
-  screen.position.set(0, 0.36, 0.021);
+  const base = box(w, 0.012, d, std(body, 0.5), 0.006);
+  base.position.y = 0.008;
+  g.add(base);
+  const caps = std(key, 0.6);
+  const rows = 5;
+  const pitch = (d - 0.02) / rows;
+  for (let row = 0; row < rows; row++) {
+    const widths = row === rows - 1 ? [1.6, 1.2, 1.2, 5.4, 1.2, 1.2, 1.6] : Array.from({ length: 14 }, (_, i) => (i === 0 || i === 13 ? 1.2 : 0.92));
+    const unit = (w - 0.024) / widths.reduce((a, b) => a + b, 0);
+    let x = -w / 2 + 0.012;
+    for (const k of widths) {
+      const cap = box(unit * k - 0.0035, 0.007, pitch - 0.0035, caps, 0);
+      cap.position.set(x + (unit * k) / 2, 0.0165, -d / 2 + 0.01 + pitch * (row + 0.5));
+      g.add(cap);
+      x += unit * k;
+    }
+  }
+  g.rotation.x = 0.05;
+  return g;
+}
+
+function mouse(color: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 10), std(color, 0.35));
+  m.scale.set(1, 0.55, 1.65);
+  m.position.y = 0.013;
+  return m;
+}
+
+/** Egiluvchan kabel: nuqtalar orqali o‘tadi */
+function cable(points: [number, number, number][], radius = 0.0055): THREE.Mesh {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, 14, radius, 5), std(0x1b202b, 0.7));
+}
+
+/** Tungi ekspozitsiya yuqori: ekran oqarib, matni yo‘qolmasin */
+const screenMaterial = (night: boolean) => new THREE.MeshBasicMaterial({ color: night ? 0xc4cddb : 0xffffff, map: tex.screenUi('mail'), toneMapped: false });
+
+function monitor(withNote: boolean, night: boolean): { group: THREE.Group; cursor: THREE.Mesh } {
+  const g = new THREE.Group();
+  const dark = std(0x1a1f2a, 0.42, 0.2);
+  const steel = std(0xaeb4bd, 0.3, 0.8);
+  const still = new THREE.Group();
+  // Yupqa ramkali panel, orqasida bo‘rtgan korpus
+  const bezel = box(0.68, 0.42, 0.022, dark, 0.008);
+  bezel.position.y = 0.37;
+  const back = box(0.4, 0.24, 0.03, dark, 0.012);
+  back.position.set(0, 0.36, -0.024);
+  const chin = box(0.68, 0.018, 0.026, steel, 0.006);
+  chin.position.set(0, 0.162, 0);
+  const neck = box(0.06, 0.22, 0.022, steel, 0.008);
+  neck.position.set(0, 0.13, -0.045);
+  neck.rotation.x = -0.12;
+  const foot = box(0.25, 0.012, 0.18, steel, 0.006);
+  foot.position.set(0, 0.006, -0.03);
+  const keys = keyboard(0.44, 0.145, 0xd9dce1, 0xf4f5f7);
+  keys.position.set(0, 0, 0.24);
+  const pointer = mouse(0xe9ebee);
+  pointer.position.set(0.32, 0.013, 0.25);
+  still.add(bezel, back, chin, neck, foot, keys, pointer, cable([[0.02, 0.28, -0.04], [0.03, 0.12, -0.09], [0.06, 0.015, -0.13], [0.2, 0.006, -0.2]]), cable([[0.32, 0.012, 0.2], [0.33, 0.006, 0.1], [0.27, 0.006, -0.05], [0.24, 0.006, -0.2]], 0.003));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.375), screenMaterial(night));
+  screen.position.set(0, 0.376, 0.0115);
   const cursor = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.012), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
-  cursor.position.set(-0.03, 0.29, 0.022);
-  const neck = box(0.05, 0.16, 0.04, M.chrome(), 0.01);
-  neck.position.set(0, 0.1, -0.02);
-  const foot = box(0.24, 0.02, 0.16, M.chrome(), 0.008);
-  foot.position.set(0, 0.01, -0.02);
-  const keyboard = box(0.46, 0.02, 0.15, std(0xe5e7eb, 0.5), 0.008);
-  keyboard.position.set(0, 0.01, 0.24);
-  const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), std(0xe5e7eb, 0.4));
-  mouse.scale.set(1, 0.5, 1.4);
-  mouse.position.set(0.32, 0.015, 0.25);
-  g.add(bezel, screen, cursor, neck, foot, keyboard, mouse);
+  cursor.position.set(-0.03, 0.3, 0.0125);
+  g.add(mergeStatic(shadowed(still)), screen, cursor);
   if (withNote) {
     const note = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.11), std(0xffffff, 0.8, 0, { map: tex.stickyNote() }));
-    note.position.set(0.25, 0.5, 0.023);
+    note.position.set(0.25, 0.5, 0.0135);
     note.rotation.z = -0.12;
     g.add(note);
   }
-  shadowed(g);
-  screen.castShadow = false;
   return { group: g, cursor };
 }
 
 /** Noutbuk (tungi ofis, kafe): ochiq qopqoq, ekran va klaviatura */
-function laptop(): { group: THREE.Group; cursor: THREE.Mesh } {
+function laptop(night: boolean): { group: THREE.Group; cursor: THREE.Mesh } {
   const g = new THREE.Group();
-  const alu = std(0xc7ccd4, 0.3, 0.8);
-  const base = box(0.4, 0.018, 0.27, alu, 0.01);
+  const alu = std(0xb9bfc8, 0.32, 0.75);
+  const still = new THREE.Group();
+  const base = box(0.4, 0.014, 0.27, alu, 0.006);
   base.position.y = 0.009;
-  const keys = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.12), std(0x1f2937, 0.6));
-  keys.rotation.x = -Math.PI / 2;
-  keys.position.set(0, 0.0185, -0.03);
-  const pad = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.07), std(0xb4bac3, 0.35, 0.6));
-  pad.rotation.x = -Math.PI / 2;
-  pad.position.set(0, 0.0185, 0.08);
+  const deck = keyboard(0.34, 0.115, 0x1b2029, 0x2f3642);
+  deck.scale.y = 0.35;
+  deck.rotation.x = 0;
+  deck.position.set(0, 0.0125, -0.045);
+  const pad = box(0.13, 0.002, 0.075, std(0xa3aab4, 0.35, 0.6), 0);
+  pad.position.set(0, 0.0165, 0.08);
+  still.add(base, deck, pad);
   const lid = new THREE.Group();
-  lid.position.set(0, 0.018, -0.135);
-  lid.rotation.x = -0.22;
-  const shell = box(0.4, 0.26, 0.012, alu, 0.01);
-  shell.position.y = 0.13;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.22), new THREE.MeshBasicMaterial({ map: tex.screenUi('mail'), toneMapped: false }));
-  screen.position.set(0, 0.135, 0.007);
+  lid.position.set(0, 0.016, -0.135);
+  lid.rotation.x = -0.24;
+  const shell = box(0.4, 0.262, 0.008, alu, 0.004);
+  shell.position.y = 0.131;
+  const bezel = box(0.388, 0.25, 0.002, std(0x0c0f15, 0.35), 0);
+  bezel.position.set(0, 0.131, 0.0045);
+  const stillLid = new THREE.Group();
+  stillLid.add(shell, bezel);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.368, 0.222), screenMaterial(night));
+  screen.position.set(0, 0.136, 0.0062);
   const cursor = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.008), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
-  cursor.position.set(-0.02, 0.1, 0.008);
-  lid.add(shell, screen, cursor);
-  g.add(base, keys, pad, lid);
-  shadowed(g);
-  screen.castShadow = false;
+  cursor.position.set(-0.02, 0.1, 0.0072);
+  lid.add(shadowed(stillLid), screen, cursor);
+  g.add(mergeStatic(shadowed(still)), lid);
   return { group: g, cursor };
 }
 
-/** Moslashuvchan «hammasi bittada» kompyuter (qabulxona): ingichka oq korpus */
-function allInOne(): { group: THREE.Group; cursor: THREE.Mesh } {
+/** «Hammasi bittada» kompyuter (qabulxona, laboratoriya): ingichka oq korpus */
+function allInOne(night: boolean): { group: THREE.Group; cursor: THREE.Mesh } {
   const g = new THREE.Group();
-  const white = std(0xf3f4f6, 0.35, 0.1);
-  const body = box(0.62, 0.42, 0.025, white, 0.02);
-  body.position.y = 0.4;
-  const chin = box(0.62, 0.07, 0.03, white, 0.015);
-  chin.position.y = 0.17;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.36), new THREE.MeshBasicMaterial({ map: tex.screenUi('mail'), toneMapped: false }));
-  screen.position.set(0, 0.41, 0.014);
+  const white = std(0xf0f1f3, 0.35, 0.05);
+  const steel = std(0xb9bfc8, 0.3, 0.8);
+  const still = new THREE.Group();
+  const body = box(0.64, 0.45, 0.02, white, 0.008);
+  body.position.y = 0.385;
+  const bezel = box(0.612, 0.366, 0.002, std(0x0c0f15, 0.35), 0);
+  bezel.position.set(0, 0.413, 0.0105);
+  const stand = box(0.16, 0.25, 0.012, steel, 0.005);
+  stand.position.set(0, 0.12, -0.06);
+  stand.rotation.x = 0.28;
+  const foot = box(0.2, 0.01, 0.17, steel, 0.005);
+  foot.position.set(0, 0.005, -0.05);
+  const keys = keyboard(0.4, 0.12, 0xc9ced5, 0xfafbfc);
+  keys.position.set(0, 0, 0.22);
+  const pointer = mouse(0xf4f5f6);
+  pointer.position.set(0.28, 0.013, 0.23);
+  still.add(body, bezel, stand, foot, keys, pointer, cable([[0.05, 0.1, -0.07], [0.1, 0.02, -0.14], [0.2, 0.006, -0.2]], 0.004));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.59, 0.344), screenMaterial(night));
+  screen.position.set(0, 0.413, 0.012);
   const cursor = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.012), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
-  cursor.position.set(-0.03, 0.34, 0.015);
-  const stand = box(0.14, 0.2, 0.02, std(0xc7ccd4, 0.3, 0.8), 0.008);
-  stand.position.set(0, 0.1, -0.06);
-  stand.rotation.x = 0.25;
-  const foot = box(0.2, 0.012, 0.16, std(0xc7ccd4, 0.3, 0.8), 0.006);
-  foot.position.set(0, 0.006, -0.06);
-  const keyboard = box(0.42, 0.012, 0.12, white, 0.006);
-  keyboard.position.set(0, 0.006, 0.22);
-  g.add(body, chin, screen, cursor, stand, foot, keyboard);
-  shadowed(g);
-  screen.castShadow = false;
+  cursor.position.set(-0.03, 0.345, 0.013);
+  g.add(mergeStatic(shadowed(still)), screen, cursor);
   return { group: g, cursor };
 }
 
@@ -746,7 +716,7 @@ export function buildHotspot(def: InteractiveObject, room: RoomDefinition, decor
       const s = surfaceUnder(def, decor, room);
       // Har bir xonada o‘z kompyuteri: ofisda monitor, kechqurun va kafeda noutbuk, qabulxonada «hammasi bittada»
       const look = def.kind === 'note' ? 'monitor' : (room.theme.computer ?? 'monitor');
-      const { group, cursor } = look === 'laptop' ? laptop() : look === 'allInOne' ? allInOne() : monitor(def.kind === 'note');
+      const { group, cursor } = look === 'laptop' ? laptop(night) : look === 'allInOne' ? allInOne(night) : monitor(def.kind === 'note', night);
       g.add(group);
       g.position.set(cx, s.y, s.z - (look === 'laptop' ? 0.05 : 0.15));
       if (night) {
@@ -768,8 +738,9 @@ export function buildHotspot(def: InteractiveObject, room: RoomDefinition, decor
       const halo = new THREE.Sprite(
         new THREE.SpriteMaterial({ map: tex.radialGlow('239,68,68'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
       );
-      halo.scale.set(0.5, 0.5, 1);
-      halo.position.y = 0.05;
+      // Nur doirasi kamera tomon surilgan: stol yuzasiga kirib, kesilib qolmasin
+      halo.scale.set(0.38, 0.38, 1);
+      halo.position.set(-0.08, 0.13, 0.24);
       g.add(shadowed(body), screen, halo);
       g.position.set(cx, s.y, s.z);
       g.rotation.y = 0.3;
@@ -827,32 +798,73 @@ export function buildHotspot(def: InteractiveObject, room: RoomDefinition, decor
         break;
       }
       const title = quoted(def.ariaLabel, def.label);
-      const accent = /IT/i.test(title) ? '#3d5a80' : '#d1495b';
-      const frame = box(p.w + 0.06, p.h + 0.06, 0.03, std(0xdfe3e8, 0.4), 0.01);
+      const accent = /IT|kalit/i.test(title) ? '#2f4f7a' : '#c23b4e';
+      const frame = pictureFrame(p.w, p.h, 0.035, 0.035, std(0x2a2f3a, 0.35, 0.3));
       const paper = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.h), std(0xffffff, 0.7, 0, { map: tex.poster(title, accent) }));
-      paper.position.z = 0.02;
+      paper.position.z = 0.012;
       g.add(frame, paper);
-      g.position.set(p.cx, p.cy, 0.05);
+      shadowed(g);
+      g.position.set(p.cx, p.cy, wallGap(p, room));
       break;
     }
     case 'door': {
       const p = onWall(b, room);
-      const frame = box(p.w + 0.16, p.h + 0.08, 0.1, std(0x5b3a26, 0.5), 0.02);
-      frame.position.y = 0.04;
-      const slab = box(p.w, p.h, 0.06, std(0x8d5e3c, 0.5), 0.015);
-      slab.position.z = 0.04;
-      for (const y of [p.h * 0.22, -p.h * 0.22]) {
-        const inset = box(p.w * 0.7, p.h * 0.32, 0.02, std(0x7a4f31, 0.5), 0.01);
-        inset.position.set(0, y, 0.075);
-        g.add(inset);
+      const wood = grained(std(0x8a5a38, 0.42), GRAIN.wood);
+      const panelWood = grained(std(0x9a6741, 0.42), GRAIN.wood);
+      const casing = std(night ? 0x9aa4bd : 0xf1eee7, 0.45);
+      const steel = std(0xb9bfc7, 0.28, 0.85);
+      // Nalichnik va eshik o‘rni
+      for (const sx of [-1, 1]) {
+        const jamb = box(0.1, p.h + 0.1, 0.06, casing, 0.012);
+        jamb.position.set(sx * (p.w / 2 + 0.05), 0.05, 0);
+        g.add(jamb);
       }
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), std(0xf2b134, 0.25, 0.8));
-      knob.position.set(p.w / 2 - 0.12, -0.05, 0.1);
+      const head = box(p.w + 0.24, 0.12, 0.075, casing, 0.012);
+      head.position.set(0, p.h / 2 + 0.06, 0.004);
+      const opening = box(p.w, p.h, 0.01, std(0x0d1017, 1), 0);
+      opening.position.z = -0.035;
+      g.add(head, opening);
+      // Tavaqa: chap qirrasidagi oshiq-moshiqda; matnda «qiya ochiq» bo‘lsa, haqiqatan ochiq turadi
+      const leaf = new THREE.Group();
+      leaf.position.set(-p.w / 2 + 0.01, 0, 0);
+      leaf.rotation.y = /ochiq/i.test(def.ariaLabel) ? -0.3 : 0;
+      const w = p.w - 0.02;
+      const slab = box(w, p.h - 0.015, 0.045, wood, 0.006);
+      slab.position.set(w / 2, 0, 0);
+      leaf.add(slab);
+      for (const [ph, y] of [
+        [p.h * 0.36, p.h * 0.255],
+        [p.h * 0.4, -p.h * 0.21],
+      ] as const) {
+        const pw = w * 0.68;
+        const recess = box(pw, ph, 0.004, std(0x4a2d1a, 0.7), 0);
+        recess.position.set(w / 2, y, 0.0225);
+        const field = box(pw - 0.05, ph - 0.05, 0.018, panelWood, 0.008);
+        field.position.set(w / 2, y, 0.026);
+        leaf.add(recess, field);
+      }
+      const kick = box(w - 0.08, 0.16, 0.004, steel, 0);
+      kick.position.set(w / 2, -p.h / 2 + 0.11, 0.024);
+      const rose = box(0.045, 0.17, 0.012, steel, 0.005);
+      rose.position.set(w - 0.07, -0.03, 0.028);
+      const neck = cyl(0.01, 0.01, 0.05, steel, 10);
+      neck.rotation.x = Math.PI / 2;
+      neck.position.set(w - 0.07, 0, 0.055);
+      const lever = box(0.13, 0.02, 0.018, steel, 0.008);
+      lever.position.set(w - 0.125, 0, 0.082);
+      leaf.add(kick, rose, neck, lever);
+      for (const y of [p.h * 0.38, 0, -p.h * 0.38]) {
+        const hinge = cyl(0.011, 0.011, 0.09, steel, 8);
+        hinge.position.set(0, y, 0.026);
+        leaf.add(hinge);
+      }
+      g.add(leaf);
       const title = def.label.split(' ')[0]?.toUpperCase() ?? 'XONA';
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.2), new THREE.MeshBasicMaterial({ map: tex.label(title, '#1e3a5f'), transparent: true }));
-      sign.position.set(0, p.h / 2 + 0.22, 0.04);
-      g.add(frame, slab, knob, sign);
-      g.position.set(p.cx, p.cy, 0.05);
+      sign.position.set(0, p.h / 2 + 0.25, 0.04);
+      g.add(sign);
+      shadowed(g);
+      g.position.set(p.cx, p.cy, 0.035);
       break;
     }
     case 'printer': {

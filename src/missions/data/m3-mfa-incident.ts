@@ -44,7 +44,7 @@ export const m3MfaIncident: Mission = {
       id: 'm3-computer',
       kind: 'computer',
       label: 'Kompyuter',
-      ariaLabel: 'Kompyuter — IT xizmati portalini ochish',
+      ariaLabel: 'Kompyuter — IT bo‘limi portalini ochish',
       bounds: { x: 260, y: 236, width: 60, height: 56 },
       interactPoint: { x: 270, y: 372 },
       enabledWhen: { all: ['done:m3-d-call'] },
@@ -292,7 +292,7 @@ export const m3MfaIncident: Mission = {
         ],
         choiceIds: ['tell-code', 'callback-given', 'hangup-official'],
       },
-      doneText: 'Qo‘ng‘iroq tugadi. Endi kompyuterda IT xizmati portali orqali hodisani xabar qiling va parolni almashtiring.',
+      doneText: 'Qo‘ng‘iroq tugadi. Endi kompyuterda IT bo‘limi portali orqali hodisani xabar qiling va parolni almashtiring.',
     },
     itPortal: {
       report: {

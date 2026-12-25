@@ -54,12 +54,24 @@ for (const table of ['profiles', 'mission_results', 'quiz_results']) {
   } else bad(`Reyting funksiyasi: HTTP ${res.status} — migratsiya qo‘llanmagan bo‘lishi mumkin`);
 }
 
-// Tashkilot va guruhlar: jadvallar ham, funksiyalar ham mehmonga butunlay yopiq bo‘lishi kerak
-for (const table of ['organizations', 'organization_memberships', 'groups', 'group_memberships']) {
+{
+  const res = await fetch(`${url}/rest/v1/rpc/get_weekly_leaderboard`, { method: 'POST', headers, body: JSON.stringify({ limit_count: 5 }) });
+  const body = await res.text();
+  if (res.ok) {
+    const rows = JSON.parse(body) as Record<string, unknown>[];
+    const allowed = ['rank', 'display_name', 'points', 'stars', 'is_me'];
+    if (rows.some((r) => Object.keys(r).some((k) => !allowed.includes(k)))) bad('Haftalik reyting ortiqcha ma’lumot qaytaryapti!');
+    else ok(`Haftalik reyting ishlayapti (shu hafta ${rows.length} ta yozuv)`);
+  } else if (res.status === 404) bad('Haftalik reyting funksiyasi yo‘q — migratsiya qo‘llanmagan (bun run db:migrate)');
+  else bad(`Haftalik reyting: HTTP ${res.status} ${body.slice(0, 120)}`);
+}
+
+// Tashkilot va guruhlar, mashg‘ulot natijalari: jadvallar ham, funksiyalar ham mehmonga butunlay yopiq bo‘lishi kerak
+for (const table of ['organizations', 'organization_memberships', 'groups', 'group_memberships', 'activity_results']) {
   const res = await fetch(`${url}/rest/v1/${table}?select=*&limit=1`, { headers });
   if (res.status === 404) bad(`Jadval «${table}» yo‘q — migratsiya qo‘llanmagan (bun run db:migrate)`);
   else if (res.ok) bad(`Jadval «${table}» mehmonga ochiq — huquqlar tekshirilsin!`);
-  else ok(`Jadval «${table}» brauzerga yopiq`);
+  else ok(`Jadval «${table}» mehmonga yopiq`);
 }
 for (const fn of ['org_state', 'groups_list']) {
   const res = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: '{}' });

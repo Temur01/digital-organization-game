@@ -1,4 +1,5 @@
 import type { AudioSettings } from '../game/audio/audioTypes';
+import type { ActivityBest, DefenseField, FieldScore, ReviewCard } from './activity';
 
 // ---------- Personaj ----------
 export type CharacterId = 'bek' | 'guli' | 'aziz' | 'malika';
@@ -172,7 +173,10 @@ export type HotspotKind = 'computer' | 'phone' | 'device' | 'npc' | 'poster' | '
 export type HotspotVisualState = 'idle' | 'disabled' | 'done' | 'hidden';
 export type SimAppId = 'email' | 'workstation' | 'phone' | 'itPortal' | 'social' | 'inspect';
 
-export type InteractionAction = { type: 'dialog'; dialogId: string } | { type: 'openSim'; app: SimAppId; /** Faqat `inspect`: qaysi dalil */ view?: string } | { type: 'decision'; decisionId: string };
+export type InteractionAction =
+  | { type: 'dialog'; dialogId: string }
+  | { type: 'openSim'; app: SimAppId; /** Faqat `inspect`: qaysi dalil */ view?: string }
+  | { type: 'decision'; decisionId: string };
 
 /** Hamkasb kiyimi: ranglar #rrggbb, ko‘rsatilmagan qism asl rangida qoladi */
 export interface Outfit {
@@ -419,8 +423,7 @@ export interface InspectText {
 }
 
 export type InspectBlock =
-  | { kind: 'alert' | 'note' | 'chat'; heading?: string; lines: InspectText[][] }
-  | { kind: 'table'; heading?: string; head: string[]; rows: InspectText[][] };
+  { kind: 'alert' | 'note' | 'chat'; heading?: string; lines: InspectText[][] } | { kind: 'table'; heading?: string; head: string[]; rows: InspectText[][] };
 
 /** Ko‘zdan kechiriladigan dalil: oddiy tafsilotlar orasida xavf belgilari yashiringan */
 export interface SimInspectView {
@@ -442,7 +445,21 @@ export interface SimContent {
 }
 
 // ---------- Missiya ----------
-export type MissionId = 'm1-phishing' | 'm2-suspicious-file' | 'm3-mfa-incident' | 'm4-coffee-break' | 'm5-social-media' | 'm6-ceo-fraud' | 'm7-ransomware' | 'm8-remote-cafe' | 'm9-messenger-vote' | 'm10-open-link' | 'm11-stranger' | 'm12-bank-call' | 'm13-ai-helper' | 'm14-lost-phone';
+export type MissionId =
+  | 'm1-phishing'
+  | 'm2-suspicious-file'
+  | 'm3-mfa-incident'
+  | 'm4-coffee-break'
+  | 'm5-social-media'
+  | 'm6-ceo-fraud'
+  | 'm7-ransomware'
+  | 'm8-remote-cafe'
+  | 'm9-messenger-vote'
+  | 'm10-open-link'
+  | 'm11-stranger'
+  | 'm12-bank-call'
+  | 'm13-ai-helper'
+  | 'm14-lost-phone';
 export type MissionTopic = 'phishing' | 'malware' | 'mfa' | 'password' | 'incident' | 'physical' | 'privacy';
 
 export interface Objective {
@@ -550,6 +567,8 @@ export interface Settings {
 }
 
 export interface LocalProgress {
+  /** Shu progress egasi (kirgan foydalanuvchi); mehmonda yo‘q */
+  ownerId?: string;
   version: 1;
   selectedCharacter: CharacterId | null;
   missions: Record<MissionId, MissionProgress>;
@@ -558,7 +577,37 @@ export interface LocalProgress {
   quizBest?: number;
   /** Har bir sinovdagi eng yaxshi ball: sinov id → ball */
   quizBests?: Record<string, number>;
+  /** Mashq markazi: `tur:id` → eng yaxshi natija */
+  activities?: Record<string, ActivityBest>;
+  /** Kunlik mashq bajarilgan kunlar (YYYY-MM-DD) — seriya shundan hisoblanadi */
+  dailyDays?: string[];
+  /** Xatolar daftari: savol id → qachon qaytadi */
+  review?: Record<string, ReviewCard>;
+  /** Olingan muhrlar (yutuq id’lari) */
+  seals?: string[];
+  /** Sohalar bo‘yicha to‘g‘ri qarorlar */
+  mastery?: Partial<Record<DefenseField, FieldScore>>;
   updatedAt: string;
 }
 
-export type AppScreen = 'title' | 'characterSelect' | 'map' | 'briefing' | 'playing' | 'result' | 'settings' | 'auth' | 'profile' | 'quiz' | 'shooting' | 'leaderboard' | 'organization' | 'groups';
+export type AppScreen =
+  | 'title'
+  | 'characterSelect'
+  | 'map'
+  | 'briefing'
+  | 'playing'
+  | 'result'
+  | 'settings'
+  | 'auth'
+  | 'profile'
+  | 'quiz'
+  | 'shooting'
+  | 'leaderboard'
+  | 'organization'
+  | 'groups'
+  | 'hub'
+  | 'soc'
+  | 'cases'
+  | 'lab'
+  | 'daily'
+  | 'achievements';

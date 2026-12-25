@@ -32,7 +32,7 @@ Each scenario is a regular `Mission` definition: room reference, objectives, hot
 
 `nextMissionId()` and the result screen use the ordered mission list to find the following mission. New scenarios must therefore be registered in `src/missions/data/index.ts` and have unique, sequential order values. Mission unlock arrays still describe scenario completion links, but the list and stored progress drive the map sequence.
 
-The rank list extends through the new content. Thresholds are 0, 5, 10, 15, 20, 27, and 34 stars; the maximum available score is 42 stars across 14 missions. The quiz bank has 12 mission-linked questions for missions 9–14 plus five supplemental scenarios documented in [`quiz-scenarios.md`](quiz-scenarios.md). The current bank has 65 questions: 24 handbook-based, 12 mission-linked, and 29 additional/general practice items.
+The rank list extends through the new content. Thresholds are 0, 5, 10, 15, 20, 27, and 34 stars; the maximum available score is 42 stars across 14 missions. The quiz bank has 12 mission-linked questions for missions 9–14 plus five supplemental scenarios documented in [`quiz-scenarios.md`](quiz-scenarios.md). The current bank has 115 questions: 24 handbook-based, 12 mission-linked, and 79 additional/general practice items.
 
 ## Safety and content invariants
 

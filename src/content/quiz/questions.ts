@@ -5,7 +5,14 @@
  * Har bir savol — real hayotiy vaziyat; to‘g‘ri javob `correct` orqali beriladi (sessiyada variantlar aralashtiriladi).
  */
 
-export type QuizTopic = 'phishing' | 'password' | 'data' | 'malware' | 'network' | 'deepfake' | 'social' | 'facts';
+import { CLOUD_QUESTIONS } from './questions/cloud';
+import { INCIDENT_QUESTIONS } from './questions/incident';
+import { MOBILE_QUESTIONS } from './questions/mobile';
+import { PHYSICAL_QUESTIONS } from './questions/physical';
+import { SUPPLY_QUESTIONS } from './questions/supply';
+
+export type QuizTopic =
+  'phishing' | 'password' | 'data' | 'malware' | 'network' | 'deepfake' | 'social' | 'facts' | 'cloud' | 'mobile' | 'physical' | 'supply' | 'incident';
 
 export interface QuizQuestion {
   id: string;
@@ -33,6 +40,11 @@ export const QUIZ_TOPICS: Record<QuizTopic, string> = {
   deepfake: 'Deepfake va SI',
   social: 'Ijtimoiy muhandislik',
   facts: 'Bilasizmi?',
+  cloud: 'Bulut xizmatlari',
+  mobile: 'Mobil qurilmalar',
+  physical: 'Ofis xavfsizligi',
+  supply: 'Dasturlar va yetkazib beruvchilar',
+  incident: 'Hodisaga javob',
 };
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
@@ -201,7 +213,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     scenario: 'Hujumchi qandaydir yo‘l bilan ish pochtangiz parolini bilib oldi.',
     prompt: 'Qaysi chora uning hisobingizga kirishini to‘xtatib qola oladi?',
     options: [
-      { id: 'a', text: 'Ikki faktorli autentifikatsiya (2FA)' },
+      { id: 'a', text: 'Ikki bosqichli kirish (2FA)' },
       { id: 'b', text: 'Brauzer tarixini tozalash' },
       { id: 'c', text: 'Ekran yorqinligini pasaytirish' },
       { id: 'd', text: 'Pochta qutisidagi eski xatlarni o‘chirish' },
@@ -252,7 +264,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     prompt: 'Topshirishdan oldin nima qilasiz?',
     options: [
       { id: 'a', text: 'IT bo‘limi orqali ma’lumotlarni to‘liq tozalatib, keyin topshiraman' },
-      { id: 'b', text: 'Ish stolidagi fayllarni «Korzina»ga tashlab, uni tozalab, keyin topshiraman' },
+      { id: 'b', text: 'Ish stolidagi fayllarni «Savat»ga tashlab, uni tozalab, keyin topshiraman' },
       { id: 'c', text: 'Hech narsa — hamkasbim ishonchli odam' },
       { id: 'd', text: 'Faqat brauzerdagi parollarni o‘chiraman' },
     ],
@@ -463,8 +475,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Havolani guruhga yuboraman' },
     ],
     correct: 'a',
-    explanation:
-      'Kirish kodi hisobingiz kaliti. Do‘stingizning hisobi o‘g‘irlangan bo‘lishi mumkin, shuning uchun boshqa kanal orqali tekshiring.',
+    explanation: 'Kirish kodi hisobingiz kaliti. Do‘stingizning hisobi o‘g‘irlangan bo‘lishi mumkin, shuning uchun boshqa kanal orqali tekshiring.',
     source: 'O‘yin · 9-missiya «Menga ovoz bering»',
   },
   {
@@ -480,8 +491,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Seans o‘zi yopilishini kutaman' },
     ],
     correct: 'a',
-    explanation:
-      'Begona seansni yakunlash o‘g‘rini hisobdan chiqaradi, ikki bosqichli himoya esa qayta kirishiga to‘sqinlik qiladi.',
+    explanation: 'Begona seansni yakunlash o‘g‘rini hisobdan chiqaradi, ikki bosqichli himoya esa qayta kirishiga to‘sqinlik qiladi.',
     source: 'O‘yin · 9-missiya «Menga ovoz bering»',
   },
   {
@@ -497,8 +507,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Parolni havola bilan bitta xatda yuborish' },
     ],
     correct: 'a',
-    explanation:
-      'Ochiq havola qayta yuborilsa, faylni kim ko‘rganini bilib bo‘lmaydi. Nomma-nom va muddatli ruxsat nazoratni sizda qoldiradi.',
+    explanation: 'Ochiq havola qayta yuborilsa, faylni kim ko‘rganini bilib bo‘lmaydi. Nomma-nom va muddatli ruxsat nazoratni sizda qoldiradi.',
     source: 'O‘yin · 10-missiya «Hammaga ochiq havola»',
   },
   {
@@ -514,8 +523,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Qabul qiluvchidan o‘chirishni so‘rab, shu bilan tugatish' },
     ],
     correct: 'a',
-    explanation:
-      'O‘zingizdagi xatni o‘chirish boshqa nusxalarni o‘chirmaydi. Tez xabar berilsa, kirishni yopish va zararni kamaytirish mumkin.',
+    explanation: 'O‘zingizdagi xatni o‘chirish boshqa nusxalarni o‘chirmaydi. Tez xabar berilsa, kirishni yopish va zararni kamaytirish mumkin.',
     source: 'O‘yin · 10-missiya «Hammaga ochiq havola»',
   },
   {
@@ -531,8 +539,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Kartamni berib turaman' },
     ],
     correct: 'a',
-    explanation:
-      'Birovning ortidan yoki birovning kartasi bilan kirish keng tarqalgan usul. Har bir mehmon avval ro‘yxatdan o‘tishi kerak.',
+    explanation: 'Birovning ortidan yoki birovning kartasi bilan kirish keng tarqalgan usul. Har bir mehmon avval ro‘yxatdan o‘tishi kerak.',
     source: 'O‘yin · 11-missiya «Begona mehmon»',
   },
   {
@@ -548,8 +555,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Uyga olib ketish' },
     ],
     correct: 'a',
-    explanation:
-      'Oddiy formatlashdan keyin ham ma’lumotni tiklash mumkin. Disklar maxsus usulda tozalanadi yoki yo‘q qilinadi.',
+    explanation: 'Oddiy formatlashdan keyin ham ma’lumotni tiklash mumkin. Disklar maxsus usulda tozalanadi yoki yo‘q qilinadi.',
     source: 'O‘yin · 11-missiya «Begona mehmon»',
   },
   {
@@ -565,8 +571,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Pulning yarmini o‘tkazib ko‘raman' },
     ],
     correct: 'a',
-    explanation:
-      'Bank pulni saqlash uchun uni boshqa hisobga o‘tkazishni so‘ramaydi. Raqamni o‘zingiz tersangiz, haqiqiy bank bilan gaplashasiz.',
+    explanation: 'Bank pulni saqlash uchun uni boshqa hisobga o‘tkazishni so‘ramaydi. Raqamni o‘zingiz tersangiz, haqiqiy bank bilan gaplashasiz.',
     source: 'O‘yin · 12-missiya «Bankdan qo‘ng‘iroq»',
   },
   {
@@ -582,8 +587,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Karta raqami va SMS kod' },
     ],
     correct: 'a',
-    explanation:
-      'Pul qabul qilish uchun karta raqamining o‘zi yetadi. CVV, amal muddati va SMS kod pul yechish uchun ishlatiladi.',
+    explanation: 'Pul qabul qilish uchun karta raqamining o‘zi yetadi. CVV, amal muddati va SMS kod pul yechish uchun ishlatiladi.',
     source: 'O‘yin · 12-missiya «Bankdan qo‘ng‘iroq»',
   },
   {
@@ -599,8 +603,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Boshqa AI’dan matnni chiroyliroq yozishni so‘rayman' },
     ],
     correct: 'a',
-    explanation:
-      'AI mavjud bo‘lmagan manbani ham ishonch bilan yozishi mumkin. Raqam va manbalar faqat asl hujjat orqali tekshiriladi.',
+    explanation: 'AI mavjud bo‘lmagan manbani ham ishonch bilan yozishi mumkin. Raqam va manbalar faqat asl hujjat orqali tekshiriladi.',
     source: 'O‘yin · 13-missiya «Aqlli yordamchi»',
   },
   {
@@ -616,8 +619,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Internet sekin ishlayapti' },
     ],
     correct: 'a',
-    explanation:
-      'Bunday hujum «prompt injection» deyiladi: buyruq fayl matniga yashiriladi. So‘rovni rad etib, faylni IT xavfsizlikka yuboring.',
+    explanation: 'Bunday hujum «prompt injection» deyiladi: buyruq fayl matniga yashiriladi. So‘rovni rad etib, faylni IT xavfsizlikka yuboring.',
     source: 'O‘yin · 13-missiya «Aqlli yordamchi»',
   },
   {
@@ -650,8 +652,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Parolni sekin tersa, bilinmaydi' },
     ],
     correct: 'a',
-    explanation:
-      'Umumiy kompyuterda terilgan tugmalarni yozib oluvchi dastur bo‘lishi mumkin. Yashirin rejim undan himoya qilmaydi.',
+    explanation: 'Umumiy kompyuterda terilgan tugmalarni yozib oluvchi dastur bo‘lishi mumkin. Yashirin rejim undan himoya qilmaydi.',
     source: 'O‘yin · 14-missiya «Yo‘qolgan telefon»',
   },
   {
@@ -667,8 +668,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Uchrashuv vaqtigacha kutib turaman' },
     ],
     correct: 'a',
-    explanation:
-      'Kalendar taklifi ham fishing kanali bo‘lishi mumkin. Javob yozilsa, yuboruvchi manzilingiz faol ekanini bilib oladi.',
+    explanation: 'Kalendar taklifi ham fishing kanali bo‘lishi mumkin. Javob yozilsa, yuboruvchi manzilingiz faol ekanini bilib oladi.',
     source: 'Umumiy xavfsizlik tavsiyasi · Aldov usullari',
   },
   {
@@ -684,8 +684,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Xat ish vaqtida kelgan' },
     ],
     correct: 'a',
-    explanation:
-      'Anketa hujjat yoki veb-sahifa bo‘ladi. «.exe» esa dastur: ishga tushirilsa, kompyuterni zararlashi mumkin.',
+    explanation: 'Anketa hujjat yoki veb-sahifa bo‘ladi. «.exe» esa dastur: ishga tushirilsa, kompyuterni zararlashi mumkin.',
     source: 'Umumiy xavfsizlik tavsiyasi · Aldov usullari',
   },
   {
@@ -701,8 +700,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Domen muhim emas, imzoga qarash kerak' },
     ],
     correct: 'a',
-    explanation:
-      'Domenga qo‘shilgan bitta so‘z uni butunlay boshqa egaga tegishli qiladi. Rasmiy domenni harfma-harf solishtiring.',
+    explanation: 'Domenga qo‘shilgan bitta so‘z uni butunlay boshqa egaga tegishli qiladi. Rasmiy domenni harfma-harf solishtiring.',
     source: 'Umumiy xavfsizlik tavsiyasi · Aldov usullari',
   },
   {
@@ -718,8 +716,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Hamkasbga yuborib, ochtirib ko‘rish' },
     ],
     correct: 'a',
-    explanation:
-      'HTML ilova soxta kirish sahifasini ochishi mumkin. Ovozli xabar uchun bunday fayl kerak emas.',
+    explanation: 'HTML ilova soxta kirish sahifasini ochishi mumkin. Ovozli xabar uchun bunday fayl kerak emas.',
     source: 'Umumiy xavfsizlik tavsiyasi · Aldov usullari',
   },
   {
@@ -735,8 +732,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Mas’ullar ro‘yxatini pochtasiga yuboraman' },
     ],
     correct: 'a',
-    explanation:
-      'Bunday savollar bilan hujumga tayyorgarlik ko‘riladi. Haqiqiy hamkasb ichki kanaldan yozishi yoki rahbari orqali so‘rashi mumkin.',
+    explanation: 'Bunday savollar bilan hujumga tayyorgarlik ko‘riladi. Haqiqiy hamkasb ichki kanaldan yozishi yoki rahbari orqali so‘rashi mumkin.',
     source: 'Umumiy xavfsizlik tavsiyasi · Aldov usullari',
   },
   {
@@ -752,8 +748,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Majlis tugaguncha kodlarni tayyorlab turaman' },
     ],
     correct: 'a',
-    explanation:
-      'Sovg‘a kartasi kodini yuborish naqd pul berish bilan teng, uni qaytarib bo‘lmaydi. So‘rovni mustaqil kanal orqali tekshiring.',
+    explanation: 'Sovg‘a kartasi kodini yuborish naqd pul berish bilan teng, uni qaytarib bo‘lmaydi. So‘rovni mustaqil kanal orqali tekshiring.',
     source: 'Umumiy xavfsizlik tavsiyasi · Aldov usullari',
   },
   {
@@ -769,8 +764,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Suhbatni yozib olib, keyin to‘lash' },
     ],
     correct: 'a',
-    explanation:
-      'Miltillash va kechikish sun’iy video belgisi bo‘lishi mumkin. Belgi bo‘lmasa ham, to‘lov so‘rovi doim ikkinchi kanaldan tasdiqlanadi.',
+    explanation: 'Miltillash va kechikish sun’iy video belgisi bo‘lishi mumkin. Belgi bo‘lmasa ham, to‘lov so‘rovi doim ikkinchi kanaldan tasdiqlanadi.',
     source: 'Umumiy xavfsizlik tavsiyasi · Aldov usullari',
   },
   {
@@ -786,8 +780,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Suratni kattalashtirib, qaror qilaman' },
     ],
     correct: 'a',
-    explanation:
-      'Sun’iy intellekt rasmlaridagi yozuv ko‘pincha buzuq chiqadi. Bitta surat dalil emas: hujjat va yuk raqami bilan solishtiring.',
+    explanation: 'Sun’iy intellekt rasmlaridagi yozuv ko‘pincha buzuq chiqadi. Bitta surat dalil emas: hujjat va yuk raqami bilan solishtiring.',
     source: 'Umumiy xavfsizlik tavsiyasi · Aldov usullari',
   },
   {
@@ -803,8 +796,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Har xizmatda parol oxiriga raqam qo‘shish' },
     ],
     correct: 'a',
-    explanation:
-      'Bitta sayt buzilsa, bir xil parol hamma eshikni ochadi. Parol menejeri har xizmat uchun alohida parolni eslab turadi.',
+    explanation: 'Bitta sayt buzilsa, bir xil parol hamma eshikni ochadi. Parol menejeri har xizmat uchun alohida parolni eslab turadi.',
     source: 'Umumiy xavfsizlik tavsiyasi · Himoya vositalari',
   },
   {
@@ -820,8 +812,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Hech biri kerak emas' },
     ],
     correct: 'a',
-    explanation:
-      'SIM-kartani almashtirib yoki SMSni ushlab, kodni o‘g‘irlash mumkin. Ilovadagi kod esa telefoningizning o‘zida yaratiladi.',
+    explanation: 'SIM-kartani almashtirib yoki SMSni ushlab, kodni o‘g‘irlash mumkin. Ilovadagi kod esa telefoningizning o‘zida yaratiladi.',
     source: 'Umumiy xavfsizlik tavsiyasi · Himoya vositalari',
   },
   {
@@ -837,8 +828,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Savolni o‘tkazib yuborib, parolni soddalashtirish' },
     ],
     correct: 'a',
-    explanation:
-      'Maxfiy savol amalda ikkinchi paroldir. Haqiqiy javobni ijtimoiy tarmoqdan topish mumkin, tasodifiysini esa yo‘q.',
+    explanation: 'Maxfiy savol amalda ikkinchi paroldir. Haqiqiy javobni ijtimoiy tarmoqdan topish mumkin, tasodifiysini esa yo‘q.',
     source: 'Umumiy xavfsizlik tavsiyasi · Himoya vositalari',
   },
   {
@@ -854,8 +844,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Farqi yo‘q, parolim kuchli' },
     ],
     correct: 'a',
-    explanation:
-      'Saqlangan paroldan shu kompyuterga o‘tirgan har kim foydalana oladi. Tarixni o‘chirish saqlangan parolni o‘chirmaydi.',
+    explanation: 'Saqlangan paroldan shu kompyuterga o‘tirgan har kim foydalana oladi. Tarixni o‘chirish saqlangan parolni o‘chirmaydi.',
     source: 'Umumiy xavfsizlik tavsiyasi · Himoya vositalari',
   },
   {
@@ -871,8 +860,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Faqat kechasi o‘chirib qo‘yaman' },
     ],
     correct: 'a',
-    explanation:
-      'Zavod parollari internetda ochiq turadi. Routerga kirgan odam butun uy trafigini boshqara oladi.',
+    explanation: 'Zavod parollari internetda ochiq turadi. Routerga kirgan odam butun uy trafigini boshqara oladi.',
     source: 'Umumiy xavfsizlik tavsiyasi · Himoya vositalari',
   },
   {
@@ -888,8 +876,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Tezroq ishlaydigan boshqa bepul VPN topib o‘rnataman' },
     ],
     correct: 'a',
-    explanation:
-      'Mehmonxona tarmog‘ida trafikni kuzatish oson. Bepul VPN esa ma’lumotingizni o‘zi yig‘ishi mumkin.',
+    explanation: 'Mehmonxona tarmog‘ida trafikni kuzatish oson. Bepul VPN esa ma’lumotingizni o‘zi yig‘ishi mumkin.',
     source: 'Umumiy xavfsizlik tavsiyasi · Himoya vositalari',
   },
   {
@@ -905,8 +892,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Telefon nomini o‘zgartirish' },
     ],
     correct: 'a',
-    explanation:
-      'Qabul qilingan ulanish orqali fayl yuborish yoki kontaktlarni o‘qish mumkin. Kerak bo‘lmaganda Bluetooth o‘chiq tursin.',
+    explanation: 'Qabul qilingan ulanish orqali fayl yuborish yoki kontaktlarni o‘qish mumkin. Kerak bo‘lmaganda Bluetooth o‘chiq tursin.',
     source: 'Umumiy xavfsizlik tavsiyasi · Himoya vositalari',
   },
   {
@@ -922,8 +908,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: '«Kechqurun ulab ko‘ramiz»' },
     ],
     correct: 'a',
-    explanation:
-      'Tarmoqqa ulangan har bir qurilma kirish eshigi bo‘lishi mumkin. Shuning uchun ular ish kompyuterlaridan ajratiladi.',
+    explanation: 'Tarmoqqa ulangan har bir qurilma kirish eshigi bo‘lishi mumkin. Shuning uchun ular ish kompyuterlaridan ajratiladi.',
     source: 'Umumiy xavfsizlik tavsiyasi · Himoya vositalari',
   },
   {
@@ -939,8 +924,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Internetni uzib qo‘yib, makrosni xavfsiz holda yoqish' },
     ],
     correct: 'a',
-    explanation:
-      'Makros hujjat ichidagi dasturdir. Jadvalni ko‘rish uchun u shart emas, uni so‘rash esa keng tarqalgan hiyla.',
+    explanation: 'Makros hujjat ichidagi dasturdir. Jadvalni ko‘rish uchun u shart emas, uni so‘rash esa keng tarqalgan hiyla.',
     source: 'Umumiy xavfsizlik tavsiyasi · Himoya vositalari',
   },
   {
@@ -956,8 +940,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Hamkasb yuborgan fayldan' },
     ],
     correct: 'a',
-    explanation:
-      'Haqiqiy yangilanish brauzerning ichidan yoki IT bo‘limidan keladi. Saytdagi oyna ko‘pincha zararli dastur yuklaydi.',
+    explanation: 'Haqiqiy yangilanish brauzerning ichidan yoki IT bo‘limidan keladi. Saytdagi oyna ko‘pincha zararli dastur yuklaydi.',
     source: 'Umumiy xavfsizlik tavsiyasi · Himoya vositalari',
   },
   {
@@ -973,8 +956,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Oynalarni yig‘ib, butun ekranni' },
     ],
     correct: 'a',
-    explanation:
-      'Bitta oyna ulashilsa, xat va bildirishnomalar ko‘rinmaydi. Butun ekranda bir lahzalik xabar ham suratga tushib qolishi mumkin.',
+    explanation: 'Bitta oyna ulashilsa, xat va bildirishnomalar ko‘rinmaydi. Butun ekranda bir lahzalik xabar ham suratga tushib qolishi mumkin.',
     source: 'Umumiy xavfsizlik tavsiyasi · Ma’lumot bilan ishlash',
   },
   {
@@ -990,8 +972,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Suratni oq-qora qilaman' },
     ],
     correct: 'a',
-    explanation:
-      'Surat fayli koordinata va vaqtni ham saqlaydi. Nomini yoki o‘lchamini o‘zgartirish bu ma’lumotni doim ham o‘chirmaydi.',
+    explanation: 'Surat fayli koordinata va vaqtni ham saqlaydi. Nomini yoki o‘lchamini o‘zgartirish bu ma’lumotni doim ham o‘chirmaydi.',
     source: 'Umumiy xavfsizlik tavsiyasi · Ma’lumot bilan ishlash',
   },
   {
@@ -1007,8 +988,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Faqat kompaniya nomlarini aytmayman' },
     ],
     correct: 'a',
-    explanation:
-      'Jamoat joyidagi suhbat ham ma’lumot sizib chiqish yo‘li. Kim eshitayotganini doim ham bilib bo‘lmaydi.',
+    explanation: 'Jamoat joyidagi suhbat ham ma’lumot sizib chiqish yo‘li. Kim eshitayotganini doim ham bilib bo‘lmaydi.',
     source: 'Umumiy xavfsizlik tavsiyasi · Ma’lumot bilan ishlash',
   },
   {
@@ -1024,8 +1004,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Faylga murakkab parol qo‘yib, keyin shaxsiy bulutimga yuklash' },
     ],
     correct: 'a',
-    explanation:
-      'Shaxsiy xizmatdagi nusxani kompaniya himoya qila olmaydi. O‘chirilgan fayl ham zaxira nusxada qolishi mumkin.',
+    explanation: 'Shaxsiy xizmatdagi nusxani kompaniya himoya qila olmaydi. O‘chirilgan fayl ham zaxira nusxada qolishi mumkin.',
     source: 'Umumiy xavfsizlik tavsiyasi · Ma’lumot bilan ishlash',
   },
   {
@@ -1041,8 +1020,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Papkadagi fayllarni boshqa joyga ko‘chiraman' },
     ],
     correct: 'a',
-    explanation:
-      'Egasiz qolgan hisob hujumchi uchun qulay eshik. Kirish huquqi xodim ketgan kuniyoq yopilishi kerak.',
+    explanation: 'Egasiz qolgan hisob hujumchi uchun qulay eshik. Kirish huquqi xodim ketgan kuniyoq yopilishi kerak.',
     source: 'Umumiy xavfsizlik tavsiyasi · Ma’lumot bilan ishlash',
   },
   {
@@ -1058,8 +1036,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Ochiq ma’lumot' },
     ],
     correct: 'a',
-    explanation:
-      'Har kim faqat ishi uchun kerakli ma’lumotga kirishi lozim. Shunda bitta hisob buzilsa ham, zarar cheklangan bo‘ladi.',
+    explanation: 'Har kim faqat ishi uchun kerakli ma’lumotga kirishi lozim. Shunda bitta hisob buzilsa ham, zarar cheklangan bo‘ladi.',
     source: 'Umumiy xavfsizlik tavsiyasi · Ma’lumot bilan ishlash',
   },
   {
@@ -1082,7 +1059,8 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     id: 'mfa-push-bombing',
     topic: 'password',
     icon: '📳',
-    scenario: 'Tunda hisobingizga kirishni tasdiqlash uchun ketma-ket bir nechta bildirishnoma keldi. «IT» deb qo‘ng‘iroq qilgan odam ulardan birini tasdiqlashni so‘rayapti.',
+    scenario:
+      'Tunda hisobingizga kirishni tasdiqlash uchun ketma-ket bir nechta bildirishnoma keldi. «IT» deb qo‘ng‘iroq qilgan odam ulardan birini tasdiqlashni so‘rayapti.',
     prompt: 'Nima qilasiz?',
     options: [
       { id: 'a', text: 'Hech birini tasdiqlamayman, qo‘ng‘iroqni tugatib, rasmiy IT kanaliga xabar beraman' },
@@ -1091,14 +1069,16 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Tasdiqlamayman, lekin qo‘ng‘iroq qilgan odamga kodni aytaman' },
     ],
     correct: 'a',
-    explanation: 'Siz boshlamagan kirish so‘rovini tasdiqlash hisobga yo‘l ochishi mumkin. So‘rovlarni rad eting va vaziyatni mustaqil topilgan rasmiy kanal orqali bildiring.',
+    explanation:
+      'Siz boshlamagan kirish so‘rovini tasdiqlash hisobga yo‘l ochishi mumkin. So‘rovlarni rad eting va vaziyatni mustaqil topilgan rasmiy kanal orqali bildiring.',
     source: 'Qo‘shimcha amaliy ssenariy · Kutilmagan MFA so‘rovi',
   },
   {
     id: 'ai-private-data',
     topic: 'data',
     icon: '🤖',
-    scenario: 'AI yordamchisidan jadvalni tahlil qilishni so‘ramoqchisiz. Jadvalda fuqarolarning ism-sharifi va telefon raqamlari bor, xizmat esa tashkilot tomonidan tasdiqlanmagan.',
+    scenario:
+      'AI yordamchisidan jadvalni tahlil qilishni so‘ramoqchisiz. Jadvalda fuqarolarning ism-sharifi va telefon raqamlari bor, xizmat esa tashkilot tomonidan tasdiqlanmagan.',
     prompt: 'Qaysi yo‘l xavfsiz?',
     options: [
       { id: 'a', text: 'Ma’lumotni yuklamayman; tasdiqlangan vosita va ruxsat etilgan, shaxsni aniqlamaydigan ma’lumotdan foydalanaman' },
@@ -1107,14 +1087,16 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Xizmat «maxfiylikni saqlaymiz» desa, jadvalni yuboraman' },
     ],
     correct: 'a',
-    explanation: 'Tasdiqlanmagan xizmatga shaxsiy ma’lumot yuborish nazoratdan tashqariga chiqishiga olib kelishi mumkin. Avval tashkilot qoidalarini tekshiring va faqat ruxsat etilgan minimal ma’lumotni ishlating.',
+    explanation:
+      'Tasdiqlanmagan xizmatga shaxsiy ma’lumot yuborish nazoratdan tashqariga chiqishiga olib kelishi mumkin. Avval tashkilot qoidalarini tekshiring va faqat ruxsat etilgan minimal ma’lumotni ishlating.',
     source: 'Qo‘shimcha amaliy ssenariy · AI va shaxsiy ma’lumot',
   },
   {
     id: 'unknown-usb-drive',
     topic: 'malware',
     icon: '💾',
-    scenario: 'Avtoturargohda «Rahbariyat hujjatlari» deb yozilgan fleshka topdingiz. Yig‘ilish boshlanishiga besh daqiqa qoldi va fayl egasini tez topmoqchisiz.',
+    scenario:
+      'Avtoturargohda «Rahbariyat hujjatlari» deb yozilgan fleshka topdingiz. Yig‘ilish boshlanishiga besh daqiqa qoldi va fayl egasini tez topmoqchisiz.',
     prompt: 'To‘g‘ri harakat qaysi?',
     options: [
       { id: 'a', text: 'Fleshkani kompyuterga ulamay, IT yoki xavfsizlik mas’uliga topshiraman' },
@@ -1123,7 +1105,8 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Antivirus tekshiradi deb, ish kompyuterida ochaman' },
     ],
     correct: 'a',
-    explanation: 'Noma’lum qurilma zararli dastur yoki avtomatik ishga tushadigan fayl olib kelishi mumkin. Uni hech bir qurilmaga ulamang; mas’ul bo‘limga topshiring.',
+    explanation:
+      'Noma’lum qurilma zararli dastur yoki avtomatik ishga tushadigan fayl olib kelishi mumkin. Uni hech bir qurilmaga ulamang; mas’ul bo‘limga topshiring.',
     source: 'Qo‘shimcha amaliy ssenariy · Noma’lum tashqi qurilma',
   },
   {
@@ -1139,7 +1122,13 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'd', text: 'Yangi rekvizitni rahbarimga xat bilan yuborib, javob kutaman' },
     ],
     correct: 'a',
-    explanation: 'Tanish yuboruvchining hisobi ham o‘g‘irlangan bo‘lishi mumkin. To‘lov rekvizitidagi o‘zgarishni oldindan ishonchli bo‘lgan aloqa kanali orqali mustaqil tekshiring.',
+    explanation:
+      'Tanish yuboruvchining hisobi ham o‘g‘irlangan bo‘lishi mumkin. To‘lov rekvizitidagi o‘zgarishni oldindan ishonchli bo‘lgan aloqa kanali orqali mustaqil tekshiring.',
     source: 'Qo‘shimcha amaliy ssenariy · Yetkazib beruvchi rekvizitini almashtirish',
   },
+  ...CLOUD_QUESTIONS,
+  ...MOBILE_QUESTIONS,
+  ...PHYSICAL_QUESTIONS,
+  ...SUPPLY_QUESTIONS,
+  ...INCIDENT_QUESTIONS,
 ];

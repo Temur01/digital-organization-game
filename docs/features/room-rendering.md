@@ -16,11 +16,31 @@ The later missions use dedicated lounge, archive, entrance, home, lab, and stati
 
 Wood and fabric go through `grained()` (`surface.ts`), which adds procedural grain in the shader and survives static merging. Furniture and props are composed from the shared builders plus `decorExtra.ts`. Static props receive soft contact shadows so they sit against the floor. Animating objects remain separate so their update functions continue to run.
 
+## Light
+
+`roomLight.ts` gives the rooms corner shading, floor reflections, and window sunlight. The camera is fixed after the intro and furniture does not move, so ambient occlusion (`GTAOPass`) and the floor mirror are rendered **once** per room, resize, or hidden-object change, not per frame. Materials then only sample the finished images.
+
+- `SUN_DIR` is the single light direction. The key light, the sun patches, the light shafts in `fx.ts`, and people's shadows all use it.
+- Sun patches are computed in the shader by tracing each point back to the window rectangles of the room, so they follow window positions in the room data.
+- `userData.moves = true` marks anything that sways (pendants, plant crowns, clock hands). It is left out of the baked shading; without the flag it leaves a frozen shadow behind.
+- `userData.onFloor = true` marks the floor and rugs, which are hidden while the mirror is rendered. `material.userData.mirror` sets how strongly a floor reflects.
+- Daytime bloom has a high threshold so that a sunlit floor does not wash out people standing next to it.
+
+## Materials and shapes
+
+- Floor textures are drawn at real size: 15 cm boards, 60 cm tiles, real brick courses. Use `tiledPlane()` with the matching `*_TILE` constant; do not stretch a texture to the size of the room.
+- `mergeStatic()` writes a `grain` attribute (kind, axis, offset) so wood grain follows the longest side of each part.
+- Avoid regular pixel grids in relief textures: they turn into stripes at a distance.
+- Plants come from `foliage.ts`. Leaves are built from a seed, so a room looks the same on every visit. Triangle winding must match the normals, or half of each leaf renders dark (`tests/foliage.test.ts`).
+- Posters choose their symbol from the title in `textures.ts`. A door whose `ariaLabel` contains “ochiq” is drawn ajar.
+
 ## Performance behavior
 
-The scene groups static opaque meshes by compatible material properties and merges suitable geometry through `mergeStatic()`. Textured, transparent, emissive, animated, or otherwise incompatible objects remain separate. The intent is to reduce draw calls while preserving special materials and animation.
+The scene groups static opaque meshes by compatible material properties and merges suitable geometry through `mergeStatic()`. Textured, bump-mapped, transparent, emissive, or animated objects remain separate.
 
-The existing quality ladder, render governor, static shadow refresh behavior, and low-power device handling remain part of `createScene3D`. Room customization should use those systems rather than add a new rendering loop or change quality decisions.
+The quality ladder (`quality.ts`) drops features in this order: corner shading and reflections, bloom, then resolution. Low-power devices never get the first of these. Shaders are compiled with `compileAsync` before the first frame, so the page stays responsive behind the loading state.
+
+Budget per room: about 160 draw calls and 110k triangles. In development, `window.__scene.stats()` reports calls, triangles, textures, the quality level, and `loadCost` (build, first frame, and total in ms). When switching rooms repeatedly, the texture count must settle; `disposeObject()` also disposes lights because each one owns a shadow map.
 
 ## Gameplay constraints
 
@@ -39,8 +59,11 @@ The existing quality ladder, render governor, static shadow refresh behavior, an
 - `src/game/three/kit.ts` — shared geometry/material helpers, contact shadows, static merge.
 - `src/game/three/createScene3D.ts` — scene composition, blockers, lights, and updates.
 - `src/game/three/locomotion.ts` and `space.ts` — movement and coordinate conversion.
+- `src/game/three/roomLight.ts` — baked corner shading, floor reflection, window sunlight.
+- `src/game/three/foliage.ts` — leaves, plants, and pots.
 - `src/game/three/surface.ts` — procedural wood and fabric grain.
 - `tests/rooms.test.ts` — overlapping furniture, covered wall items, blocked spawn or interact points.
+- `tests/foliage.test.ts` — repeatable plants and correct leaf normals.
 - `tests/locomotion.test.ts` — reachability coverage across registered missions.
 
 ## Visual QA checklist

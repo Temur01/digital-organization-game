@@ -284,7 +284,7 @@ export const ui = {
       callerSays: 'Qo‘ng‘iroq qiluvchi',
     },
     itPortal: {
-      title: 'IT xizmati portali',
+      title: 'IT bo‘limi portali',
       reportHeading: 'Hodisani xabar qilish',
       reportIntro: 'Belgilang. Bu shakl hech qayerga yuborilmaydi va saqlanmaydi — bu simulyatsiya.',
       submit: 'Yuborish',

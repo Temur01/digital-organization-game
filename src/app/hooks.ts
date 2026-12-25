@@ -36,14 +36,14 @@ export function useScreenHeading<T extends HTMLElement>() {
 }
 
 /** O‘yinchining ko‘rinadigan ismi: kirgan bo‘lsa — profildagi ism, aks holda standart (config) */
-export function usePlayerName(): { first: string; position: string; fromProfile: boolean } {
+export function usePlayerName(): { first: string; full: string; position: string; fromProfile: boolean } {
   const profile = useAuthStore((s) => (s.status === 'signedIn' ? s.profile : null));
   const { firstName, position } = companyConfig.defaultPlayer;
   if (profile?.full_name) {
     const full = profile.full_name.trim().replace(/\s+/g, ' ');
-    return { first: full.split(' ')[0] ?? full, position: profile.position ?? position, fromProfile: true };
+    return { full, first: full.split(' ')[0] ?? full, position: profile.position ?? position, fromProfile: true };
   }
-  return { first: firstName, position, fromProfile: false };
+  return { full: firstName, first: firstName, position, fromProfile: false };
 }
 
 /** Profildagi jinsga mos taklif: tanlov sahifasida oldindan belgilanadi, lekin to‘rttadan istalganini tanlash mumkin */

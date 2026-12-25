@@ -68,6 +68,6 @@ Without files, music comes from a small composer in `src/game/audio/music.ts`:
 
 - Gameplay: `playGameAudio({ type: 'hotspotActivated', kind })`, `{ type: 'decision', outcome }`, `{ type: 'quizAnswer', correct }` … (`src/game/audio/audioEvents.ts`). Add a new event type there and map it to a sound id — game code never names files.
 - Direct: `audioManager.playSfx('interaction')`, `audioManager.playMusic('menu')`, `audioManager.playLoop('computerHum', { position })` → `handle.stop()`.
-- React: `useBackgroundMusic(id)`, `useSoundEffect(id)`, `useAudioSettings()`.
+- React: `useBackgroundMusic(id)`, `useAudioSettings()`.
 
 In development, `window.__audio.debugState()` shows the context state, current music, ambience, active loops and voice count.

@@ -6,6 +6,7 @@ import type { MissionRuntimeState } from '../types/models';
  */
 const MISSION_KEY = 'raqamli-qalqon:session:mission';
 const QUIZ_KEY = 'raqamli-qalqon:session:quiz';
+const INVITE_KEY = 'raqamli-qalqon:session:invite';
 
 function read<T>(key: string): T | null {
   try {
@@ -25,6 +26,15 @@ function write(key: string, value: unknown): void {
   }
 }
 
+/** Boshidan boshlash yoki foydalanuvchi almashishi: chala qolgan barcha mashg‘ulotlar o‘chadi (taklif kodi qoladi) */
+export function clearRunSessions(): void {
+  try {
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith('raqamli-qalqon:session:') && key !== INVITE_KEY) sessionStorage.removeItem(key);
+  } catch {
+    /* ahamiyatsiz */
+  }
+}
+
 export const saveMissionSession = (state: MissionRuntimeState | null) => write(MISSION_KEY, state);
 export const loadMissionSession = () => read<MissionRuntimeState>(MISSION_KEY);
 
@@ -35,7 +45,6 @@ export interface PendingInvite {
   kind: 'groups' | 'organization';
   code: string;
 }
-const INVITE_KEY = 'raqamli-qalqon:session:invite';
 /** Taklif havolasidagi kod: mehmon avval hisobga kirsa ham yo‘qolmaydi */
 export const saveInvite = (invite: PendingInvite | null) => write(INVITE_KEY, invite);
 export function loadInvite(kind: PendingInvite['kind']): string {

@@ -17,6 +17,14 @@ export const OrganizationScreen = lazy(() => import('../screens/OrganizationScre
 export const GroupsScreen = lazy(() => import('../screens/GroupsScreen').then((m) => ({ default: m.GroupsScreen })));
 export const LeaderboardScreen = lazy(() => import('../screens/LeaderboardScreen').then((m) => ({ default: m.LeaderboardScreen })));
 
+// Mashq markazi
+export const HubScreen = lazy(() => import('../screens/HubScreen').then((m) => ({ default: m.HubScreen })));
+export const SocScreen = lazy(() => import('../screens/SocScreen').then((m) => ({ default: m.SocScreen })));
+export const CasesScreen = lazy(() => import('../screens/CasesScreen').then((m) => ({ default: m.CasesScreen })));
+export const LabScreen = lazy(() => import('../screens/LabScreen').then((m) => ({ default: m.LabScreen })));
+export const DailyScreen = lazy(() => import('../screens/DailyScreen').then((m) => ({ default: m.DailyScreen })));
+export const AchievementsScreen = lazy(() => import('../screens/AchievementsScreen').then((m) => ({ default: m.AchievementsScreen })));
+
 export function ScreenFallback() {
   return (
     <p className={styles.loading} role="status">

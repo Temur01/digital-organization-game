@@ -1,0 +1,248 @@
+/* Manzil oddiy shriftda: «rn» va «m» haqiqiy brauzerdagidek o‘xshaydi */
+.address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-stage);
+  font-family: system-ui, sans-serif;
+  font-size: clamp(1rem, 0.85rem + 0.7vw, 1.35rem);
+}
+.plain {
+  overflow-wrap: anywhere;
+}
+.scheme {
+  margin-right: 0.4rem;
+  color: var(--color-muted);
+}
+.pick {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pick legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 650;
+}
+.pick .address {
+  border-radius: var(--radius-sm);
+}
+.pickable {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0 0.15rem;
+  border-bottom: 2px dashed var(--color-border-strong);
+  margin-right: 0.4rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.pickable input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.pickable i,
+.piece i {
+  font-style: normal;
+  color: var(--color-muted);
+}
+.pickable:hover {
+  background: var(--color-surface-alt);
+}
+.pickable:has(input:checked) {
+  background: rgb(61 214 198 / 0.2);
+  border-bottom: 2px solid var(--color-primary);
+}
+.pickable:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+}
+.pickable[data-mark='right'] {
+  background: var(--color-safe-bg);
+  border-bottom: 3px solid var(--color-safe);
+}
+.pickable[data-mark='wrong'] {
+  background: var(--color-critical-bg);
+  border-bottom: 3px dotted var(--color-critical);
+}
+.pick:disabled .pickable {
+  cursor: default;
+}
+
+.dissected {
+  list-style: none;
+  display: flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-2);
+  overflow: hidden;
+}
+.dissected li {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dissected li + li {
+  border-left: 1px solid var(--color-border);
+}
+.piece {
+  padding: var(--space-3);
+  background: var(--color-stage);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.role {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+.role strong {
+  color: var(--color-text);
+}
+.dissected [data-role='owner'] {
+  flex-grow: 2;
+  background: rgb(61 214 198 / 0.1);
+}
+.dissected [data-role='owner'] .piece {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
+}
+.preview {
+  width: 100%;
+}
+.preview .piece {
+  padding: var(--space-2);
+  font-size: 0.72rem;
+}
+.preview .role {
+  padding: var(--space-2);
+  font-size: 0.7rem;
+}
+
+.zoom {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary-strong);
+  font-weight: 650;
+  cursor: pointer;
+}
+.magnifier {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-2);
+}
+.magnifier code {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.letters {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-1) var(--space-3);
+}
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+}
+.cells > span {
+  position: relative;
+  width: 1.6rem;
+  height: 2.6rem;
+  border: 1px solid var(--color-border);
+  margin-right: -1px;
+  text-align: center;
+  line-height: 1.7rem;
+  background: var(--color-stage);
+}
+.cells [data-foreign] {
+  width: 2.8rem;
+  border-color: var(--color-accent);
+}
+.cells small {
+  position: absolute;
+  inset: auto 0 0;
+  font-family: var(--font);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: var(--color-accent);
+}
+.builder {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1.15fr;
+  align-items: start;
+  gap: var(--space-4);
+}
+
+@media (max-width: 47.99rem) {
+  .address {
+    border-radius: var(--radius-sm);
+  }
+  .dissected:not(.preview) {
+    flex-direction: column;
+  }
+  .dissected:not(.preview) li {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .dissected:not(.preview) .piece {
+    font-size: 0.85rem;
+  }
+  .dissected:not(.preview) li + li {
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+  }
+  /* Variant tanlanayotganda xulosa ko‘z oldida turadi */
+  .verdict {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: linear-gradient(var(--color-critical-bg), var(--color-critical-bg)), var(--color-bg);
+  }
+  .verdict[data-tone='right'] {
+    background: linear-gradient(var(--color-safe-bg), var(--color-safe-bg)), var(--color-bg);
+  }
+  .letters,
+  .builder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Planshet: domenlar o‘rtasidan bo‘linmasin */
+@media (min-width: 48rem) and (max-width: 60rem) {
+  .builder {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 75rem) {
+  .preview li:first-child,
+  .preview li:last-child {
+    display: none;
+  }
+}

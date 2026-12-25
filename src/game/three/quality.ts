@@ -1,6 +1,8 @@
 export interface QualityLevel {
   pixelRatio: number;
   bloom: boolean;
+  /** Burchaklardagi soya va poldagi aks (roomLight.ts) */
+  ambient: boolean;
 }
 
 /** Oyna ochiq paytida sahna shu oraliqda chiziladi (s) */
@@ -11,15 +13,19 @@ const WINDOW = 45;
 /** Bundan uzun kadr — yorliq almashishi yoki bir martalik uzilish, hisobga olinmaydi */
 const OUTLIER = 0.25;
 
-/** Sifat pog‘onalari: avval deyarli sezilmaydigan bloom, keyin aniqlik. */
-export function qualityLadder(pixelRatio: number): QualityLevel[] {
+/** Sifat pog‘onalari: avval soya va aks, so‘ng deyarli sezilmaydigan bloom, oxirida aniqlik. */
+export function qualityLadder(pixelRatio: number, ambient = false): QualityLevel[] {
   const levels: QualityLevel[] = [
-    { pixelRatio, bloom: true },
-    { pixelRatio, bloom: false },
-    { pixelRatio: Math.max(1, pixelRatio * 0.75), bloom: false },
-    { pixelRatio: Math.max(0.75, pixelRatio * 0.5), bloom: false },
+    { pixelRatio, bloom: true, ambient },
+    { pixelRatio, bloom: true, ambient: false },
+    { pixelRatio, bloom: false, ambient: false },
+    { pixelRatio: Math.max(1, pixelRatio * 0.75), bloom: false, ambient: false },
+    { pixelRatio: Math.max(0.75, pixelRatio * 0.5), bloom: false, ambient: false },
   ];
-  return levels.filter((l, i) => i === 0 || l.pixelRatio !== levels[i - 1]!.pixelRatio || l.bloom !== levels[i - 1]!.bloom);
+  return levels.filter((l, i) => {
+    const prev = levels[i - 1];
+    return !prev || l.pixelRatio !== prev.pixelRatio || l.bloom !== prev.bloom || l.ambient !== prev.ambient;
+  });
 }
 
 /** Sekin kadrlar barqaror davom etsa, sifatni bir pog‘ona pasaytiradi. Faqat pastga: tasvir miltillamaydi. */

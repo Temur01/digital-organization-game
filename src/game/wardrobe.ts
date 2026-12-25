@@ -1,6 +1,6 @@
 import { CHARACTERS } from '../content/characters';
 import type { CharacterId, Outfit } from '../types/models';
-import { cleanSingle, extractFrames, loadImage, type Frame } from './three/spriteSheet';
+import { cleanSingle, extractFrames, loadImage, pause, type Frame } from './three/spriteSheet';
 
 /**
  * Hamkasblar «garderobi»: to‘rtta asosiy rasm ish vaqtida qayta bo‘yaladi va aksessuar oladi.
@@ -260,7 +260,7 @@ export function dressFrames(base: CharacterId, outfit?: Outfit): Promise<Frame[]
       recolour(canvas, base, outfit);
       out.push({ ...f, canvas });
       // Har kadrdan keyin brauzerga navbat beramiz: kuchsiz kompyuterda sahna qotib qolmaydi
-      await new Promise((resolve) => setTimeout(resolve));
+      await pause();
     }
     return out;
   });

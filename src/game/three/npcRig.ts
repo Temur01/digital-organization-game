@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import type { InteractiveObject, NpcLook } from '../../types/models';
-import { dress, dressFrames } from '../wardrobe';
-import { applyFigure, disposeFigure, figureMaterial, figureTextures, floorShadow, type FigureTextures } from './figure';
 import { strideRate } from './locomotion';
-import { isBlinking, poseAt, REST, warp, type Mood } from './puppet';
+import { Person, STATURE } from './person';
+import { isBlinking, poseAt, REST, type Mood } from './puppet';
 import { PX_PER_M } from './space';
-import * as tex from './textures';
 
-const COLUMNS = 18;
-const ROWS = 44;
 /** Sokin sayr tezligi, px/s */
 const STROLL = 46;
+const TURN_SECONDS = 0.36;
+/** Kameragacha taxminiy masofa: chetdagi hamkasb ham yon tomoni bilan ko‘rinib qolmaydi */
+const CAMERA_Z = 13.9;
 
 const damp = (current: number, target: number, rate: number, dt: number) => current + (target - current) * (1 - Math.exp(-rate * dt));
+const clamp = (v: number, limit: number) => Math.max(-limit, Math.min(limit, v));
 
 /**
  * Hamkasb: rasm to‘rga «kiydiriladi» va jonlanadi — nafas, ko‘z yumish, imo-ishora, gapirish, salomlashish.
@@ -23,97 +23,52 @@ export class NpcRig {
   readonly height: number;
   private readonly npc: NpcLook;
   private readonly seed: number;
-  private readonly body = new THREE.Group();
-  private readonly material: THREE.MeshStandardMaterial;
-  private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
-  private readonly night: boolean;
-  /** Polga tushgan soya */
-  private cast: { idle: ReturnType<typeof floorShadow>; walk: ReturnType<typeof floorShadow> | null } | null = null;
-  private readonly shadow: THREE.Mesh;
-  private open: FigureTextures | null = null;
-  private closed: FigureTextures | null = null;
-  private walk: { mesh: THREE.Mesh; material: THREE.MeshStandardMaterial; textures: FigureTextures[] } | null = null;
-  private aspect = 0.42;
+  /** Rasm yuklanguncha o‘rinni belgilaydi: bosiladigan soha shu o‘lchamdan olinadi */
+  private readonly placeholder: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private person: Person | null = null;
   private disposed = false;
   private readonly mood: Mood = { talk: 0, greet: 0, attention: 0 };
   private talking = false;
   private greetLeft = 0;
   private near = false;
   private playerX = 0;
+  private flip = 1;
   private facing = 1;
-  private turn = 1;
+  private yaw = 0;
   private offset = 0;
   private goal = 0;
   private wait: number;
   private stride = 0;
   private still = false;
+  private readonly world = new THREE.Vector3();
 
   constructor(def: InteractiveObject, fallback: THREE.Texture | undefined, tint: number) {
     this.npc = def.npc!;
     this.seed = [...def.id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 97, 7);
-    this.height = this.npc.voice === 'female' ? 1.62 : 1.72;
+    this.height = this.npc.base ? STATURE[this.npc.base] : this.npc.voice === 'female' ? 1.65 : 1.74;
     this.wait = 2 + (this.seed % 4);
-    this.night = tint !== 0xffffff;
-    this.material = figureMaterial(this.night);
-    if (!this.npc.base && fallback) this.material.map = this.material.emissiveMap = fallback;
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(this.height * this.aspect, this.height), this.material);
-    this.mesh.position.y = this.height / 2;
-    this.shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.32, 28),
-      new THREE.MeshBasicMaterial({ map: tex.radialGlow('0,0,0'), transparent: true, opacity: 0.48, depthWrite: false }),
-    );
-    this.shadow.rotation.x = -Math.PI / 2;
-    this.shadow.position.y = 0.011;
-    this.shadow.scale.set(1, 0.58, 1);
-    this.body.add(this.mesh);
-    this.root.add(this.shadow, this.body);
+    this.placeholder = new THREE.Mesh(new THREE.PlaneGeometry(this.height * 0.42, this.height), new THREE.MeshBasicMaterial({ map: fallback ?? null, transparent: true }));
+    this.placeholder.position.y = this.height / 2;
+    this.root.add(this.placeholder);
     if (this.npc.base) {
-      this.material.visible = false;
-      void this.load();
+      this.placeholder.visible = false;
+      void this.load(tint !== 0xffffff);
     }
   }
 
-  private async load(): Promise<void> {
+  private async load(night: boolean): Promise<void> {
     const { base, outfit, pace } = this.npc;
     try {
-      const { open, closed } = await dress(base!, outfit);
-      if (this.disposed) return;
-      this.open = figureTextures(open);
-      this.closed = figureTextures(closed);
-      this.aspect = open.width / open.height;
-      this.mesh.geometry.dispose();
-      this.mesh.geometry = new THREE.PlaneGeometry(this.height * this.aspect, this.height, COLUMNS, ROWS);
-      applyFigure(this.material, this.open);
-      const cast = { idle: floorShadow(this.mesh.geometry, this.night, this.height / 2), walk: null as ReturnType<typeof floorShadow> | null };
-      cast.idle.material.map = this.open.shadow;
-      this.root.add(cast.idle);
-      this.cast = cast;
-      if (pace) {
-        const frames = await dressFrames(base!, outfit);
-        if (this.disposed || frames.length === 0) return;
-        const heights = frames.map((f) => f.contentHeight).sort((a, b) => a - b);
-        const k = this.height / heights[Math.floor(heights.length / 2)]!;
-        const cell = frames[0]!.canvas;
-        const textures = frames.map((f) => figureTextures(f.canvas));
-        const material = figureMaterial(this.night);
-        applyFigure(material, textures[0]!);
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(cell.width * k, cell.height * k), material);
-        mesh.position.y = (cell.height * k) / 2;
-        mesh.visible = false;
-        this.body.add(mesh);
-        this.walk = { mesh, material, textures };
-        cast.walk = floorShadow(mesh.geometry, this.night, (cell.height * k) / 2);
-        cast.walk.material.map = textures[0]!.shadow;
-        cast.walk.visible = false;
-        this.root.add(cast.walk);
+      const person = await Person.load(base!, outfit, night, Boolean(pace));
+      if (this.disposed) {
+        person.dispose();
+        return;
       }
+      this.person = person;
+      this.root.add(person.root);
     } catch (err) {
       console.warn('[scene] hamkasb rasmi yuklanmadi', err);
-    } finally {
-      if (!this.disposed) {
-        this.material.visible = true;
-        this.material.needsUpdate = true;
-      }
+      if (!this.disposed) this.placeholder.visible = true;
     }
   }
 
@@ -148,34 +103,34 @@ export class NpcRig {
     this.mood.attention = damp(this.mood.attention, this.near || this.still ? 1 : 0, 4, dt);
 
     const walking = !reducedMotion && this.stroll(dt);
-    if (this.near || this.talking) this.facing = this.playerX >= this.root.position.x + this.offset ? 1 : -1;
-    this.turn = reducedMotion ? this.facing : damp(this.turn, this.facing, 13, dt);
-    const flip = Math.abs(this.turn) < 0.14 ? 0.14 * this.facing : this.turn;
-    this.body.position.x = this.offset;
-    this.shadow.position.x = this.offset;
-    this.body.scale.x = flip;
-
-    this.mesh.visible = !walking;
-    if (this.walk) this.walk.mesh.visible = walking;
-    if (this.cast) {
-      for (const m of [this.cast.idle, this.cast.walk]) {
-        if (!m) continue;
-        m.matrix.elements[0] = flip;
-        m.matrix.elements[12] = this.offset + (m.userData.shiftX as number);
-      }
-      this.cast.idle.visible = !walking;
-      if (this.cast.walk) this.cast.walk.visible = walking;
+    const aware = this.near || this.talking;
+    const gap = this.playerX - (this.root.getWorldPosition(this.world).x + this.offset);
+    if (aware && Math.abs(gap) > 0.12) this.flip = Math.sign(gap);
+    if (reducedMotion) {
+      this.facing = this.flip;
+      this.yaw = 0;
+    } else {
+      this.facing = clamp(this.facing + clamp(this.flip - this.facing, (dt * 2) / TURN_SECONDS), 1);
+      // Suhbatdoshga gavdasi bilan ham buriladi
+      this.yaw = damp(this.yaw, aware ? clamp(gap * 0.25, 0.3) : 0, 5, dt);
     }
-    if (walking || !this.open) return;
-    const blinking = !reducedMotion && isBlinking(t, this.seed);
-    applyFigure(this.material, blinking && this.closed ? this.closed : this.open);
-    this.bend(reducedMotion ? REST : poseAt(t, this.seed, this.mood));
+    this.person?.update(dt, {
+      x: this.offset,
+      lift: 0,
+      yaw: this.yaw + Math.atan2(-this.world.x, CAMERA_Z - this.world.z) * 0.8,
+      facing: this.facing,
+      lean: 0,
+      pose: reducedMotion ? REST : poseAt(t, this.seed, this.mood),
+      blinking: !reducedMotion && isBlinking(t, this.seed),
+      walking,
+      phase: this.stride,
+    });
   }
 
   /** Yo‘l-yo‘lakay yurish. Qaytaradi: hozir yuryaptimi. */
   private stroll(dt: number): boolean {
     const range = (this.npc.pace ?? 0) / PX_PER_M;
-    if (!this.walk || range === 0 || this.near || this.still || this.talking) return false;
+    if (!this.person?.canWalk || range === 0 || this.near || this.still || this.talking) return false;
     if (this.wait > 0) {
       this.wait -= dt;
       if (this.wait <= 0) this.goal = this.offset > 0 ? -range : range;
@@ -188,29 +143,16 @@ export class NpcRig {
       this.wait = 3.5 + ((this.seed * 7 + Math.round(this.offset * 10)) % 5);
       return false;
     }
-    this.facing = Math.sign(left);
-    this.offset += this.facing * step;
+    this.flip = Math.sign(left);
+    this.offset += this.flip * step;
     this.stride += dt * strideRate(STROLL * 1.5);
-    const frame = this.walk.textures[Math.floor(this.stride) % this.walk.textures.length]!;
-    applyFigure(this.walk.material, frame);
-    if (this.cast?.walk) this.cast.walk.material.map = frame.shadow;
     return true;
-  }
-
-  private bend(pose: typeof REST): void {
-    const base = this.npc.base!;
-    const position = this.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-    let i = 0;
-    for (let row = 0; row <= ROWS; row++)
-      for (let col = 0; col <= COLUMNS; col++, i++) {
-        const [x, y] = warp(base, this.aspect, col / COLUMNS, row / ROWS, pose);
-        position.setXY(i, (x - this.aspect / 2) * this.height, (0.5 - y) * this.height);
-      }
-    position.needsUpdate = true;
   }
 
   dispose(): void {
     this.disposed = true;
-    for (const t of [this.open, this.closed, ...(this.walk?.textures ?? [])]) if (t) disposeFigure(t);
+    this.person?.dispose();
+    this.placeholder.geometry.dispose();
+    this.placeholder.material.dispose();
   }
 }

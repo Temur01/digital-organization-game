@@ -1,22 +1,39 @@
 import * as THREE from 'three';
+import type { RoomDefinition } from '../../types/models';
+import { toHsl } from '../wardrobe';
+import type { Stance, WalkPose } from './anatomy';
+import { onWall } from './kit';
+import { SUN_DIR } from './roomLight';
+import { buildRelief, footPlane, IDLE_LEGS, IDLE_TOE, idleParts, trimmedGrid, walkParts, type Relief, type Sheet } from './relief';
+import { pause } from './spriteSheet';
 
 /**
- * Tekis illyustratsiyani xona yorug‘ligida yashaydigan figuraga aylantiradi:
- * toza chetlar, gavda hajmi (normal xaritasi) va polga tushadigan haqiqiy shakldagi soya.
+ * Tekis illyustratsiyani xona yorug‘ligida yashaydigan hajmli figuraga aylantiradi:
+ * toza chetlar, bo‘rtma to‘r, yuza xaritasi (normal, soya chuqurchalari, g‘adir-budurlik) va polga tushadigan soya.
  */
-export interface FigureTextures {
-  albedo: THREE.DataTexture;
-  normal: THREE.DataTexture;
-  shadow: THREE.CanvasTexture;
-}
-
-interface FigureData {
+export interface FigureData {
   w: number;
   h: number;
   albedo: Uint8Array;
-  normal: { w: number; h: number; data: Uint8Array };
-  shadow: HTMLCanvasElement;
+  /** Ko‘zi yumilgan nusxa (faqat turgan holatda) */
+  closed: Uint8Array | null;
+  /** R, G — normal, B — chuqurlik soyasi, A — g‘adir-budurlik */
+  surface: { w: number; h: number; data: Uint8Array };
+  shadow: { w: number; h: number; data: Uint8Array };
+  sheet: Sheet;
+  /** Poyabzal tagi: rasm balandligiga nisbatan (0–1) */
+  ground: number;
 }
+
+export interface FigureTextures {
+  albedo: THREE.DataTexture;
+  closed: THREE.DataTexture | null;
+  surface: THREE.DataTexture;
+  shadow: THREE.DataTexture;
+}
+
+/** To‘r katagi: figura balandligining 1/50 qismi (~3.5 sm) */
+const CELL = 1 / 50;
 
 /** Shaffof chetgacha masofa (px), taxminiy evklid */
 export function distanceToEdge(alpha: Uint8Array | Uint8ClampedArray, w: number, h: number, stride = 1, offset = 0): Float32Array {
@@ -122,67 +139,145 @@ function boxBlur(src: Float32Array, w: number, h: number, r: number): Float32Arr
   return out;
 }
 
-/** Siluetdan «shishirilgan» hajm: qo‘l-oyoq va gavda yumaloq ko‘rinadi */
-function normals(d: Float32Array, w: number, h: number) {
-  const nw = Math.ceil(w / 2);
-  const nh = Math.ceil(h / 2);
-  const radius = h * 0.05;
-  let height: Float32Array = new Float32Array(nw * nh);
-  for (let y = 0; y < nh; y++)
-    for (let x = 0; x < nw; x++) {
-      const k = Math.min(1, d[Math.min(h - 1, y * 2) * w + Math.min(w - 1, x * 2)]! / radius);
-      height[y * nw + x] = Math.sqrt(1 - (1 - k) * (1 - k)) * radius * 0.5;
-    }
-  const r = Math.max(1, Math.round(radius * 0.12));
-  height = boxBlur(boxBlur(height, nw, nh, r), nw, nh, r);
-  const data = new Uint8Array(nw * nh * 4);
-  for (let y = 0; y < nh; y++)
-    for (let x = 0; x < nw; x++) {
-      const l = height[y * nw + Math.max(0, x - 1)]!;
-      const rr = height[y * nw + Math.min(nw - 1, x + 1)]!;
-      const t = height[Math.max(0, y - 1) * nw + x]!;
-      const b = height[Math.min(nh - 1, y + 1) * nw + x]!;
-      const nx = (l - rr) * 0.5;
-      const ny = (b - t) * 0.5;
-      const len = Math.hypot(nx, ny, 1);
-      const i = (y * nw + x) * 4;
-      data[i] = (nx / len) * 127 + 128;
-      data[i + 1] = (ny / len) * 127 + 128;
-      data[i + 2] = (1 / len) * 127 + 128;
-      data[i + 3] = 255;
-    }
-  return { w: nw, h: nh, data };
+/** Teri va soch, poyabzal, mato turlicha yaltiraydi */
+function roughnessAt(v: number, h: number, s: number, l: number): number {
+  if (v > 0.92) return l < 0.35 ? 0.42 : 0.55;
+  if (h > 12 && h < 42 && s > 0.5 && l > 0.42 && l < 0.88) return 0.62;
+  if (v < 0.2 && l < 0.3) return 0.62;
+  return 0.86;
 }
 
-const cache = new WeakMap<HTMLCanvasElement, FigureData>();
+/** Hajm va rasmdagi burmalardan yuza xaritasi */
+function surfaceMap(relief: Relief, albedo: Uint8Array, w: number, h: number): FigureData['surface'] {
+  const { w: sw, h: sh } = relief;
+  const n = sw * sh;
+  const smooth = boxBlur(boxBlur(relief.z, sw, sh, Math.max(1, Math.round(sh * 0.006))), sw, sh, Math.max(1, Math.round(sh * 0.004)));
+  const wide = boxBlur(boxBlur(relief.z, sw, sh, Math.round(sh * 0.022)), sw, sh, Math.round(sh * 0.022));
+  const light = new Float32Array(n);
+  const gloss = new Float32Array(n);
+  const fold = new Float32Array(n);
+  for (let y = 0; y < sh; y++)
+    for (let x = 0; x < sw; x++) {
+      const j = (Math.min(h - 1, y * 2) * w + Math.min(w - 1, x * 2)) * 4;
+      const i = y * sw + x;
+      const [hue, s, l] = toHsl(albedo[j]!, albedo[j + 1]!, albedo[j + 2]!);
+      const r = roughnessAt(y / sh, hue, s, l);
+      light[i] = l;
+      gloss[i] = r;
+      // Yuzdagi chiziqlar o‘yiqqa aylanmasin: burma faqat matoda
+      fold[i] = r > 0.8 ? 1 : 0.15;
+    }
+  const base = boxBlur(light, sw, sh, Math.max(2, Math.round(sh * 0.008)));
+  const crease = boxBlur(light.map((l, i) => Math.max(-0.16, Math.min(0.1, l - base[i]!)) * fold[i]!), sw, sh, 1);
+  const rough = boxBlur(gloss, sw, sh, 2);
+  const data = new Uint8Array(n * 4);
+  for (let y = 0; y < sh; y++)
+    for (let x = 0; x < sw; x++) {
+      const i = y * sw + x;
+      const left = y * sw + Math.max(0, x - 1);
+      const right = y * sw + Math.min(sw - 1, x + 1);
+      const up = Math.max(0, y - 1) * sw + x;
+      const down = Math.min(sh - 1, y + 1) * sw + x;
+      // Balandlik birligi — figura bo‘yi, piksel esa 1/sh
+      let nx = (smooth[left]! - smooth[right]!) * 0.5 * sh;
+      let ny = (smooth[down]! - smooth[up]!) * 0.5 * sh;
+      const slope = Math.hypot(nx, ny);
+      const limit = slope > 0 ? (1.9 * Math.tanh(slope / 1.9)) / slope : 1;
+      nx = nx * limit + (crease[left]! - crease[right]!) * 1.6;
+      ny = ny * limit + (crease[down]! - crease[up]!) * 1.6;
+      const len = Math.hypot(nx, ny, 1);
+      const occlusion = Math.max(0, Math.min(1, (wide[i]! - smooth[i]!) / 0.028));
+      // Teksturada qatorlar pastdan yuqoriga
+      const o = ((sh - 1 - y) * sw + x) * 4;
+      data[o] = (nx / len) * 127 + 128;
+      data[o + 1] = (ny / len) * 127 + 128;
+      data[o + 2] = 255 * (1 - occlusion * 0.55);
+      data[o + 3] = 255 * rough[i]!;
+    }
+  return { w: sw, h: sh, data };
+}
 
-function analyse(canvas: HTMLCanvasElement): FigureData {
-  const hit = cache.get(canvas);
-  if (hit) return hit;
+const SHADOW_H = 128;
+
+/** Siluet soyasi: oyoq yonida aniq, uzoqlashgan sari yoyiladi */
+function shadowMap(distance: Float32Array, w: number, h: number): FigureData['shadow'] {
+  const sw = Math.max(16, Math.round((w / h) * SHADOW_H));
+  const mask = new Float32Array(sw * SHADOW_H);
+  const count = new Float32Array(sw * SHADOW_H);
+  for (let y = 0; y < h; y += 2)
+    for (let x = 0; x < w; x += 2) {
+      const i = Math.min(SHADOW_H - 1, Math.floor((y / h) * SHADOW_H)) * sw + Math.min(sw - 1, Math.floor((x / w) * sw));
+      count[i]!++;
+      if (distance[y * w + x]! > 0) mask[i]!++;
+    }
+  for (let i = 0; i < mask.length; i++) if (count[i]) mask[i]! /= count[i]!;
+  const sharp = boxBlur(mask, sw, SHADOW_H, 1);
+  const soft = boxBlur(boxBlur(mask, sw, SHADOW_H, 4), sw, SHADOW_H, 4);
+  const data = new Uint8Array(sw * SHADOW_H * 4);
+  for (let y = 0; y < SHADOW_H; y++) {
+    const far = Math.min(1, ((SHADOW_H - y) / SHADOW_H) * 1.15);
+    for (let x = 0; x < sw; x++) {
+      const i = y * sw + x;
+      const value = sharp[i]! * (1 - far) + soft[i]! * far;
+      // Yarim soya siluet ichida tugaydi: qirqilgan to‘r chetida kesilib qolmaydi
+      data[((SHADOW_H - 1 - y) * sw + x) * 4 + 3] = 255 * Math.min(1, Math.max(0, (value - 0.4) / 0.55)) * (1 - far * 0.6);
+    }
+  }
+  return { w: sw, h: SHADOW_H, data };
+}
+
+function flip(data: Uint8Array, w: number, h: number): Uint8Array {
+  // DataTexture ag‘darilmaydi — qatorlarni o‘zimiz teskari yozamiz
+  const out = new Uint8Array(data.length);
+  for (let y = 0; y < h; y++) out.set(data.subarray(y * w * 4, (y + 1) * w * 4), (h - 1 - y) * w * 4);
+  return out;
+}
+
+const pixels = (canvas: HTMLCanvasElement) => canvas.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, canvas.width, canvas.height).data;
+
+const cache = new WeakMap<HTMLCanvasElement, Promise<FigureData>>();
+
+/** Bir rasm bir marta tahlil qilinadi. Bosqichlar orasida brauzerga navbat beriladi. */
+export function prepareFigure(canvas: HTMLCanvasElement, pose: { idle: Stance; closed?: HTMLCanvasElement } | { walk: WalkPose }): Promise<FigureData> {
+  let made = cache.get(canvas);
+  if (!made) {
+    made = analyse(canvas, pose);
+    cache.set(canvas, made);
+    made.catch(() => cache.delete(canvas));
+  }
+  return made;
+}
+
+async function analyse(canvas: HTMLCanvasElement, pose: Parameters<typeof prepareFigure>[1]): Promise<FigureData> {
   const { width: w, height: h } = canvas;
-  const src = canvas.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data;
+  const src = pixels(canvas);
   const d = distanceToEdge(src, w, h, 4, 3);
-  // Kichraytirilgan qora siluet — yumshoq chetli soya
-  const shadow = document.createElement('canvas');
-  const scale = 96 / h;
-  shadow.width = Math.max(8, Math.round(w * scale));
-  shadow.height = 96;
-  const g = shadow.getContext('2d')!;
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(canvas, 0, 0, shadow.width, 96);
-  g.globalCompositeOperation = 'source-in';
-  g.fillStyle = '#000';
-  g.fillRect(0, 0, shadow.width, 96);
-  const data = { w, h, albedo: cleanEdges(src, d, w, h), normal: normals(d, w, h), shadow };
-  cache.set(canvas, data);
-  return data;
+  const albedo = cleanEdges(src, d, w, h);
+  await pause();
+  const standing = 'idle' in pose;
+  const relief = buildRelief(standing ? idleParts(pose.idle) : walkParts(pose.walk), d, w, h);
+  const feet = standing ? footPlane(pose.idle, IDLE_LEGS, IDLE_TOE) : footPlane(pose.walk, [0, 0], 0);
+  const sheet = trimmedGrid(relief, d, w, h, CELL, feet);
+  await pause();
+  const surface = surfaceMap(relief, albedo, w, h);
+  const shadow = shadowMap(d, w, h);
+  let ground = h - 1;
+  scan: for (; ground > 0; ground--) for (let x = 0; x < w; x++) if (d[ground * w + x]! > 0) break scan;
+  let closed: Uint8Array | null = null;
+  if ('idle' in pose && pose.closed) {
+    await pause();
+    const shut = pixels(pose.closed);
+    closed = new Uint8Array(albedo);
+    // Farq faqat ko‘zlarda: figura ichidagi piksellar olinadi, chetlar tayyor
+    for (let i = 0; i < w * Math.floor(h * 0.2); i++) if (d[i]! >= 2.5) for (let c = 0; c < 3; c++) closed[i * 4 + c] = shut[i * 4 + c]!;
+    closed = flip(closed, w, h);
+  }
+  await pause();
+  return { w, h, albedo: flip(albedo, w, h), closed, surface, shadow, sheet, ground: (ground + 1) / h };
 }
 
 function dataTexture(data: Uint8Array, w: number, h: number, srgb: boolean): THREE.DataTexture {
-  // DataTexture ag‘darilmaydi — qatorlarni o‘zimiz teskari yozamiz
-  const flipped = new Uint8Array(data.length);
-  for (let y = 0; y < h; y++) flipped.set(data.subarray(y * w * 4, (y + 1) * w * 4), (h - 1 - y) * w * 4);
-  const t = new THREE.DataTexture(flipped, w, h, THREE.RGBAFormat);
+  const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -192,58 +287,137 @@ function dataTexture(data: Uint8Array, w: number, h: number, srgb: boolean): THR
   return t;
 }
 
-export function figureTextures(canvas: HTMLCanvasElement): FigureTextures {
-  const f = analyse(canvas);
+export function figureTextures(f: FigureData): FigureTextures {
   return {
     albedo: dataTexture(f.albedo, f.w, f.h, true),
-    normal: dataTexture(f.normal.data, f.normal.w, f.normal.h, false),
-    shadow: new THREE.CanvasTexture(f.shadow),
+    closed: f.closed && dataTexture(f.closed, f.w, f.h, true),
+    surface: dataTexture(f.surface.data, f.surface.w, f.surface.h, false),
+    shadow: dataTexture(f.shadow.data, f.shadow.w, f.shadow.h, false),
   };
 }
 
 export function disposeFigure(t: FigureTextures): void {
   t.albedo.dispose();
-  t.normal.dispose();
+  t.closed?.dispose();
+  t.surface.dispose();
   t.shadow.dispose();
 }
 
-/** Xona chiroqlaridan nur oladi; bir qismi o‘zidan (emissive) — qorong‘i xonada ham yuz ko‘rinadi */
-export function figureMaterial(night: boolean): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
-    roughness: 0.82,
+const MAX_WINDOWS = 4;
+/** Derazadan tushgan nur ustuni: odam uning ichiga kirsa, yelka va sochi yorishadi (pol dog‘i — roomLight.ts) */
+const sunbeam = {
+  sunWindows: { value: Array.from({ length: MAX_WINDOWS }, () => new THREE.Vector4()) },
+  sunColor: { value: new THREE.Color(0) },
+  sunDir: { value: SUN_DIR },
+};
+
+export function lightFigures(room: RoomDefinition): void {
+  const windows = room.decor.filter((d) => d.kind === 'window').slice(0, MAX_WINDOWS);
+  sunbeam.sunWindows.value.forEach((v, i) => {
+    const p = windows[i] && onWall(windows[i].rect, room);
+    if (p) v.set(p.cx, p.cy - p.h * 0.08, p.w / 2, p.h * 0.42);
+    else v.set(0, 0, 0, 0);
+  });
+  if (room.theme.night) sunbeam.sunColor.value.set(0x9db4ff).multiplyScalar(0.45);
+  else sunbeam.sunColor.value.set(0xffe2b4).multiplyScalar(0.9);
+}
+
+const SUNBEAM = /* glsl */ `
+uniform vec4 sunWindows[${MAX_WINDOWS}];
+uniform vec3 sunColor;
+uniform vec3 sunDir;
+varying vec3 vPlace;
+float sunbeam() {
+  float t = vPlace.z / sunDir.z;
+  vec2 q = vPlace.xy - sunDir.xy * t;
+  float soft = 0.03 + t * 0.03;
+  float lit = 0.0;
+  for (int i = 0; i < ${MAX_WINDOWS}; i++) {
+    vec4 w = sunWindows[i];
+    if (w.z <= 0.0) break;
+    vec2 open = 1.0 - smoothstep(w.zw - soft, w.zw + soft, abs(q - w.xy));
+    lit += open.x * open.y;
+  }
+  return lit;
+}
+`;
+
+export interface FigureMaterial extends THREE.MeshStandardMaterial {
+  surface: { value: THREE.Texture | null };
+}
+
+/**
+ * Xona chiroqlaridan nur oladi; bir qismi o‘zidan (emissive) — qorong‘i xonada ham yuz ko‘rinadi.
+ * Normal rasmdan emas, hajmdan keladi (obyekt fazosida), kontur esa piksel aniqligida silliqlanadi.
+ */
+export function figureMaterial(night: boolean): FigureMaterial {
+  const m = new THREE.MeshStandardMaterial({
     metalness: 0,
     emissive: 0xffffff,
-    emissiveIntensity: night ? 0.2 : 0.3,
-    normalScale: new THREE.Vector2(1.5, 1.5),
-    envMapIntensity: 0.9,
-    alphaTest: 0.5,
-    alphaToCoverage: true,
-    side: THREE.DoubleSide,
-  });
+    emissiveIntensity: night ? 0.17 : 0.24,
+    envMapIntensity: 1,
+    transparent: true,
+  }) as FigureMaterial;
+  m.surface = { value: null };
+  const rim = { value: new THREE.Color(night ? 0x8fa6ff : 0xffe9c8).multiplyScalar(night ? 0.22 : 0.3) };
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.surfaceMap = m.surface;
+    shader.uniforms.rimColor = rim;
+    Object.assign(shader.uniforms, sunbeam);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vStature;\nvarying vec3 vPlace;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStature = position.y;\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>${SUNBEAM}\nuniform sampler2D surfaceMap;\nuniform mat3 normalMatrix;\nuniform vec3 rimColor;\nvarying float vStature;`)
+      .replace(
+        '#include <alphatest_fragment>',
+        `float coverage = sampledDiffuseColor.a;
+        coverage = clamp((coverage - 0.5) / max(fwidth(coverage), 0.02) + 0.5, 0.0, 1.0);
+        if (coverage < 0.02) discard;
+        diffuseColor.a = coverage * opacity;`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'vec4 surfaceTexel = texture2D(surfaceMap, vMapUv);\nfloat roughnessFactor = surfaceTexel.a;')
+      .replace(
+        '#include <normal_fragment_maps>',
+        `vec2 slope = surfaceTexel.rg * 2.0 - 1.0;
+        normal = normalize(normalMatrix * vec3(slope, sqrt(max(0.0, 1.0 - dot(slope, slope)))));`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `float cavity = surfaceTexel.b * mix(0.7, 1.0, smoothstep(0.0, 0.5, vStature));
+        totalEmissiveRadiance *= diffuseColor.rgb * cavity;
+        vec3 toKey = normalize((viewMatrix * vec4(-sunDir, 0.0)).xyz);
+        float edge = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * saturate(dot(normal, toKey) + 0.25);
+        totalEmissiveRadiance += rimColor * edge * (0.25 + diffuseColor.rgb);
+        // Nur orqadan keladi: ko‘proq chet va yelkalar, ozgina butun gavda yorishadi
+        totalEmissiveRadiance += sunColor * diffuseColor.rgb * sunbeam() * (max(0.0, dot(normal, toKey)) * 0.9 + 0.06);`,
+      )
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= cavity;\nreflectedLight.directDiffuse *= mix(1.0, cavity, 0.6);\nreflectedLight.indirectSpecular *= cavity;');
+  };
+  m.customProgramCacheKey = () => 'figure';
+  return m;
 }
 
-export function applyFigure(m: THREE.MeshStandardMaterial, t: FigureTextures): void {
-  if (m.map === t.albedo) return;
-  const first = m.map === null;
-  m.map = t.albedo;
-  m.emissiveMap = t.albedo;
-  m.normalMap = t.normal;
-  if (first) m.needsUpdate = true;
-}
+/** Quyosh nuri: jihozlar soyasi bilan bir tomonga tushadi */
+const SHADOW_X = -SUN_DIR.x / SUN_DIR.y;
+const SHADOW_Z = -SUN_DIR.z / SUN_DIR.y;
 
-/** Asosiy nur yo‘nalishi (createScene3D: buildLights) — jihozlar soyasi bilan bir tomonga tushadi */
-const SHADOW_X = 0.5;
-const SHADOW_Z = 0.56;
-
-/** Figura siluetini polga «yotqizadi». Guruh figuraning oyoq nuqtasida turadi, geometriya — figuraniki. */
-export function floorShadow(geometry: THREE.BufferGeometry, night: boolean, baseY = 0): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
+/** Figura siluetini polga «yotqizadi»: to‘r figuraniki, shuning uchun soya u bilan birga harakatlanadi */
+export function floorShadow(geometry: THREE.BufferGeometry, night: boolean): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
   const m = new THREE.Mesh(
     geometry,
-    new THREE.MeshBasicMaterial({ color: 0x0a0c18, transparent: true, opacity: night ? 0.26 : 0.34, depthWrite: false, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ color: 0x0a0c18, transparent: true, opacity: night ? 0.34 : 0.42, depthWrite: false, side: THREE.DoubleSide }),
   );
   m.matrixAutoUpdate = false;
-  m.matrix.set(1, SHADOW_X, 0, baseY * SHADOW_X, 0, 0, 0, 0.014, 0, SHADOW_Z, 0, baseY * SHADOW_Z, 0, 0, 0, 1);
-  m.userData.shiftX = baseY * SHADOW_X;
-  m.renderOrder = 1;
+  m.frustumCulled = false;
+  m.renderOrder = -1;
   return m;
+}
+
+/** `yaw` — figuraning burilishi, `flip` — ko‘zgulangani (−1) yoki yo‘q (1) */
+export function layShadow(m: THREE.Mesh, x: number, yaw: number, flipX: number): void {
+  // Yon turganda ham gavda qalinligi bor: soya chiziqqa aylanmaydi. Chuqurlik hisobga olinmaydi — soya o‘z ustiga taxlanmasin
+  const c = Math.max(0.55, Math.cos(yaw)) * flipX;
+  const s = Math.sin(yaw) * 0.5 * flipX;
+  m.matrix.set(c, SHADOW_X, 0, x, 0, 0, 0, 0.014, -s, SHADOW_Z, 0, -0.03, 0, 0, 0, 1);
 }

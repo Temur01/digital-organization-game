@@ -56,15 +56,18 @@ export function isStorageAvailable(): boolean {
   }
 }
 
+function parseProgress(raw: string): LocalProgress | null {
+  const parsed = progressSchema.safeParse(migrate(JSON.parse(raw)));
+  return parsed.success ? { ...parsed.data, missions: normalize(parsed.data.missions as Record<string, MissionProgress>) } : null;
+}
+
 export function loadProgress(): LocalProgress {
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createDefaultProgress();
-    const parsed = progressSchema.safeParse(migrate(JSON.parse(raw)));
-    if (parsed.success) {
-      return { ...parsed.data, missions: normalize(parsed.data.missions as Record<string, MissionProgress>) };
-    }
+    const parsed = parseProgress(raw);
+    if (parsed) return parsed;
   } catch {
     /* storage mavjud emas yoki JSON buzilgan */
   }
@@ -85,6 +88,28 @@ export function saveProgress(progress: LocalProgress): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+const stashKey = (userId: string) => `${STORAGE_KEY}:${userId}`;
+
+/** Umumiy kompyuter: boshqa odam kirganda oldingi egasining progressi chetga olinadi */
+export function stashProgress(userId: string, progress: LocalProgress): void {
+  try {
+    localStorage.setItem(stashKey(userId), JSON.stringify(progress));
+  } catch {
+    /* e’tiborsiz */
+  }
+}
+
+export function takeStashed(userId: string): LocalProgress | null {
+  try {
+    const raw = localStorage.getItem(stashKey(userId));
+    if (!raw) return null;
+    localStorage.removeItem(stashKey(userId));
+    return parseProgress(raw);
+  } catch {
+    return null;
   }
 }
 

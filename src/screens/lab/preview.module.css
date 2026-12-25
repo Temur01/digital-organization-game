@@ -1,0 +1,84 @@
+.parol {
+  width: 100%;
+  display: grid;
+  gap: var(--space-3);
+}
+.parol code,
+.shifr code {
+  font-family: var(--font-mono);
+}
+.pins {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 3px;
+  height: 3.5rem;
+  align-items: end;
+  border-bottom: 1px solid var(--color-border-strong);
+}
+.pins i {
+  height: calc(var(--h) * 100%);
+  background: var(--color-primary);
+  transition: height 360ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.rail {
+  height: 0.6rem;
+  border: 1px solid var(--color-border);
+}
+.rail i {
+  display: block;
+  height: 100%;
+  width: calc(var(--p) * 100%);
+  background: var(--color-accent);
+  transition: width 420ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.manzil {
+  width: 100%;
+}
+.manzil li {
+  transition: transform 260ms ease;
+}
+.manzil[data-active] li {
+  opacity: 0.45;
+}
+.manzil[data-active] li[data-role='owner'] {
+  opacity: 1;
+  transform: translateY(-0.4rem);
+}
+.shifr {
+  width: min(100%, 18rem);
+  display: grid;
+  gap: var(--space-2);
+}
+.ruxsat {
+  width: min(100%, 20rem);
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--color-border);
+  border: 1px solid var(--color-border);
+}
+.ruxsat span {
+  display: grid;
+  place-items: center;
+  background: var(--color-bg-2);
+  color: var(--color-muted);
+  transition: background 260ms ease;
+}
+.ruxsat [data-level='1'] {
+  background: #14395c;
+  color: var(--color-text);
+}
+.ruxsat [data-level='2'] {
+  background: #1a5f68;
+  color: var(--color-text);
+}
+
+@media (max-width: 47.99rem) {
+  .pins {
+    height: 2.75rem;
+  }
+  .shifr {
+    width: min(100%, 17rem);
+  }
+}

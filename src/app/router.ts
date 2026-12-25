@@ -22,6 +22,12 @@ export type Route =
   | { screen: 'leaderboard' }
   | { screen: 'organization' }
   | { screen: 'groups' }
+  | { screen: 'hub' }
+  | { screen: 'soc' }
+  | { screen: 'cases' }
+  | { screen: 'lab' }
+  | { screen: 'daily' }
+  | { screen: 'achievements' }
   | { screen: 'briefing'; missionId: MissionId }
   | { screen: 'playing'; missionId: MissionId }
   | { screen: 'result'; missionId: MissionId };
@@ -38,6 +44,12 @@ const STATIC: Record<string, Route['screen']> = {
   reyting: 'leaderboard',
   tashkilot: 'organization',
   guruhlar: 'groups',
+  markaz: 'hub',
+  smena: 'soc',
+  tergov: 'cases',
+  laboratoriya: 'lab',
+  kunlik: 'daily',
+  yutuqlar: 'achievements',
 };
 const SLUG = Object.fromEntries(Object.entries(STATIC).map(([slug, screen]) => [screen, slug])) as Record<string, string>;
 

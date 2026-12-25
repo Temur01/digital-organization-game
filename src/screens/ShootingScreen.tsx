@@ -10,7 +10,7 @@ import { playGameAudio } from '../game/audio/audioEvents';
 import { SPECIES, type Species } from '../game/three/creatures';
 import { createRange, type Range, type RangeEvents, type RangeTarget } from '../game/three/shootingRange';
 import { answerQuestion, buildQuizResult, createQuizSession, currentQuestion, nextQuestion, pointsFor, type QuizResult } from '../quiz/engine';
-import { buildHuntResult, createHunt, HUNT_ID, huntMistakes, judge, startWave, WAVE_PACE, type HuntState } from '../quiz/hunt';
+import { buildHuntResult, createHunt, HUNT_ID, huntAnswers, huntMistakes, judge, startWave, WAVE_PACE, type HuntState } from '../quiz/hunt';
 import { celebrate } from '../ui/anim';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -39,7 +39,13 @@ const QUESTION_MODES: Record<'answers' | 'myths', { id: string; pool: QuizQuesti
 /** Tahdid turi → ichidan chiqadigan jonzot */
 const CREATURE_OF: Record<ThreatKind, Species> = { message: 'phisher', file: 'trojan', web: 'worm', call: 'spy', habit: 'virus' };
 const quizIdOf = (mode: ModeId) => (mode === 'hunt' ? HUNT_ID : QUESTION_MODES[mode].id);
-const threatMistake = (i: ThreatItem): Mistake => ({ id: i.id, icon: THREAT_KINDS[i.kind].icon, title: i.text, answer: i.threat ? t.isBad : t.isSafe, why: i.why });
+const threatMistake = (i: ThreatItem): Mistake => ({
+  id: i.id,
+  icon: THREAT_KINDS[i.kind].icon,
+  title: i.text,
+  answer: i.threat ? t.isBad : t.isSafe,
+  why: i.why,
+});
 
 export function ShootingScreen() {
   const [mode, setMode] = useState<ModeId | null>(null);
@@ -299,6 +305,7 @@ interface PlayProps {
 }
 
 function HuntPlay({ onFinish, onExit }: PlayProps) {
+  const practise = useGameStore((s) => s.practise);
   const [state, setState] = useState(() => createHunt(THREATS));
   const [list, setList] = useListMode();
   const [paused, setPaused] = useState(false);
@@ -342,6 +349,7 @@ function HuntPlay({ onFinish, onExit }: PlayProps) {
   const finish = () => {
     if (done.current) return;
     done.current = true;
+    practise(huntAnswers(live.current));
     onFinish(buildHuntResult(live.current), huntMistakes(live.current).map(threatMistake));
   };
 
@@ -445,6 +453,7 @@ function WaveCard({ title, action, onAction, children }: { title: string; action
 }
 
 function QuestionPlay({ mode, onFinish, onExit }: PlayProps & { mode: 'answers' | 'myths' }) {
+  const recordAnswers = useGameStore((s) => s.recordAnswers);
   const config = QUESTION_MODES[mode];
   const [state, setState] = useState(() => createQuizSession(config.pool, config.count, Math.random, Date.now(), config.id));
   const [list, setList] = useListMode();
@@ -489,6 +498,10 @@ function QuestionPlay({ mode, onFinish, onExit }: PlayProps & { mode: 'answers' 
   const goNext = () => {
     const next = nextQuestion(state);
     if (next.phase !== 'done') return setState(next);
+    recordAnswers(
+      next.questions.map(({ question: q }) => ({ questionId: q.id, topic: q.topic, correct: !!next.answers[q.id]?.correct })),
+      mode === 'answers',
+    );
     const mistakes = next.questions
       .filter((x) => !next.answers[x.question.id]?.correct)
       .map(({ question }) => ({
@@ -535,7 +548,11 @@ function QuestionPlay({ mode, onFinish, onExit }: PlayProps & { mode: 'answers' 
             <li key={o.id}>
               <button
                 type="button"
-                className={[shared.option, answer && o.id === q.correct ? shared.optionCorrect : '', answer?.choice === o.id && !answer.correct ? shared.optionWrong : ''].join(' ')}
+                className={[
+                  shared.option,
+                  answer && o.id === q.correct ? shared.optionCorrect : '',
+                  answer?.choice === o.id && !answer.correct ? shared.optionWrong : '',
+                ].join(' ')}
                 disabled={!!answer}
                 onClick={() => choose(o.id)}
               >

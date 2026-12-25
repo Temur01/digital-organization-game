@@ -13,6 +13,7 @@
 }
 /* Har bir bosqich = belgi + undan keyingi chiziq; chiziq qolgan joyni egallaydi va matnga tegmaydi */
 .journeyStep {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -43,7 +44,9 @@
   background: none;
   font-size: 0.95rem;
   font-weight: 700;
-  white-space: nowrap;
+  /* Matn kattalashsa, ikki qatorga bo‘linadi */
+  text-align: left;
+  line-height: 1.2;
 }
 button.journeyItem {
   cursor: pointer;
@@ -177,15 +180,18 @@ button.journeyItem:hover {
     content: '';
     position: absolute;
     inset: 0 -0.5rem;
+    min-width: 2.75rem;
   }
   /* Matn 150% ga kattalashtirilsa ham qator sig‘adi */
   .journeyCurrent,
   .journeyCurrent .journeyItem {
     min-width: 0;
   }
+  .journeyStep.journeyCurrent {
+    flex: 100 1 auto;
+  }
   .journeyCurrent .journeyLabel {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -266,6 +272,16 @@ button.journeyItem:hover {
   background: var(--gradient-danger);
   color: #2a0610;
   box-shadow: 0 8px 24px rgb(251 113 133 / 0.3);
+}
+.button:disabled {
+  background: var(--color-surface-alt);
+  box-shadow: none;
+  color: var(--color-muted);
+  cursor: not-allowed;
+  transform: none;
+}
+.button:disabled::after {
+  display: none;
 }
 .button[aria-pressed='true'] {
   box-shadow:
@@ -1587,9 +1603,9 @@ button.journeyItem:hover {
 .sliderRow input[type='range'] {
   appearance: none;
   width: 100%;
-  height: 0.5rem;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--color-primary) 0 var(--fill), rgb(255 255 255 / 0.14) var(--fill) 100%);
+  /* Yo‘lakcha ingichka, bosiladigan joy esa to‘liq 44px */
+  height: 2.75rem;
+  background: linear-gradient(90deg, var(--color-primary) 0 var(--fill), rgb(255 255 255 / 0.14) var(--fill) 100%) center / 100% 0.5rem no-repeat;
   cursor: pointer;
 }
 .sliderRow input[type='range']:disabled {

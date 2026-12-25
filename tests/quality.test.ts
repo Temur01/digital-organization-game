@@ -10,10 +10,21 @@ const feed = (g: FrameGovernor, dt: number, n: number) => {
 describe('sifat zinapoyasi', () => {
   it('avval bloom o‘chadi, keyin aniqlik pasayadi', () => {
     const ladder = qualityLadder(2);
-    expect(ladder[0]).toEqual({ pixelRatio: 2, bloom: true });
-    expect(ladder[1]).toEqual({ pixelRatio: 2, bloom: false });
+    expect(ladder[0]).toEqual({ pixelRatio: 2, bloom: true, ambient: false });
+    expect(ladder[1]).toEqual({ pixelRatio: 2, bloom: false, ambient: false });
     expect(ladder[ladder.length - 1]!.pixelRatio).toBeLessThan(2);
     ladder.slice(1).forEach((l) => expect(l.bloom).toBe(false));
+  });
+
+  it('burchak soyasi hammasidan oldin o‘chadi, bloom hali yonib turadi', () => {
+    const ladder = qualityLadder(2, true);
+    expect(ladder[0]).toEqual({ pixelRatio: 2, bloom: true, ambient: true });
+    expect(ladder[1]).toEqual({ pixelRatio: 2, bloom: true, ambient: false });
+    ladder.slice(1).forEach((l) => expect(l.ambient).toBe(false));
+  });
+
+  it('kuchsiz qurilmada soya va aks hech bir pog‘onada yo‘q', () => {
+    expect(qualityLadder(1).some((l) => l.ambient)).toBe(false);
   });
 
   it('takroriy pog‘ona bo‘lmaydi', () => {
@@ -26,7 +37,7 @@ describe('kadr nazoratchisi', () => {
   it('60 fps da sifat o‘zgarmaydi', () => {
     const g = new FrameGovernor(qualityLadder(2));
     expect(feed(g, 1 / 60, 600)).toBe(0);
-    expect(g.current).toEqual({ pixelRatio: 2, bloom: true });
+    expect(g.current).toEqual({ pixelRatio: 2, bloom: true, ambient: false });
   });
 
   it('barqaror sekinlikda sifat pasayadi', () => {

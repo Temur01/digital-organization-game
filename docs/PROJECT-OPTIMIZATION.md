@@ -76,6 +76,15 @@ These systems are useful foundations. Do not remove them for a broad rewrite wit
 
 **Acceptance:** a clean install using the documented package manager produces the same dependency graph in local development and CI.
 
+### 7. Build and first-load work
+
+**Done (2026-12-25):**
+
+- Schemas use `zod/mini` (vendor chunk 114 → 97 KB gzip) and confetti loads on the first celebration (shell 27 → 23 KB gzip).
+- `typecheck` is incremental and `lint` is cached under `node_modules/.cache`: 4.3 → 0.9 s and 2.6 → 0.4 s when little has changed. A clean `vite build` takes about 1 s; type checking is most of `bun run build`.
+- Every training mode is a separate chunk that loads when opened.
+- Unused leaderboard styles and two unused modules were removed.
+
 ## Measurement plan
 
 1. Capture a production build and asset manifest before optimization.

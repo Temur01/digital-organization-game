@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import type { Character, Direction } from '../../types/models';
-import { applyFigure, disposeFigure, figureMaterial, figureTextures, floorShadow, type FigureTextures } from './figure';
-import { baseFrames, baseIdle } from '../wardrobe';
-import type { Frame } from './spriteSheet';
 import { strideRate, WALK_SPEED } from './locomotion';
+import { Person } from './person';
+import { isBlinking, poseAt, REST, type Mood } from './puppet';
 import * as tex from './textures';
 
-const HEIGHT_M = 1.72;
 /** Sekin qadamlarda ham oyoqlar harakatlanib tursin (px/s) */
 const MIN_STRIDE_SPEED = 70;
 const MOVING_SPEED = 6;
-const BOB_M = 0.035;
-const LEAN_RAD = 0.075;
-const STRIDE_FRAMES = 8;
+const LEAN_RAD = 0.045;
+/** Yurish yo‘nalishi bo‘yicha kameraga tomon yoki undan burilish chegarasi */
+const HEADING_LIMIT = 0.5;
+const TURN_SECONDS = 0.26;
+const INTERACT_SECONDS = 0.7;
 
 export interface RigMotion {
   /** Haqiqiy tezlik, px/s */
@@ -21,119 +21,46 @@ export interface RigMotion {
   lateral: number;
 }
 
-interface RigArt {
-  idle: HTMLCanvasElement;
-  frames: Frame[];
-}
-
-async function loadArt(character: Character): Promise<RigArt> {
-  const [idle, frames] = await Promise.all([
-    baseIdle(character.id),
-    baseFrames(character.id).catch((err: unknown) => {
-      console.warn('[scene] yurish kadrlari yuklanmadi', err);
-      return [];
-    }),
-  ]);
-  return { idle, frames };
-}
-
 const damp = (current: number, target: number, rate: number, dt: number) => current + (target - current) * (1 - Math.exp(-rate * dt));
+const clamp = (v: number, limit: number) => Math.max(-limit, Math.min(limit, v));
 
-/**
- * Illyustratsiyali qahramon (billboard):
- * - turganda — old ko‘rinishdagi rasm (src/assets/characters/{bek,guli}.png), yengil nafas olish bilan;
- * - yurganda — yurish sikli kadrlari (src/assets/characters/*-walk.png), chapga yurganda ko‘zgulanadi.
- */
+/** Qahramon: gavdasi hamkasblarniki bilan bir xil (person.ts), boshqaruvi — o‘yinchining harakati. */
 export class CharacterRig {
   readonly root = new THREE.Group();
-  private readonly figure = new THREE.Group();
-  private readonly idle: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
-  private readonly walk: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null;
-  private readonly idleTextures: FigureTextures;
-  private readonly walkTextures: FigureTextures[];
-  /** Polga tushgan soya: turish va yurish shakli */
-  private readonly cast: { idle: ReturnType<typeof floorShadow>; walk: ReturnType<typeof floorShadow> | null };
-  private readonly shadow: THREE.Mesh;
   private readonly emote: THREE.Sprite;
-  private readonly materials: THREE.Material[] = [];
+  private readonly height: number;
+  private readonly seed = 3 + Math.random() * 20;
+  private readonly mood: Mood = { talk: 0, greet: 0, attention: 0 };
+  private readonly last = new THREE.Vector3(NaN, 0, 0);
   private walkPhase = 0;
   private frameIndex = -1;
   private walkBlend = 0;
   private time = Math.random() * 10;
-  private hopLeft = 0;
+  private interactLeft = 0;
   private emoteLeft = 0;
   private emoteAge = 0;
   private flip = 1;
   private facing = 1;
+  /** Kameraga tomon burilish, rad (0 — yon tomonga) */
+  private heading = 0;
+  private headingGoal = 0;
   private lean = 0;
-  private settle = 0;
-  private wasWalking = false;
 
-  private constructor(idleCanvas: HTMLCanvasElement, frames: Frame[], tint: number) {
-    // Turish holati
-    const night = tint !== 0xffffff;
-    this.idleTextures = figureTextures(idleCanvas);
-    const idleMat = figureMaterial(night);
-    applyFigure(idleMat, this.idleTextures);
-    this.materials.push(idleMat);
-    const idleW = (HEIGHT_M * idleCanvas.width) / idleCanvas.height;
-    this.idle = new THREE.Mesh(new THREE.PlaneGeometry(idleW, HEIGHT_M), idleMat);
-    this.idle.geometry.translate(0, HEIGHT_M / 2, 0);
-
-    // Yurish holati: barcha kadrlar bir xil katakda, masshtab — figuraning o‘rtacha balandligi bo‘yicha
-    this.walkTextures = frames.map((f) => figureTextures(f.canvas));
-    if (frames.length > 0) {
-      const heights = frames.map((f) => f.contentHeight).sort((a, b) => a - b);
-      const median = heights[Math.floor(heights.length / 2)]!;
-      const k = HEIGHT_M / median;
-      const cell = frames[0]!.canvas;
-      const walkMat = figureMaterial(night);
-      applyFigure(walkMat, this.walkTextures[0]!);
-      this.materials.push(walkMat);
-      this.walk = new THREE.Mesh(new THREE.PlaneGeometry(cell.width * k, cell.height * k), walkMat);
-      this.walk.geometry.translate(0, (cell.height * k) / 2, 0);
-      this.walk.visible = false;
-      this.figure.add(this.walk);
-    } else {
-      this.walk = null;
-    }
-    this.figure.add(this.idle);
-    this.cast = { idle: floorShadow(this.idle.geometry, night), walk: this.walk && floorShadow(this.walk.geometry, night) };
-    this.cast.idle.material.map = this.idleTextures.shadow;
-    this.root.add(this.cast.idle);
-    if (this.cast.walk) {
-      this.cast.walk.material.map = this.walkTextures[0]!.shadow;
-      this.cast.walk.visible = false;
-      this.root.add(this.cast.walk);
-    }
-
-    this.shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.34, 28),
-      new THREE.MeshBasicMaterial({ map: tex.radialGlow('0,0,0'), transparent: true, opacity: 0.5, depthWrite: false }),
-    );
-    this.shadow.rotation.x = -Math.PI / 2;
-    this.shadow.position.y = 0.012;
-    this.shadow.scale.set(1, 0.55, 1);
-
+  private constructor(private readonly person: Person) {
+    this.height = person.height;
     this.emote = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xe6e6e6, transparent: true, depthTest: false }));
-    this.emote.position.y = HEIGHT_M + 0.45;
+    this.emote.position.y = this.height + 0.42;
     this.emote.visible = false;
     this.emote.renderOrder = 10;
-
-    this.root.add(this.shadow, this.figure, this.emote);
+    this.root.add(person.root, this.emote);
   }
 
   static async create(character: Character, tint: number): Promise<CharacterRig> {
-    const art = await loadArt(character);
-    return new CharacterRig(art.idle, art.frames, tint);
+    return new CharacterRig(await Person.load(character.id, undefined, tint !== 0xffffff, true));
   }
 
-  /** Teksturalarni oldindan GPU ga yuklaydi — birinchi qadamda «qotish» bo‘lmaydi */
   uploadTextures(renderer: THREE.WebGLRenderer): void {
-    for (const t of this.walkTextures) {
-      renderer.initTexture(t.albedo);
-      renderer.initTexture(t.normal);
-    }
+    this.person.upload(renderer);
   }
 
   setDirection(dir: Direction): void {
@@ -141,8 +68,14 @@ export class CharacterRig {
     if (dir === 'right') this.flip = 1;
   }
 
+  /** Nishonga yuzlanadi: `dx` — o‘ngga, `dz` — kameraga tomon, m */
+  faceTowards(dx: number, dz: number): void {
+    if (Math.abs(dx) > 0.12) this.flip = Math.sign(dx);
+    this.headingGoal = clamp(Math.atan2(dz, Math.abs(dx) + 0.6), HEADING_LIMIT * 0.7);
+  }
+
   playInteract(): void {
-    this.hopLeft = 0.42;
+    this.interactLeft = INTERACT_SECONDS;
   }
 
   showEmote(symbol: string, seconds = 1.8): void {
@@ -155,82 +88,64 @@ export class CharacterRig {
 
   /** Yurish varag‘i bormi (bo‘lmasa qadam tovushi vaqt bo‘yicha) */
   get hasWalkCycle(): boolean {
-    return this.walk !== null && this.walkTextures.length > 0;
+    return this.person.canWalk;
   }
 
   /**
    * Har kadr. Qaytaradi: shu kadrda oyoq polga tegdimi (qadam tovushi animatsiya bilan sinxron chalinishi uchun).
-   * `contactFrames` — yurish varag‘idagi oyoq tegish kadrlari.
+   * `contactFrames` — yurish siklidagi oyoq tegish kadrlari.
    */
   animate(dt: number, motion: RigMotion, reducedMotion: boolean, camera: THREE.Camera, contactFrames: readonly number[] = []): boolean {
     let stepped = false;
     this.time += dt;
+    const { position } = this.root;
     const moving = motion.speed > MOVING_SPEED;
-    const pace = Math.min(1, motion.speed / WALK_SPEED);
-    // Billboard: faqat vertikal o‘q atrofida kameraga buriladi
-    const dx = camera.position.x - this.root.position.x;
-    const dz = camera.position.z - this.root.position.z;
-    this.figure.rotation.y = Math.atan2(dx, dz);
+    if (moving && !Number.isNaN(this.last.x)) {
+      const dx = position.x - this.last.x;
+      const dz = position.z - this.last.z;
+      if (Math.hypot(dx, dz) > 1e-4) this.headingGoal = clamp(Math.atan2(dz, Math.abs(dx) + 1e-4), HEADING_LIMIT);
+    }
+    this.last.copy(position);
 
-    // Harakat yo‘nalishiga engashish; to‘xtaganda yumshoq qaytadi
-    const leanTarget = reducedMotion ? 0 : (-motion.lateral / WALK_SPEED) * LEAN_RAD;
-    this.lean = damp(this.lean, leanTarget, 9, dt);
-    this.figure.rotation.z = this.lean;
-
-    // To‘xtaganda 0.12 s kutib turish holatiga o‘tadi (qadamlar orasida «lip» qilmasin)
-    this.walkBlend = moving ? 0.12 : Math.max(0, this.walkBlend - dt);
-    const walking = this.walk !== null && this.walkBlend > 0;
-    if (this.wasWalking && !walking && !reducedMotion) this.settle = 1;
-    this.wasWalking = walking;
-    this.idle.visible = !walking;
-    if (this.walk) this.walk.visible = walking;
-    this.cast.idle.visible = !walking;
-    if (this.cast.walk) this.cast.walk.visible = walking;
-
-    let bob = 0;
-    if (walking && this.walk) {
+    // To‘xtaganda biroz kutib turish holatiga o‘tadi (qadamlar orasida «lip» qilmasin)
+    this.walkBlend = moving ? 0.08 : Math.max(0, this.walkBlend - dt);
+    const walking = this.hasWalkCycle && this.walkBlend > 0;
+    if (walking) {
+      if (this.frameIndex < 0) this.walkPhase = 0.35;
       this.walkPhase += dt * strideRate(Math.max(motion.speed, MIN_STRIDE_SPEED));
-      const index = Math.floor(this.walkPhase) % this.walkTextures.length;
+      const index = Math.floor(this.walkPhase) % 8;
       if (index !== this.frameIndex) {
         this.frameIndex = index;
-        // To‘xtash paytidagi «so‘nish» (walkBlend) qadamlari sanalmaydi — faqat haqiqiy harakat
         stepped = moving && contactFrames.includes(index);
-        applyFigure(this.walk.material, this.walkTextures[index]!);
-        this.cast.walk!.material.map = this.walkTextures[index]!.shadow;
       }
-      // Burilish: chapdan o‘ngga bir lahzada emas, qisqa «aylanish» bilan
-      this.facing = reducedMotion ? this.flip : damp(this.facing, this.flip, 16, dt);
-      this.walk.scale.x = Math.abs(this.facing) < 0.14 ? 0.14 * this.flip : this.facing;
-      // Oyoq tegish kadrlarida (0 va 4) gavda eng pastda, oralig‘ida eng yuqorida
-      if (!reducedMotion) bob = Math.abs(Math.sin((this.walkPhase / STRIDE_FRAMES) * Math.PI * 2)) * BOB_M * pace;
-      // Soya ham figura bilan birga ko‘zgulanadi
-      this.cast.walk!.matrix.elements[0] = this.walk.scale.x;
-      this.walk.scale.y = reducedMotion ? 1 : 1 + (bob / BOB_M) * 0.012;
-      this.idle.scale.set(1, 1, 1);
-      this.idle.rotation.z = 0;
-    } else {
-      this.walkPhase = 0;
-      this.frameIndex = -1;
-      this.facing = this.flip;
-      // To‘xtash: og‘irlik oyoqqa tushadi — qisqa, so‘nuvchi cho‘kish
-      this.settle = Math.max(0, this.settle - dt * 3.6);
-      const squash = Math.sin(this.settle * Math.PI) * 0.028;
-      this.idle.scale.y = reducedMotion ? 1 : 1 + Math.sin(this.time * 2.2) * 0.008 - squash;
-      this.idle.scale.x = 1 + squash * 0.7;
-      this.idle.rotation.z = reducedMotion ? 0 : Math.sin(this.time * 0.9) * 0.008;
-    }
-    // Soya: gavda ko‘tarilganda kichrayadi va xiralashadi
-    const lift = bob / BOB_M;
-    this.shadow.scale.set(1 + pace * 0.12 - lift * 0.05, 0.55 - lift * 0.03, 1);
-    (this.shadow.material as THREE.MeshBasicMaterial).opacity = 0.5 - lift * 0.08;
+    } else this.frameIndex = -1;
 
-    let hop = 0;
-    if (this.hopLeft > 0 && !reducedMotion) {
-      this.hopLeft -= dt;
-      const t = 1 - Math.max(0, this.hopLeft) / 0.42;
-      hop = Math.sin(t * Math.PI) * 0.12;
+    this.interactLeft = Math.max(0, this.interactLeft - dt);
+    const gesture = this.interactLeft > 0 ? Math.sin((this.interactLeft / INTERACT_SECONDS) * Math.PI) : 0;
+    this.mood.talk = damp(this.mood.talk, gesture > 0 ? 0.7 : 0, 9, dt);
+
+    if (reducedMotion) {
+      this.facing = this.flip;
+      this.heading = 0;
+      this.lean = 0;
+    } else {
+      const step = (dt * 2) / TURN_SECONDS;
+      this.facing = clamp(this.facing + clamp(this.flip - this.facing, step), 1);
+      this.heading = damp(this.heading, this.headingGoal, 9, dt);
+      this.lean = damp(this.lean, (-motion.lateral / WALK_SPEED) * LEAN_RAD, 9, dt);
     }
-    this.figure.position.y = hop + bob;
+    const toCamera = Math.atan2(camera.position.x - position.x, camera.position.z - position.z);
+    this.person.update(dt, {
+      x: 0,
+      lift: 0,
+      yaw: toCamera - this.heading * this.flip,
+      facing: this.facing,
+      lean: this.lean,
+      pose: reducedMotion ? REST : poseAt(this.time, this.seed, this.mood),
+      blinking: !reducedMotion && isBlinking(this.time, this.seed),
+      walking,
+      phase: this.walkPhase,
+    });
 
     if (this.emoteLeft > 0) {
       this.emoteLeft -= dt;
@@ -238,7 +153,7 @@ export class CharacterRig {
       const t = Math.min(1, this.emoteAge / 0.3);
       const pop = reducedMotion ? 1 : 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
       this.emote.scale.set(0.62 * pop, 0.66 * pop, 1);
-      this.emote.position.y = HEIGHT_M + 0.45 + hop + (reducedMotion ? 0 : Math.sin(this.emoteAge * 4) * 0.03);
+      this.emote.position.y = this.height + 0.42 + (reducedMotion ? 0 : Math.sin(this.emoteAge * 4) * 0.03);
       this.emote.material.opacity = Math.min(1, this.emoteLeft / 0.3);
       if (this.emoteLeft <= 0) this.emote.visible = false;
     }
@@ -246,10 +161,8 @@ export class CharacterRig {
   }
 
   dispose(): void {
-    [this.idleTextures, ...this.walkTextures].forEach(disposeFigure);
-    this.cast.idle.material.dispose();
-    this.cast.walk?.material.dispose();
-    this.materials.forEach((m) => m.dispose());
-    this.root.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    this.person.dispose();
+    this.emote.material.dispose();
   }
 }
+

@@ -20,7 +20,9 @@ export interface ThreatItem {
   why: string;
 }
 
-const item = (threat: boolean) => (id: string, kind: ThreatKind, text: string, why: string): ThreatItem => ({ id, kind, text, threat, why });
+const item =
+  (threat: boolean) =>
+  (id: string, kind: ThreatKind, text: string, why: string): ThreatItem => ({ id, kind, text, threat, why });
 const bad = item(true);
 const ok = item(false);
 const { domain, phishingDomain } = companyConfig;
@@ -46,6 +48,22 @@ export const THREATS: ThreatItem[] = [
   bad('unlocked-pc', 'habit', 'Kofega chiqqanda ekranni ochiq qoldirish', 'Bir necha soniya begona odamga yetarli. Ekranni qulflang.'),
   bad('tailgate', 'habit', 'Ruxsatnomasiz mehmonga eshikni ochib berish', 'Notanish odamni qabulxonaga kuzatib boring.'),
   bad('ai-personal', 'habit', 'Mijozlar ro‘yxatini ochiq AI xizmatiga yuklash', 'Shaxsiy ma’lumotlar tashkilot nazoratidan chiqib ketadi.'),
+  bad('apk-invite', 'file', 'Messenjerdan kelgan «Taklifnoma.apk»', 'APK — dastur. U SMS kodlarni o‘qib, firibgarga yuborishi mumkin.'),
+  bad(
+    'mail-access-test',
+    'web',
+    'Pochtangizni o‘qishga ruxsat so‘ragan test sayti',
+    'Test uchun xatlaringiz kerak emas. Bunday ruxsat parol almashtirilgandan keyin ham qolishi mumkin.',
+  ),
+  bad('sim-code-call', 'call', '«Operatordanmiz, SIM uchun kelgan kodni ayting»', 'Bu kod bilan raqamingizni boshqa SIM-kartaga o‘tkazib olishlari mumkin.'),
+  bad(
+    'vendor-new-account',
+    'message',
+    '«Rekvizitimiz o‘zgardi, bugun shu hisobga to‘lang»',
+    'Rekvizit o‘zgarishini shartnomadagi telefon raqami orqali tasdiqlating.',
+  ),
+  bad('screen-control', 'habit', 'Notanish ilovaga ekranni boshqarish ruxsatini berish', 'Ilova ekraningizni o‘qib, o‘rningizga tugma bosishi mumkin.'),
+  bad('report-tomorrow', 'habit', 'Virus haqida xabar berishni ertaga qoldirish', 'Zararli dastur bir kechada boshqa kompyuterlarga ham o‘tishi mumkin.'),
 
   ok('meeting-moved', 'message', '«Yig‘ilish 15:00 ga ko‘chdi»', 'Xabar kod, pul yoki havola ochishni so‘ramayapti.'),
   ok('call-back-ok', 'message', '«Shubhalansangiz, ichki raqamga qo‘ng‘iroq qiling»', 'Mustaqil tekshirishga undash — sog‘lom belgi.'),
@@ -63,4 +81,15 @@ export const THREATS: ThreatItem[] = [
   ok('password-manager', 'habit', 'Parollarni parol menejerida saqlash', 'Har bir sayt uchun alohida, kuchli parol ishlatish osonlashadi.'),
   ok('lock-screen', 'habit', 'Joydan turganda ekranni qulflash', 'Begona odam hisobingizdan foydalana olmaydi.'),
   ok('report-mistake', 'habit', 'Xato bosilgan havolani darhol IT’ga aytish', 'Tez xabar berish zararni kamaytiradi.'),
+  ok('badge-found', 'message', '«Kirish kartangiz topildi, qabulxonadan olib keting»', 'Kod, pul yoki havola yo‘q: kartani qabulxonadan o‘zingiz olasiz.'),
+  ok(
+    'version-restore',
+    'file',
+    'Bulut tarixidan tiklangan kechagi hisobot',
+    'Versiyalar tarixi buzilgan yoki adashib o‘zgartirilgan faylni qaytarishga yordam beradi.',
+  ),
+  ok('named-share', 'web', 'Faqat ikki hamkasbingizga ochilgan bulut papkasi', 'Ruxsat nomma-nom berilgan: kim kirishi aniq.'),
+  ok('it-evening-update', 'call', '«IT’danmiz, bugun 18:00 da server yangilanadi»', 'Faqat ogohlantirish: parol ham, kod ham, ruxsat ham so‘ralmayapti.'),
+  ok('clean-desk', 'habit', 'Kechqurun hujjatlarni qulflanadigan tortmaga solish', 'Siz yo‘qligingizda xonaga kirganlar hujjatni ko‘ra olmaydi.'),
+  ok('phone-update', 'habit', 'Telefonning tizim yangilanishini vaqtida o‘rnatish', 'Yangilanish ma’lum zaifliklarni yopadi.'),
 ];

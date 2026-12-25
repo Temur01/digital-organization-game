@@ -1,0 +1,54 @@
+.shield {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.lattice {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 0.7;
+  opacity: 0.32;
+}
+.cell {
+  fill: rgb(255 255 255 / 0.03);
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.fill {
+  fill: var(--color-primary);
+  opacity: 0.72;
+  transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sector:nth-of-type(odd) .fill {
+  fill: var(--color-primary-2);
+}
+.active .cell {
+  stroke: var(--color-accent);
+  stroke-width: 2.4;
+}
+.active .fill {
+  fill: var(--color-accent);
+  opacity: 0.95;
+}
+.node {
+  fill: var(--color-bg);
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+}
+.icon {
+  color: var(--color-primary-strong);
+}
+.active .node {
+  stroke: var(--color-accent);
+}
+.active .icon {
+  color: var(--color-accent);
+}
+.weave {
+  fill: none;
+  stroke: var(--color-bg);
+  stroke-width: 1.4;
+  opacity: 0.5;
+}

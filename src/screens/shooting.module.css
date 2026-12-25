@@ -73,9 +73,7 @@
   margin-bottom: var(--space-2);
   border-radius: 1rem;
   font-size: 3rem;
-  background:
-    repeating-radial-gradient(circle at center, rgb(var(--glow) / 0.35) 0 2px, transparent 2px 1.1rem),
-    rgb(5 10 28 / 0.7);
+  background: repeating-radial-gradient(circle at center, rgb(var(--glow) / 0.35) 0 2px, transparent 2px 1.1rem), rgb(5 10 28 / 0.7);
 }
 .modeIcon > span {
   transform: perspective(20rem) rotateY(-14deg);
@@ -392,6 +390,12 @@
   }
 }
 
+/* Ikki ustunda uchinchi mashq yolg‘iz qolmasin */
+@media (min-width: 600px) and (max-width: 900px) {
+  .modes > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
 @media (max-width: 599px) {
   .banner {
     min-height: 26rem;

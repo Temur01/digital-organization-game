@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { RoomDefinition, RoomTheme, SideFeature } from '../../types/models';
-import { box, cssHex, cyl, M, shadowed, std, tiledPlane } from './kit';
+import { box, brickMaterial, cssHex, cyl, M, onWall, std, tiledPlane } from './kit';
+import { pottedTuft } from './foliage';
 import { floorDepth, ROOM_HALF_W, toX, toZ, WALL_HEIGHT_M } from './space';
 import * as tex from './textures';
 
@@ -10,28 +11,125 @@ const SOFFIT_DEPTH = 0.5;
 /** createScene3D dagi kamera masofasi */
 const CAMERA_Z = 13.9;
 const W = ROOM_HALF_W * 2;
+/** Deraza chuqurligi: rom devorning tashqi yuzasiga yaqin turadi */
+const REVEAL = 0.24;
+const SIDE_WINDOW = { h: 1.75, y: 1.95 };
+const PLASTER_TILE = 0.9;
 
 const darker = (color: string | number, amount: number) => new THREE.Color(color).multiplyScalar(amount).getHex();
+const mixed = (color: string | number, other: number, k: number) => new THREE.Color(color).lerp(new THREE.Color(other), k).getHex();
 
-/** Naqshning o‘zi bo‘rtma vazifasini ham bajaradi: taxta tirqishi va plitka choki nur ostida seziladi */
-const relief = (map: THREE.Texture, roughness: number, bumpScale: number, metalness = 0) =>
-  std(0xffffff, roughness, metalness, { map, bumpMap: map, bumpScale });
+function buildFloor(theme: RoomTheme, night: boolean, depth: number): THREE.Mesh {
+  const surface = (map: THREE.Texture, bumpMap: THREE.Texture, roughness: number, bumpScale: number, mirror = 0, metalness = 0) => {
+    const m = std(0xffffff, roughness, metalness, { map, bumpMap, bumpScale });
+    // Silliq pollar xonani xira aks ettiradi (roomLight.ts)
+    m.userData.mirror = mirror;
+    return m;
+  };
+  const wood = night ? 'night' : theme.floorStyle === 'walnut' ? 'walnut' : 'oak';
+  const make = (): THREE.Mesh => {
+    switch (theme.floorStyle ?? 'oak') {
+      case 'stone':
+        return tiledPlane(W, depth, 2.4, surface(tex.stoneTiles(), tex.tileRelief(4, 3), 0.3, 1.2, 1));
+      case 'terrazzo':
+        return tiledPlane(W, depth, 2.4, surface(tex.terrazzo(), tex.tileRelief(2, 2), 0.32, 0.6, 0.8));
+      case 'carpet': {
+        const map = tex.carpet(theme.carpetColor ?? (night ? '#3a4560' : '#6b7a86'));
+        return tiledPlane(W, depth, 2, surface(map, map, 0.98, 2.4));
+      }
+      case 'raised':
+        return tiledPlane(W, depth, 2.4, surface(tex.raisedFloor(), tex.raisedFloor(), 0.42, 2.2, 0.7, 0.25));
+      case 'walnut':
+        return tiledPlane(W, depth, tex.PARQUET_TILE, surface(tex.parquet(wood), tex.parquetRelief(), 0.42, 0.9, 0.5), Math.PI / 4);
+      default:
+        // Taxtalar kameradan deraza tomon yo‘nalgan
+        return tiledPlane(W, depth, tex.OAK_TILE, surface(tex.oakFloor(wood), tex.oakRelief(), 0.46, 1.6, 0.45), Math.PI / 2);
+    }
+  };
+  const floor = make();
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.z = depth / 2;
+  floor.receiveShadow = true;
+  floor.name = 'floor';
+  floor.userData.onFloor = true;
+  return floor;
+}
 
-function floorMaterial(theme: RoomTheme, night: boolean): THREE.MeshStandardMaterial {
-  switch (theme.floorStyle ?? 'oak') {
-    case 'stone':
-      return relief(tex.stoneTiles(), 0.24, 0.6);
-    case 'terrazzo':
-      return relief(tex.terrazzo(), 0.3, 0.3);
-    case 'carpet':
-      return relief(tex.carpet(theme.carpetColor ?? (night ? '#3a4560' : '#6b7a86')), 0.98, 2.2);
-    case 'raised':
-      return relief(tex.raisedFloor(), 0.4, 2.4, 0.25);
-    case 'walnut':
-      return relief(tex.woodFloor(night, true), 0.46, 1.6);
-    default:
-      return relief(tex.woodFloor(night), 0.5, 1.6);
+interface Hole {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Deraza o‘rinlari kesilgan devor; koordinatalar — metr, x o‘qi devor markazidan */
+function wallWithHoles(width: number, holes: Hole[], mat: THREE.Material): THREE.Mesh {
+  const shape = new THREE.Shape().moveTo(-width / 2, 0).lineTo(width / 2, 0).lineTo(width / 2, FULL_HEIGHT).lineTo(-width / 2, FULL_HEIGHT).closePath();
+  for (const { x, y, w, h } of holes)
+    shape.holes.push(
+      new THREE.Path()
+        .moveTo(x - w / 2, y - h / 2)
+        .lineTo(x - w / 2, y + h / 2)
+        .lineTo(x + w / 2, y + h / 2)
+        .lineTo(x + w / 2, y - h / 2)
+        .closePath(),
+    );
+  const geo = new THREE.ShapeGeometry(shape);
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / PLASTER_TILE, uv.getY(i) / PLASTER_TILE);
+  const wall = new THREE.Mesh(geo, mat);
+  wall.receiveShadow = true;
+  return wall;
+}
+
+/** Haqiqiy deraza: devor ichiga kirgan o‘rin, qo‘sh rom, tutqich, tokcha va rulonli parda; orqada uzoqdagi shahar */
+export function buildWindow(w: number, h: number, room: RoomDefinition, side = false): THREE.Group {
+  const night = room.theme.night ?? false;
+  const accent = room.theme.accent ?? (night ? 0x7589c7 : 0x3d9b91);
+  const g = new THREE.Group();
+  const add = (mesh: THREE.Mesh, x: number, y: number, z: number) => {
+    mesh.position.set(x, y, z);
+    g.add(mesh);
+    return mesh;
+  };
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(w + (side ? 0.3 : 1.1), h + 0.5), new THREE.MeshBasicMaterial({ map: tex.sky(night), toneMapped: false }));
+  // Yon deraza juda qiya ko‘rinadi — manzara oynaga yaqin turadi
+  add(sky, 0, 0.05, -REVEAL - (side ? 0.02 : 0.5));
+
+  const plaster = std(mixed(room.theme.wallColor ?? '#e9eef2', 0xffffff, night ? 0.05 : 0.35), 0.9);
+  for (const s of [-1, 1]) {
+    add(box(0.02, h, REVEAL, plaster, 0), s * (w / 2 + 0.01), 0, -REVEAL / 2);
+    if (s > 0) add(box(w + 0.04, 0.02, REVEAL, plaster, 0), 0, h / 2 + 0.01, -REVEAL / 2);
   }
+
+  const frame = std(night ? 0x9aa4bd : 0xf1f2f1, 0.38);
+  const z = -REVEAL + 0.07;
+  const t = 0.055;
+  // Tashqi rom, keyin ikki tavaqa — har biri o‘z hoshiyasi bilan
+  for (const s of [-1, 1]) {
+    add(box(t, h, 0.1, frame, 0.008), s * (w / 2 - t / 2), 0, z);
+    add(box(w, t, 0.1, frame, 0.008), 0, s * (h / 2 - t / 2), z);
+  }
+  const panes = Math.max(2, Math.round(w / 1.05));
+  const pw = (w - t * 2) / panes;
+  for (let i = 0; i < panes; i++) {
+    const cx = -w / 2 + t + pw * (i + 0.5);
+    for (const s of [-1, 1]) {
+      add(box(0.042, h - t * 2, 0.07, frame, 0.008), cx + s * (pw / 2 - 0.022), 0, z + 0.025);
+      add(box(pw - 0.01, 0.042, 0.07, frame, 0.008), cx, s * (h / 2 - t - 0.02), z + 0.025);
+    }
+    add(box(0.018, 0.1, 0.03, M.chrome(), 0.006), cx + (i % 2 ? -1 : 1) * (pw / 2 - 0.022), -h * 0.06, z + 0.075);
+  }
+  const sill = add(box(w + 0.16, 0.035, REVEAL + 0.14, std(night ? 0xa9b2c9 : 0xf4f1ea, 0.3), 0.012), 0, -h / 2 + 0.012, -REVEAL / 2 + 0.07);
+  sill.castShadow = true;
+
+  const cloth = M.fabric(night ? 0x56617d : 0xe9e2d3);
+  const drop = h * 0.16;
+  add(cyl(0.032, 0.032, w - 0.06, cloth, 14), 0, h / 2 - 0.045, -0.06).rotation.z = Math.PI / 2;
+  add(box(w - 0.08, drop - 0.05, 0.006, cloth, 0), 0, h / 2 - 0.045 - (drop - 0.05) / 2, -0.036);
+  add(box(w - 0.07, 0.024, 0.02, std(accent, 0.5), 0.006), 0, h / 2 - drop, -0.036);
+  add(cyl(0.004, 0.004, h * 0.5, frame, 5), w / 2 - 0.03, h / 2 - h * 0.25, -0.02);
+  return g;
 }
 
 /** Devor va pol tutashgan joylardagi yumshoq soya — xonaga chuqurlik beradi */
@@ -42,22 +140,22 @@ function edgeShading(depth: number, night: boolean): THREE.Group {
       new THREE.PlaneGeometry(w, h),
       new THREE.MeshBasicMaterial({ map: tex.edgeShade(), transparent: true, opacity: night ? opacity * 0.8 : opacity, depthWrite: false }),
     );
-  const floorBack = strip(W, 1.5, 0.9);
+  const floorBack = strip(W, 1.1, 0.55);
   floorBack.rotation.x = -Math.PI / 2;
-  floorBack.position.set(0, 0.004, 0.75);
+  floorBack.position.set(0, 0.004, 0.55);
   g.add(floorBack);
   for (const side of [-1, 1]) {
-    const floorSide = strip(depth, 1.3, 0.8);
+    const floorSide = strip(depth, 1.1, 0.5);
     floorSide.rotation.set(-Math.PI / 2, 0, (side * -Math.PI) / 2);
-    floorSide.position.set(side * (ROOM_HALF_W - 0.65), 0.0045, depth / 2);
-    const corner = strip(WALL_HEIGHT_M, 1.1, 0.55);
+    floorSide.position.set(side * (ROOM_HALF_W - 0.55), 0.0045, depth / 2);
+    const corner = strip(WALL_HEIGHT_M, 1.1, 0.4);
     corner.rotation.z = (side * -Math.PI) / 2;
     corner.position.set(side * (ROOM_HALF_W - 0.55), WALL_HEIGHT_M / 2, 0.008);
     g.add(floorSide, corner);
   }
   // Peshtaxta ostidagi soya
-  const under = strip(W, 0.7, 0.6);
-  under.position.set(0, WALL_HEIGHT_M - 0.35, 0.009);
+  const under = strip(W, 0.6, 0.5);
+  under.position.set(0, WALL_HEIGHT_M - 0.3, 0.009);
   g.add(under);
   return g;
 }
@@ -72,37 +170,52 @@ function signX(room: RoomDefinition): number {
   return spots.find((x) => clearance(x) > 2) ?? spots.reduce((best, x) => (clearance(x) > clearance(best) ? x : best));
 }
 
-/** Osma shift peshtaxtasi: yashirin yorug‘lik, xona nomi va devorni yoritadigan chiroqlar */
+/** Osma shift peshtaxtasi: panel choklari, havo panjarasi, yashirin yorug‘lik, xona nomi va devorni yoritadigan chiroqlar */
 function soffit(room: RoomDefinition, accentColor: number, night: boolean): THREE.Group {
   const g = new THREE.Group();
   const wall = room.theme.wallColor ?? '#e3e7e0';
   const h = FULL_HEIGHT - WALL_HEIGHT_M;
-  const body = box(W, h, SOFFIT_DEPTH, std(darker(wall, night ? 0.75 : 0.9), 0.9), 0);
-  body.position.set(0, WALL_HEIGHT_M + h / 2, SOFFIT_DEPTH / 2);
+  const face = SOFFIT_DEPTH;
+  const tone = mixed(darker(wall, night ? 0.62 : 0.8), accentColor, night ? 0.1 : 0.16);
+  const body = box(W, h, face, std(tone, 0.85), 0);
+  body.position.set(0, WALL_HEIGHT_M + h / 2 + 0.05, face / 2);
   g.add(body);
-  const led = box(W, 0.035, 0.03, new THREE.MeshBasicMaterial({ color: night ? accentColor : 0xfff0cf, toneMapped: false }), 0);
-  led.position.set(0, WALL_HEIGHT_M + 0.02, SOFFIT_DEPTH + 0.01);
-  const lip = box(W, 0.07, 0.04, std(accentColor, 0.45, 0.1), 0);
-  lip.position.set(0, WALL_HEIGHT_M + 0.08, SOFFIT_DEPTH + 0.015);
+  const seam = std(darker(tone, 0.45), 0.95);
+  const label = room.sign ? signX(room) : -99;
+  for (let i = 1; i < 6; i++) {
+    const x = -ROOM_HALF_W + i * 2;
+    if (Math.abs(x - label) < 1.9) continue;
+    const groove = box(0.014, h, 0.004, seam, 0);
+    groove.position.set(x, WALL_HEIGHT_M + h / 2 + 0.05, face + 0.001);
+    g.add(groove);
+  }
+  const led = box(W, 0.03, 0.03, new THREE.MeshBasicMaterial({ color: night ? accentColor : 0xfff0cf, toneMapped: false }), 0);
+  led.position.set(0, WALL_HEIGHT_M + 0.02, face - 0.02);
+  const lip = box(W, 0.055, 0.045, std(accentColor, 0.4, 0.1), 0.01);
+  lip.position.set(0, WALL_HEIGHT_M + 0.075, face + 0.012);
   g.add(led, lip);
 
   const wash = new THREE.MeshBasicMaterial({
     map: tex.wallWash(),
     transparent: true,
-    opacity: night ? 0.26 : 0.34,
+    opacity: night ? 0.3 : 0.3,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
+  const windows = room.decor.filter((d) => d.kind === 'window').map((d) => [toX(d.rect.x), toX(d.rect.x + d.rect.width)] as const);
   for (let i = 0; i < 5; i++) {
+    const x = -ROOM_HALF_W + 1.2 + i * 2.4;
+    // Nur deraza ochiqligida «havoda» osilib qolmasin
+    if (windows.some(([x0, x1]) => x > x0 - 0.55 && x < x1 + 0.55)) continue;
     const beam = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2.3), wash);
-    beam.position.set(-ROOM_HALF_W + 1.2 + i * 2.4, WALL_HEIGHT_M - 1.15, 0.011);
+    beam.position.set(x, WALL_HEIGHT_M - 1.15, 0.012);
     g.add(beam);
   }
 
   if (room.sign) {
-    const color = night ? '#dfe7ff' : cssHex(darker(accentColor, 0.72));
+    const color = night ? '#dfe7ff' : cssHex(darker(accentColor, 0.55));
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.55), new THREE.MeshBasicMaterial({ map: tex.wallSign(room.sign, color), transparent: true }));
-    sign.position.set(signX(room), WALL_HEIGHT_M + 0.44, SOFFIT_DEPTH + 0.01);
+    sign.position.set(label, WALL_HEIGHT_M + 0.44, face + 0.012);
     g.add(sign);
   }
   return g;
@@ -115,26 +228,9 @@ function buildSide(f: SideFeature, room: RoomDefinition, accentColor: number): T
   const w = f.width;
   switch (f.kind) {
     case 'window': {
-      const h = 1.75;
-      const y = 1.95;
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex.sky(night), toneMapped: false }));
-      glass.position.set(0, y, 0.012);
-      g.add(glass);
-      const frame = std(night ? 0x8e99b5 : 0xf6f7f8, 0.4);
-      const bars = Math.max(2, Math.round(w / 0.9));
-      for (let i = 0; i <= bars; i++) {
-        const bar = box(0.05, h + 0.1, 0.08, frame, 0);
-        bar.position.set(-w / 2 + (w / bars) * i, y, 0.04);
-        g.add(bar);
-      }
-      for (const dy of [-h / 2, h / 2]) {
-        const bar = box(w + 0.05, 0.06, 0.09, frame, 0);
-        bar.position.set(0, y + dy, 0.045);
-        g.add(bar);
-      }
-      const sill = box(w + 0.2, 0.05, 0.24, frame, 0.01);
-      sill.position.set(0, y - h / 2 - 0.05, 0.12);
-      g.add(sill);
+      const win = buildWindow(w, SIDE_WINDOW.h, room, true);
+      win.position.y = SIDE_WINDOW.y;
+      g.add(win);
       break;
     }
     case 'slats': {
@@ -183,11 +279,9 @@ function buildSide(f: SideFeature, room: RoomDefinition, accentColor: number): T
         let k = Math.round(y * 10) + Math.round(f.z);
         while (x < w / 2 - 0.2) {
           if (k % 6 === 5) {
-            const pot = cyl(0.07, 0.05, 0.12, std(0xf1ede6, 0.8), 14);
-            pot.position.set(x + 0.09, y + 0.08, 0.14);
-            const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 1), std(0x4c8752, 0.8, 0, { flatShading: true }));
-            leaf.position.set(x + 0.09, y + 0.22, 0.14);
-            g.add(pot, leaf);
+            const plant = pottedTuft(0.12, k);
+            plant.position.set(x + 0.09, y + 0.022, 0.14);
+            g.add(plant);
             x += 0.3;
           } else {
             const bw = 0.05 + (k % 3) * 0.015;
@@ -214,7 +308,7 @@ function buildSide(f: SideFeature, room: RoomDefinition, accentColor: number): T
       break;
     }
     case 'brick': {
-      const wall = tiledPlane(w, WALL_HEIGHT_M, 1.3, std(0xffffff, 0.92, 0, { map: tex.brick(night ? '#5d4440' : '#b9694c') }));
+      const wall = tiledPlane(w, WALL_HEIGHT_M, tex.BRICK_TILE, brickMaterial(night));
       wall.position.set(0, WALL_HEIGHT_M / 2, 0.006);
       g.add(wall);
       break;
@@ -271,7 +365,7 @@ function buildSide(f: SideFeature, room: RoomDefinition, accentColor: number): T
       break;
     }
   }
-  shadowed(g, false, true);
+  g.traverse((o) => ((o as THREE.Mesh).receiveShadow = true));
   const dir = f.side === 'left' ? -1 : 1;
   g.position.set(dir * ROOM_HALF_W, 0, f.z);
   g.rotation.y = (-dir * Math.PI) / 2;
@@ -286,24 +380,22 @@ export function buildShell(room: RoomDefinition): THREE.Group {
   const depth = floorDepth(room) + 0.4;
   const accentColor = theme.accent ?? (night ? 0x7589c7 : 0x3d9b91);
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, depth), floorMaterial(theme, night));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0, depth / 2);
-  floor.receiveShadow = true;
-  floor.name = 'floor';
-  g.add(floor);
+  g.add(buildFloor(theme, night, depth));
 
   const wallColor = theme.wallColor ?? (night ? '#4a5573' : '#e9eef2');
-  const wallMat = std(0xffffff, 0.92, 0, { map: tex.wallPaint(wallColor, wallColor) });
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(W, FULL_HEIGHT), wallMat);
-  back.position.set(0, FULL_HEIGHT / 2, 0);
-  back.receiveShadow = true;
-  g.add(back);
+  const wallMat = std(wallColor, 0.9, 0, { bumpMap: tex.plaster(), bumpScale: 0.7 });
+  const backHoles = room.decor.filter((d) => d.kind === 'window').map((d) => {
+    const p = onWall(d.rect, room);
+    return { x: p.cx, y: p.cy, w: p.w, h: p.h };
+  });
+  g.add(wallWithHoles(W, backHoles, wallMat));
   for (const side of [-1, 1]) {
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(depth, FULL_HEIGHT), wallMat);
-    wall.position.set(side * ROOM_HALF_W, FULL_HEIGHT / 2, depth / 2);
+    const holes = (room.sides ?? [])
+      .filter((f) => f.kind === 'window' && f.side === (side < 0 ? 'left' : 'right'))
+      .map((f) => ({ x: side * (f.z - depth / 2), y: SIDE_WINDOW.y, w: f.width, h: SIDE_WINDOW.h }));
+    const wall = wallWithHoles(depth, holes, wallMat);
+    wall.position.set(side * ROOM_HALF_W, 0, depth / 2);
     wall.rotation.y = -side * (Math.PI / 2);
-    wall.receiveShadow = true;
     g.add(wall);
   }
 
@@ -313,7 +405,7 @@ export function buildShell(room: RoomDefinition): THREE.Group {
   const baseMat = std(wainscot ?? (night ? darker(wallColor, 0.7) : 0xf7f7f5), 0.6);
   const railMat = std(night ? darker(wallColor, 1.5) : 0xf4f1ea, 0.5);
   const addBase = (length: number, place: (o: THREE.Object3D, inset: number) => void) => {
-    const panel = box(length, baseH, 0.04, baseMat, 0);
+    const panel = box(length, baseH, 0.036, baseMat, 0.01);
     panel.position.y = baseH / 2;
     place(panel, 0.02);
     g.add(panel);

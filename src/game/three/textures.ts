@@ -41,174 +41,307 @@ function rng(seed: number) {
   };
 }
 
+type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
+
+/** Metr o‘lchamidagi takrorlanuvchi yuza: joylashtirishda uv metrda beriladi (`tiledPlane`) */
+const tile = (key: string, w: number, h: number, draw: Draw) => make(key, w, h, draw, [1, 1]);
+
+/** Relyef xaritasi: rang emas, balandlik (oq — baland) */
+function relief(key: string, w: number, h: number, draw: Draw) {
+  const t = tile(key, w, h, draw);
+  t.colorSpace = THREE.NoColorSpace;
+  return t;
+}
+
+/** Yumshoq dog‘lar: past aniqlikdagi shovqin kattalashtiriladi */
+function clouds(g: CanvasRenderingContext2D, w: number, h: number, cells: number, light: string, dark: string, alpha: number, seed: number) {
+  const r = rng(seed);
+  const c = document.createElement('canvas');
+  c.width = c.height = cells;
+  const n = c.getContext('2d')!;
+  for (let y = 0; y < cells; y++)
+    for (let x = 0; x < cells; x++) {
+      n.globalAlpha = r() * alpha;
+      n.fillStyle = r() > 0.5 ? light : dark;
+      n.fillRect(x, y, 1, 1);
+    }
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(c, 0, 0, w, h);
+}
+
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
 // ---------- Xona ----------
 
-export function woodFloor(night: boolean, walnut = false) {
-  return make(
-    `floor-${night}-${walnut}`,
-    1024,
-    1024,
-    (g, w, h) => {
-      const r = rng(7);
-      const plankH = h / 8;
-      const tones = night
-        ? ['#6b5a47', '#74624d', '#625240', '#7a6650']
-        : walnut
-          ? ['#8a6244', '#93694a', '#7f593d', '#9a7050']
-          : ['#c9a77c', '#d2b088', '#bf9d72', '#d8b991'];
-      for (let row = 0; row < 8; row++) {
-        let x = -r() * 300;
-        while (x < w) {
-          const len = 260 + r() * 300;
-          g.fillStyle = tones[Math.floor(r() * tones.length)]!;
-          g.fillRect(x, row * plankH, len, plankH);
-          // Yog‘och tolalari
-          g.strokeStyle = night ? 'rgba(0,0,0,0.12)' : 'rgba(110,70,30,0.12)';
-          g.lineWidth = 1.5;
-          for (let i = 0; i < 5; i++) {
-            const yy = row * plankH + 10 + r() * (plankH - 20);
-            g.beginPath();
-            g.moveTo(x, yy);
-            g.bezierCurveTo(x + len * 0.3, yy + (r() - 0.5) * 10, x + len * 0.6, yy + (r() - 0.5) * 10, x + len, yy);
-            g.stroke();
-          }
-          g.fillStyle = 'rgba(0,0,0,0.25)';
-          g.fillRect(x, row * plankH, 2, plankH);
-          x += len;
-        }
-        g.fillStyle = 'rgba(0,0,0,0.22)';
-        g.fillRect(0, row * plankH, w, 2);
-      }
-    },
-    [3, 2],
-  );
+interface Board {
+  x: number;
+  y: number;
+  /** Tola bo‘ylab uzunlik va eni (px) */
+  len: number;
+  wide: number;
+  upright: boolean;
+  tone: number;
 }
 
-export function wallPaint(base: string, key: string) {
-  return make(
-    `wall-${key}`,
-    512,
-    512,
-    (g, w, h) => {
-      g.fillStyle = base;
-      g.fillRect(0, 0, w, h);
-      const r = rng(11);
-      for (let i = 0; i < 2500; i++) {
-        g.fillStyle = `rgba(${r() > 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.035})`;
-        g.fillRect(r() * w, r() * h, 2, 2);
-      }
-    },
-    [4, 2],
-  );
+const OAK_ROWS = 16;
+
+/** Tekis terilgan taxta pol: 16 qator × 15 sm, uzunligi 0,9–1,8 m; tekstura 4,8 × 2,4 m maydonni qoplaydi */
+function straightBoards(w: number, h: number): Board[] {
+  const r = rng(7);
+  const wide = h / OAK_ROWS;
+  const out: Board[] = [];
+  for (let row = 0; row < OAK_ROWS; row++) {
+    // Uchta taxta qatorni to‘liq yopadi: chetdagisi narigi chetda davom etadi
+    const cuts = [0.36 + r() * 0.06, 0.68 + r() * 0.06, 1];
+    const shift = r() * w;
+    let from = 0;
+    for (const cut of cuts) {
+      const board = { x: shift + from * w, y: row * wide, len: (cut - from) * w, wide, upright: false, tone: r() };
+      out.push(board, { ...board, x: board.x - w });
+      from = cut;
+    }
+  }
+  return out;
 }
 
-/** Silliq tosh plitkalar (qabulxona): katta formatli, nozik tomirli */
-export function stoneTiles() {
-  return make(
-    'floor-stone',
-    1024,
-    1024,
-    (g, w, h) => {
-      const r = rng(19);
-      const n = 4;
-      const size = w / n;
-      for (let y = 0; y < n; y++)
-        for (let x = 0; x < n; x++) {
-          const tone = 226 + Math.floor(r() * 14);
-          g.fillStyle = `rgb(${tone},${tone - 4},${tone - 10})`;
-          g.fillRect(x * size, y * size, size, size);
-          // Marmar tomirlari
-          g.strokeStyle = `rgba(150,140,128,${0.12 + r() * 0.1})`;
-          g.lineWidth = 1 + r() * 1.5;
-          for (let k = 0; k < 3; k++) {
-            g.beginPath();
-            const sx = x * size + r() * size;
-            g.moveTo(sx, y * size);
-            g.bezierCurveTo(
-              sx + (r() - 0.5) * 120,
-              y * size + size * 0.3,
-              sx + (r() - 0.5) * 120,
-              y * size + size * 0.7,
-              sx + (r() - 0.5) * 80,
-              (y + 1) * size,
-            );
-            g.stroke();
-          }
-        }
-      g.fillStyle = 'rgba(120,110,100,0.35)';
-      for (let i = 0; i <= n; i++) {
-        g.fillRect(i * size - 1, 0, 2, h);
-        g.fillRect(0, i * size - 1, w, 2);
-      }
-    },
-    [3, 2],
-  );
+/** «Archa» parket: 11 × 55 sm bo‘laklar, tekstura 2,2 × 2,2 m */
+function herringbone(size: number): Board[] {
+  const r = rng(13);
+  const wide = size / 20;
+  const len = wide * 5;
+  const tones = Array.from({ length: 80 }, () => r());
+  const out: Board[] = [];
+  for (let j = -10; j < 30; j++)
+    for (let m = -2; m < 3; m++) {
+      const col = ((((m % 2) + 2) % 2) * 20 + ((j % 20) + 20)) % 40;
+      out.push({ x: j * wide + m * 2 * len, y: j * wide, len, wide, upright: false, tone: tones[col]! });
+      out.push({ x: j * wide + len + m * 2 * len, y: j * wide - len + wide, len, wide, upright: true, tone: tones[col + 40]! });
+    }
+  return out.filter((b) => b.x < size && b.y < size && b.x + (b.upright ? b.wide : b.len) > 0 && b.y + (b.upright ? b.len : b.wide) > 0);
 }
 
-/** Gilam plitkalari (ofis/majlis xonasi): har xil yo‘nalishdagi tola */
-export function carpet(base: string) {
-  return make(
-    `floor-carpet-${base}`,
-    512,
-    512,
-    (g, w, h) => {
-      g.fillStyle = base;
-      g.fillRect(0, 0, w, h);
-      const r = rng(23);
-      const n = 4;
-      const size = w / n;
-      for (let y = 0; y < n; y++)
-        for (let x = 0; x < n; x++) {
-          const horizontal = (x + y) % 2 === 0;
-          for (let i = 0; i < 260; i++) {
-            g.strokeStyle = `rgba(${r() > 0.5 ? '255,255,255' : '0,0,0'},${0.03 + r() * 0.05})`;
-            g.lineWidth = 1;
-            const px = x * size + r() * size;
-            const py = y * size + r() * size;
-            g.beginPath();
-            g.moveTo(px, py);
-            g.lineTo(px + (horizontal ? 10 : 0), py + (horizontal ? 0 : 10));
-            g.stroke();
-          }
-          g.strokeStyle = 'rgba(0,0,0,0.08)';
-          g.strokeRect(x * size, y * size, size, size);
-        }
-    },
-    [6, 4],
-  );
-}
+const WOODS = {
+  oak: { tones: ['#b48c5e', '#c09a6c', '#a98154', '#c8a578', '#b99263'], grain: '84,52,22', seam: 'rgba(52,32,14,0.62)' },
+  walnut: { tones: ['#7b5437', '#865d3f', '#6d4930', '#8f6547', '#75503a'], grain: '38,20,10', seam: 'rgba(24,12,6,0.7)' },
+  night: { tones: ['#5d4634', '#66503c', '#523d2d', '#6e5641', '#59432f'], grain: '18,10,6', seam: 'rgba(8,5,4,0.7)' },
+} as const;
 
-/** Terrazzo (kafe burchagi): och asos va rangli toshchalar */
-export function terrazzo() {
-  return make(
-    'floor-terrazzo',
-    1024,
-    1024,
-    (g, w, h) => {
-      g.fillStyle = '#efe8dc';
-      g.fillRect(0, 0, w, h);
-      const r = rng(31);
-      const chips = ['#c9b79c', '#9b8f7e', '#d98e6a', '#7fa99b', '#e6d3b3', '#6f6a63'];
-      for (let i = 0; i < 2600; i++) {
-        g.fillStyle = chips[Math.floor(r() * chips.length)]!;
-        const cx = r() * w;
-        const cy = r() * h;
-        const rad = 2 + r() * 7;
+type WoodTone = keyof typeof WOODS;
+
+function drawBoards(g: CanvasRenderingContext2D, boards: Board[], wood: WoodTone) {
+  const { tones, grain, seam } = WOODS[wood];
+  boards.forEach((b) => {
+    // Tusi va tolasi taxtaning o‘ziga bog‘liq: chetda ikkiga bo‘lingan taxta ikkala tomonda bir xil
+    const r = rng(1 + Math.floor(b.tone * 1e6));
+    g.save();
+    g.translate(b.x, b.y);
+    if (b.upright) g.transform(0, 1, 1, 0, 0, 0);
+    g.beginPath();
+    g.rect(0, 0, b.len, b.wide);
+    g.clip();
+    g.fillStyle = tones[Math.floor(r() * tones.length)]!;
+    g.fillRect(0, 0, b.len, b.wide);
+    // Mayin tola: ko‘p ingichka chiziqlar, o‘rtada «sobor» naqshi
+    for (let i = 0; i < 16; i++) {
+      const y = r() * b.wide;
+      const bend = (r() - 0.5) * b.wide * 0.18;
+      g.strokeStyle = `rgba(${grain},${0.05 + r() * 0.13})`;
+      g.lineWidth = 0.6 + r() * 1.2;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.bezierCurveTo(b.len * 0.33, y + bend, b.len * 0.66, y - bend, b.len, y + bend * 0.5);
+      g.stroke();
+    }
+    if (r() > 0.45) {
+      const cx = b.len * (0.2 + r() * 0.6);
+      const cy = b.wide * (0.35 + r() * 0.3);
+      for (let i = 1; i < 5; i++) {
+        g.strokeStyle = `rgba(${grain},${0.16 - i * 0.02})`;
+        g.lineWidth = 1.1;
         g.beginPath();
-        for (let k = 0; k < 5; k++) {
-          const a = (k / 5) * Math.PI * 2 + r();
-          const rr = rad * (0.6 + r() * 0.5);
-          if (k === 0) g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-          else g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-        }
-        g.closePath();
-        g.fill();
+        g.ellipse(cx, cy, b.len * 0.07 * i, b.wide * 0.09 * i, 0, 0, Math.PI * 2);
+        g.stroke();
       }
-    },
-    [3, 2],
-  );
+    }
+    g.fillStyle = seam;
+    g.fillRect(0, 0, b.len, 1.3);
+    g.fillRect(0, 0, 1.6, b.wide);
+    g.fillStyle = 'rgba(255,236,205,0.16)';
+    g.fillRect(0, 1.6, b.len, 1.2);
+    g.restore();
+  });
+}
+
+function drawBoardRelief(g: CanvasRenderingContext2D, w: number, h: number, boards: Board[], k: number) {
+  g.fillStyle = '#c8c8c8';
+  g.fillRect(0, 0, w, h);
+  boards.forEach((b) => {
+    const r = rng(1 + Math.floor(b.tone * 1e6));
+    g.save();
+    g.scale(k, k);
+    g.translate(b.x, b.y);
+    if (b.upright) g.transform(0, 1, 1, 0, 0, 0);
+    const v = 196 + Math.floor(r() * 24);
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(0, 0, b.len, b.wide);
+    g.strokeStyle = 'rgba(120,120,120,0.35)';
+    g.lineWidth = 1.5;
+    for (let i = 0; i < 6; i++) {
+      const y = r() * b.wide;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(b.len, y + (r() - 0.5) * 6);
+      g.stroke();
+    }
+    g.fillStyle = '#303030';
+    g.fillRect(0, 0, b.len, 2.4);
+    g.fillRect(0, 0, 2.4, b.wide);
+    g.restore();
+  });
+}
+
+export const OAK_TILE = [4.8, 2.4] as const;
+export const PARQUET_TILE = 2.2;
+
+export const oakFloor = (wood: WoodTone) => tile(`floor-oak-${wood}`, 2048, 1024, (g, w, h) => drawBoards(g, straightBoards(w, h), wood));
+export const oakRelief = () => relief('floor-oak-relief', 1024, 512, (g, w, h) => drawBoardRelief(g, w, h, straightBoards(2048, 1024), 0.5));
+export const parquet = (wood: WoodTone) => tile(`floor-parquet-${wood}`, 1024, 1024, (g, w) => drawBoards(g, herringbone(w), wood));
+export const parquetRelief = () => relief('floor-parquet-relief', 512, 512, (g, w, h) => drawBoardRelief(g, w, h, herringbone(1024), 0.5));
+
+/** Suvoq: mayda g‘adir-budurlik, uzoqdan yumshoq tekis devor */
+export function plaster() {
+  return relief('wall-plaster', 256, 256, (g, w, h) => {
+    g.fillStyle = '#999999';
+    g.fillRect(0, 0, w, h);
+    const r = rng(11);
+    for (let i = 0; i < 5200; i++) {
+      const v = Math.floor(110 + r() * 90);
+      g.fillStyle = `rgba(${v},${v},${v},0.55)`;
+      g.beginPath();
+      g.arc(r() * w, r() * h, 0.8 + r() * 1.8, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+}
+
+/** To‘rtburchak plitkalar polining choklari (relyef) */
+export function tileRelief(n: number, grout: number) {
+  return relief(`tile-relief-${n}-${grout}`, 512, 512, (g, w, h) => {
+    const r = rng(17);
+    const size = w / n;
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const v = 196 + Math.floor(r() * 14);
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(x * size, y * size, size, size);
+      }
+    g.fillStyle = '#3a3a3a';
+    for (let i = 0; i <= n; i++) {
+      g.fillRect(i * size - grout / 2, 0, grout, h);
+      g.fillRect(0, i * size - grout / 2, w, grout);
+    }
+  });
+}
+
+/** Keramogranit 60 × 60 sm: bulutsimon tus va ingichka tomir (tekstura 2,4 m) */
+export function stoneTiles() {
+  return tile('floor-stone', 1024, 1024, (g, w, h) => {
+    const r = rng(19);
+    const n = 4;
+    const size = w / n;
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const tone = 194 + Math.floor(r() * 16);
+        g.save();
+        g.beginPath();
+        g.rect(x * size, y * size, size, size);
+        g.clip();
+        g.translate(x * size, y * size);
+        g.fillStyle = `rgb(${tone},${tone - 5},${tone - 13})`;
+        g.fillRect(0, 0, size, size);
+        clouds(g, size, size, 7, '#ffffff', '#6f655a', 0.08, 100 + y * n + x);
+        clouds(g, size, size, 24, '#ffffff', '#5a5148', 0.05, 200 + y * n + x);
+        for (let k = 0; k < 2; k++) {
+          const sx = r() * size;
+          g.strokeStyle = `rgba(126,112,96,${0.05 + r() * 0.1})`;
+          g.lineWidth = 0.8 + r();
+          g.beginPath();
+          g.moveTo(sx, 0);
+          g.bezierCurveTo(sx + (r() - 0.5) * 160, size * 0.3, sx + (r() - 0.5) * 160, size * 0.7, sx + (r() - 0.5) * 200, size);
+          g.stroke();
+        }
+        g.restore();
+      }
+    g.fillStyle = 'rgba(92,82,72,0.55)';
+    for (let i = 0; i <= n; i++) {
+      g.fillRect(i * size - 1, 0, 2, h);
+      g.fillRect(0, i * size - 1, w, 2);
+    }
+  });
+}
+
+/** Gilam plitkalari 50 × 50 sm, qo‘shni plitkalar tolasi ko‘ndalang (tekstura 2 m) */
+export function carpet(base: string) {
+  return tile(`floor-carpet-${base}`, 1024, 1024, (g, w, h) => {
+    g.fillStyle = base;
+    g.fillRect(0, 0, w, h);
+    const r = rng(23);
+    const n = 4;
+    const size = w / n;
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const across = (x + y) % 2 === 0;
+        g.fillStyle = across ? 'rgba(255,255,255,0.015)' : 'rgba(0,0,0,0.025)';
+        g.fillRect(x * size, y * size, size, size);
+        // Ilmoqlar qatori: yo‘l-yo‘l to‘qilgan tola
+        for (let i = 0; i < 1500; i++) {
+          const a = r() * size;
+          const b = Math.floor(r() * 64) * (size / 64);
+          g.fillStyle = r() > 0.5 ? `rgba(255,255,255,${0.04 + r() * 0.09})` : `rgba(0,0,0,${0.05 + r() * 0.12})`;
+          if (across) g.fillRect(x * size + a, y * size + b, 5 + r() * 9, 2);
+          else g.fillRect(x * size + b, y * size + a, 2, 5 + r() * 9);
+        }
+      }
+    g.strokeStyle = 'rgba(0,0,0,0.16)';
+    g.lineWidth = 1.2;
+    for (let i = 0; i < n; i++) {
+      g.strokeRect(i * size, -2, size, h + 4);
+      g.strokeRect(-2, i * size, w + 4, size);
+    }
+  });
+}
+
+/** Terrazzo (kafe burchagi): sement asos, har xil yiriklikdagi toshchalar, 1,2 m li latun choklar (tekstura 2,4 m) */
+export function terrazzo() {
+  return tile('floor-terrazzo', 1024, 1024, (g, w, h) => {
+    g.fillStyle = '#d6cdbf';
+    g.fillRect(0, 0, w, h);
+    const r = rng(31);
+    const chips = ['#b6a68e', '#8d8172', '#c07f5f', '#7c978b', '#e8dfd0', '#5f5a54', '#cbb792'];
+    for (let i = 0; i < 5200; i++) {
+      g.fillStyle = chips[Math.floor(r() * chips.length)]!;
+      g.globalAlpha = 0.75 + r() * 0.25;
+      const cx = r() * w;
+      const cy = r() * h;
+      const rad = 1 + r() * r() * 7;
+      g.beginPath();
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + r();
+        const rr = rad * (0.6 + r() * 0.5);
+        if (k === 0) g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+        else g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+      }
+      g.closePath();
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = '#a58a5c';
+    for (const k of [0, 0.5]) {
+      g.fillRect(k * w, 0, 2.5, h);
+      g.fillRect(0, k * h, w, 2.5);
+    }
+  });
 }
 
 /** Oq doska: marker yozuvlari va sxemalar (yaqindan o‘qilmaydi) */
@@ -505,34 +638,62 @@ export function wallWash() {
   });
 }
 
+/** G‘isht 25 × 6,5 sm, 1 sm chok; tekstura 1,3 × 0,9 m */
+export const BRICK_TILE = [1.3, 0.9] as const;
+
+const eachBrick = (w: number, h: number, draw: (x: number, y: number, bw: number, bh: number, tone: number) => void) => {
+  const bh = h / 12;
+  const bw = w / 5;
+  for (let row = 0; row < 12; row++)
+    for (let i = -1; i < 6; i++) {
+      // Chetdagi g‘isht ikkinchi chetda takrorlanadi — tusi ham bir xil bo‘lsin
+      const tone = ((((i + 5) % 5) * 7 + row * 13) % 11) / 11;
+      draw(i * bw + (row % 2 ? bw / 2 : 0) + 3, row * bh + 3, bw - 6, bh - 6, tone);
+    }
+};
+
 export function brick(base: string) {
-  return make(
-    `brick-${base}`,
-    512,
-    512,
-    (g, w, h) => {
-      const r = rng(61);
-      g.fillStyle = 'rgb(196,188,178)';
-      g.fillRect(0, 0, w, h);
-      const bh = h / 12;
-      const bw = w / 5;
-      for (let row = 0; row < 12; row++)
-        for (let i = -1; i < 6; i++) {
-          const x = i * bw + (row % 2 ? bw / 2 : 0);
-          g.fillStyle = base;
-          g.fillRect(x + 2, row * bh + 2, bw - 4, bh - 4);
-          // Chetdagi g‘isht ikkinchi chetda takrorlanadi — tusi ham bir xil bo‘lsin
-          const tone = ((((i + 5) % 5) * 7 + row * 13) % 10) / 10;
-          g.fillStyle = tone > 0.5 ? `rgba(255,240,220,${(tone - 0.5) * 0.28})` : `rgba(40,10,0,${(0.5 - tone) * 0.3})`;
-          g.fillRect(x + 2, row * bh + 2, bw - 4, bh - 4);
-        }
-      for (let i = 0; i < 3000; i++) {
-        g.fillStyle = `rgba(0,0,0,${r() * 0.07})`;
-        g.fillRect(r() * w, r() * h, 2, 2);
-      }
-    },
-    [1, 1],
-  );
+  return tile(`brick-${base}`, 768, 512, (g, w, h) => {
+    const r = rng(61);
+    g.fillStyle = '#a89d90';
+    g.fillRect(0, 0, w, h);
+    eachBrick(w, h, (x, y, bw, bh, tone) => {
+      g.fillStyle = base;
+      g.beginPath();
+      g.roundRect(x, y, bw, bh, 3);
+      g.fill();
+      g.fillStyle = tone > 0.5 ? `rgba(255,226,196,${(tone - 0.5) * 0.36})` : `rgba(44,14,6,${(0.5 - tone) * 0.62})`;
+      g.fill();
+      g.fillStyle = 'rgba(30,10,4,0.18)';
+      g.fillRect(x, y + bh - 3, bw, 3);
+    });
+    for (let i = 0; i < 4200; i++) {
+      g.fillStyle = r() > 0.6 ? `rgba(255,235,215,${r() * 0.1})` : `rgba(20,8,4,${r() * 0.16})`;
+      g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 2);
+    }
+  });
+}
+
+export function brickRelief() {
+  return relief('brick-relief', 384, 256, (g, w, h) => {
+    const r = rng(67);
+    g.fillStyle = '#2c2c2c';
+    g.fillRect(0, 0, w, h);
+    g.save();
+    g.scale(0.5, 0.5);
+    eachBrick(w * 2, h * 2, (x, y, bw, bh, tone) => {
+      const v = 170 + Math.floor(tone * 60);
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.beginPath();
+      g.roundRect(x, y, bw, bh, 5);
+      g.fill();
+    });
+    g.restore();
+    for (let i = 0; i < 2600; i++) {
+      g.fillStyle = `rgba(0,0,0,${r() * 0.25})`;
+      g.fillRect(r() * w, r() * h, 2, 2);
+    }
+  });
 }
 
 /** Tirik yashil devor (mox va barglar) */
@@ -652,11 +813,28 @@ export function raisedFloor() {
           g.strokeRect(x * size + 5, y * size + 5, size - 10, size - 10);
         }
     },
-    [3, 2],
+    [1, 1],
   );
 }
 
 /** Xona rangiga mos yo‘l-yo‘l gilam */
+/** Gilam tuki: qator-qator tugunlar */
+export function pile() {
+  return relief('rug-pile', 512, 512, (g, w, h) => {
+    const r = rng(29);
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, w, h);
+    // Muntazam to‘r uzoqdan chiziq-chiziq bo‘lib ko‘rinadi, shuning uchun tugunlar tartibsiz
+    for (let i = 0; i < 9000; i++) {
+      const v = 80 + Math.floor(r() * 120);
+      g.fillStyle = `rgba(${v},${v},${v},0.55)`;
+      g.beginPath();
+      g.ellipse(r() * w, r() * h, 4 + r() * 4, 2.5 + r() * 2, r() * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+}
+
 export function stripeRug(accent: string) {
   return make(`rug-stripe-${accent}`, 1024, 512, (g, w, h) => {
     const r = rng(113);
@@ -721,6 +899,11 @@ export function roundRug(accent: string) {
 export function wallSign(text: string, color: string) {
   return make(`sign-${text}-${color}`, 1024, 128, (g, w, h) => {
     g.fillStyle = color;
+    // Hajmli harflar: pastida yumshoq soya
+    g.shadowColor = 'rgba(8,10,18,0.5)';
+    g.shadowBlur = 7;
+    g.shadowOffsetX = 3;
+    g.shadowOffsetY = 5;
     g.font = `800 64px ${FONT}`;
     g.letterSpacing = '14px';
     g.textAlign = 'center';
@@ -809,22 +992,148 @@ export function clockFace(name: string) {
 
 // ---------- Interaktiv obyektlar ----------
 
+type Glyph = (g: CanvasRenderingContext2D, accent: string) => void;
+
+const line = (g: CanvasRenderingContext2D, points: number[][], close = false) => {
+  g.beginPath();
+  points.forEach(([x, y], i) => (i ? g.lineTo(x!, y!) : g.moveTo(x!, y!)));
+  if (close) g.closePath();
+};
+
+/** Plakat belgilari: markazi (0,0), taxminan 160 px */
+const GLYPHS: Record<string, Glyph> = {
+  hook: (g, accent) => {
+    g.strokeRect(-78, -34, 128, 88);
+    line(g, [[-78, -34], [-14, 20], [50, -34]]);
+    g.stroke();
+    g.strokeStyle = accent;
+    g.lineWidth = 11;
+    g.beginPath();
+    g.moveTo(66, -96);
+    g.lineTo(66, 34);
+    g.arc(36, 34, 30, 0, Math.PI * 0.95);
+    g.stroke();
+    line(g, [[6, 40], [-6, 14], [26, 22]], true);
+    g.fill();
+  },
+  key: (g, accent) => {
+    g.lineWidth = 15;
+    g.beginPath();
+    g.arc(-48, 0, 36, 0, Math.PI * 2);
+    g.stroke();
+    line(g, [[-12, 0], [88, 0], [88, 30]]);
+    g.stroke();
+    line(g, [[56, 0], [56, 24]]);
+    g.stroke();
+    g.fillStyle = accent;
+    g.beginPath();
+    g.arc(-48, 0, 9, 0, Math.PI * 2);
+    g.fill();
+  },
+  bill: (g, accent) => {
+    line(g, [[-58, -80], [34, -80], [58, -54], [58, 80], [-58, 80]], true);
+    g.stroke();
+    for (const y of [-40, -12, 16]) {
+      line(g, [[-34, y], [34, y]]);
+      g.stroke();
+    }
+    g.fillStyle = accent;
+    g.beginPath();
+    g.arc(46, 62, 32, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#ffffff';
+    line(g, [[32, 62], [43, 74], [62, 50]]);
+    g.stroke();
+  },
+  folder: (g, accent) => {
+    line(g, [[-80, 62], [-80, -58], [-26, -58], [-8, -36], [80, -36], [80, 62]], true);
+    g.stroke();
+    g.fillStyle = accent;
+    g.fillRect(-20, 6, 40, 32);
+    g.strokeStyle = accent;
+    g.beginPath();
+    g.arc(0, 6, 13, Math.PI, 0);
+    g.stroke();
+  },
+  bell: (g, accent) => {
+    line(g, [[0, -84], [84, 62], [-84, 62]], true);
+    g.stroke();
+    g.fillStyle = accent;
+    g.fillRect(-8, -34, 16, 54);
+    g.beginPath();
+    g.arc(0, 38, 9, 0, Math.PI * 2);
+    g.fill();
+  },
+  chip: (g, accent) => {
+    g.strokeRect(-46, -46, 92, 92);
+    for (const k of [-26, 0, 26])
+      for (const s of [-1, 1]) {
+        line(g, [[k, s * 46], [k, s * 72]]);
+        g.stroke();
+        line(g, [[s * 46, k], [s * 72, k]]);
+        g.stroke();
+      }
+    g.fillStyle = accent;
+    g.fillRect(-20, -20, 40, 40);
+  },
+  shield: (g, accent) => {
+    g.beginPath();
+    g.moveTo(0, -84);
+    g.bezierCurveTo(26, -64, 52, -56, 72, -54);
+    g.bezierCurveTo(74, 16, 46, 62, 0, 88);
+    g.bezierCurveTo(-46, 62, -74, 16, -72, -54);
+    g.bezierCurveTo(-52, -56, -26, -64, 0, -84);
+    g.stroke();
+    g.strokeStyle = accent;
+    g.lineWidth = 14;
+    line(g, [[-32, 0], [-8, 26], [36, -26]]);
+    g.stroke();
+  },
+};
+
+const glyphFor = (title: string): Glyph =>
+  GLYPHS[/fishing/i.test(title) ? 'hook' : /kalit|kod/i.test(title) ? 'key' : /to‘lov/i.test(title) ? 'bill' : /arxiv/i.test(title) ? 'folder' : /hodisa/i.test(title) ? 'bell' : /^AI/.test(title) ? 'chip' : 'shield']!;
+
+/** Bosma plakat: sarlavha, belgi va qisqa qoidalar ro‘yxati (matni ochilganda o‘qiladi) */
 export function poster(title: string, accent: string) {
-  return make(`poster-${title}`, 320, 420, (g, w, h) => {
-    g.fillStyle = '#ffffff';
+  return make(`poster-${title}`, 640, 840, (g, w, h) => {
+    g.fillStyle = '#f7f4ee';
     g.fillRect(0, 0, w, h);
     g.fillStyle = accent;
-    g.fillRect(0, 0, w, 96);
-    g.fillStyle = '#fff';
-    g.font = `800 34px ${FONT}`;
+    g.fillRect(0, 0, w, 182);
+    g.fillStyle = '#ffffff';
+    g.font = `800 68px ${FONT}`;
     g.textAlign = 'center';
-    g.fillText(title.toUpperCase(), w / 2, 62, w - 30);
-    g.font = `64px ${FONT}`;
-    g.fillText('⚠', w / 2, 190);
-    g.fillStyle = '#9aa5b1';
-    for (let i = 0; i < 6; i++) g.fillRect(36, 236 + i * 26, w - 72 - (i % 2) * 50, 10);
+    g.textBaseline = 'middle';
+    g.fillText(title.toUpperCase(), w / 2, 94, w - 56);
+    g.save();
+    g.translate(w / 2, 330);
+    g.scale(1.22, 1.22);
+    g.strokeStyle = '#273246';
     g.fillStyle = accent;
-    g.fillRect(36, h - 46, 90, 14);
+    g.lineWidth = 9;
+    g.lineJoin = g.lineCap = 'round';
+    glyphFor(title)(g, accent);
+    g.restore();
+    const r = rng(title.length * 31);
+    for (let i = 0; i < 4; i++) {
+      const y = 514 + i * 68;
+      g.fillStyle = accent;
+      g.beginPath();
+      g.arc(74, y, 13, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#8b94a3';
+      g.fillRect(108, y - 15, 330 + r() * 130, 11);
+      g.fillStyle = '#b9c0ca';
+      g.fillRect(108, y + 7, 210 + r() * 200, 9);
+    }
+    g.fillStyle = '#273246';
+    g.fillRect(0, h - 40, w, 40);
+    const light = g.createLinearGradient(0, 0, w, h);
+    light.addColorStop(0, 'rgba(255,255,255,0.1)');
+    light.addColorStop(1, 'rgba(30,24,16,0.1)');
+    g.fillStyle = light;
+    g.fillRect(0, 0, w, h);
   });
 }
 

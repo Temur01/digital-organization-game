@@ -8,6 +8,9 @@
 const SOLID = 150; // shu alfadan yuqori — «qattiq» piksel
 const SOFT_EDGE = 3; // yumshoq chetlar uchun niqobni kengaytirish (px)
 
+/** Brauzerga navbat: uzun tahlil sahnani qotirib qo‘ymasin */
+export const pause = () => new Promise<void>((resolve) => setTimeout(resolve));
+
 export interface Frame {
   canvas: HTMLCanvasElement;
   /** Figuraning haqiqiy balandligi (px) — masshtab uchun */
@@ -32,80 +35,80 @@ function readPixels(img: HTMLImageElement) {
   return { data: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
 }
 
-/** 8-bog‘lanishli komponentlar (iterativ, stek bilan) */
+/** 8-bog‘lanishli komponentlar (iterativ, bitta umumiy navbat bilan) */
 function components(data: Uint8ClampedArray, w: number, h: number, minArea: number): Component[] {
-  const seen = new Uint8Array(w * h);
-  const stack = new Int32Array(w * h);
+  const open = new Uint8Array(w * h);
+  for (let i = 0; i < open.length; i++) if (data[i * 4 + 3]! >= SOLID) open[i] = 1;
+  const queue = new Int32Array(w * h);
   const out: Component[] = [];
-  for (let start = 0; start < w * h; start++) {
-    if (seen[start] || data[start * 4 + 3]! < SOLID) continue;
-    let sp = 0;
-    stack[sp++] = start;
-    seen[start] = 1;
-    const pixels: number[] = [];
-    let minX = w;
-    let minY = h;
-    let maxX = 0;
-    let maxY = 0;
-    while (sp > 0) {
-      const p = stack[--sp]!;
-      pixels.push(p);
+  let tail = 0;
+  for (let start = 0; start < open.length; start++) {
+    if (!open[start]) continue;
+    const from = tail;
+    queue[tail++] = start;
+    open[start] = 0;
+    for (let head = from; head < tail; head++) {
+      const p = queue[head]!;
       const x = p % w;
-      const y = (p - x) / w;
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-      for (let dy = -1; dy <= 1; dy++) {
-        const ny = y + dy;
-        if (ny < 0 || ny >= h) continue;
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = x + dx;
-          if (nx < 0 || nx >= w) continue;
-          const q = ny * w + nx;
-          if (!seen[q] && data[q * 4 + 3]! >= SOLID) {
-            seen[q] = 1;
-            stack[sp++] = q;
-          }
+      const x0 = x > 0 ? -1 : 0;
+      const x1 = x < w - 1 ? 1 : 0;
+      for (let dy = p >= w ? -w : 0; dy <= w && p + dy < open.length; dy += w)
+        for (let dx = x0; dx <= x1; dx++) {
+          const q = p + dy + dx;
+          if (!open[q]) continue;
+          open[q] = 0;
+          queue[tail++] = q;
         }
-      }
     }
-    if (pixels.length >= minArea) out.push({ minX, minY, maxX, maxY, area: pixels.length, pixels: Int32Array.from(pixels) });
+    if (tail - from >= minArea) out.push(measure(queue.slice(from, tail), w));
   }
   return out;
 }
 
-function fromPixels(pixels: number[], w: number): Component {
-  const c = { minX: Infinity, minY: Infinity, maxX: -1, maxY: -1, area: pixels.length, pixels: Int32Array.from(pixels) };
+function measure(pixels: Int32Array, w: number): Component {
+  const c = { minX: Infinity, minY: Infinity, maxX: -1, maxY: -1, area: pixels.length, pixels };
   for (const p of pixels) {
     const x = p % w;
     const y = (p - x) / w;
-    c.minX = Math.min(c.minX, x);
-    c.maxX = Math.max(c.maxX, x);
-    c.minY = Math.min(c.minY, y);
-    c.maxY = Math.max(c.maxY, y);
+    if (x < c.minX) c.minX = x;
+    if (x > c.maxX) c.maxX = x;
+    if (y < c.minY) c.minY = y;
+    if (y > c.maxY) c.maxY = y;
   }
   return c;
 }
 
-/** Eng katta bog‘langan qism va undan ajralib qolgan piksellar */
-function largestPiece(pixels: number[], w: number): [number[], number[]] {
-  const rest = new Set(pixels);
-  let best: number[] = [];
-  for (const start of pixels) {
-    if (!rest.has(start)) continue;
-    const piece: number[] = [];
-    const stack = [start];
-    rest.delete(start);
-    while (stack.length > 0) {
-      const p = stack.pop()!;
-      piece.push(p);
-      for (const d of [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]) if (rest.delete(p + d)) stack.push(p + d);
+/**
+ * Ulanib qolgan ikki figurani ajratadi: ikkala gavdadan bir vaqtda «suv quyiladi» va
+ * har piksel o‘ziga figura ichidan yaqinroq gavdaga tegishli bo‘ladi. Chegara poyabzallar tekkan joyga tushadi.
+ */
+function flood(wide: Component, w: number, cut: number): [Int32Array, Int32Array] {
+  const bw = wide.maxX - wide.minX + 1;
+  const bh = wide.maxY - wide.minY + 1;
+  const owner = new Uint8Array(bw * bh);
+  const local = (p: number) => (Math.floor(p / w) - wide.minY) * bw + (p % w) - wide.minX;
+  for (const p of wide.pixels) owner[local(p)] = 3;
+  const queue = new Int32Array(wide.area);
+  let tail = 0;
+  const torso = Math.max(1, Math.floor(bh * 0.45));
+  for (let y = 0; y < torso; y++)
+    for (let x = 0; x < bw; x++) {
+      const i = y * bw + x;
+      if (owner[i] !== 3) continue;
+      owner[i] = x < cut ? 1 : 2;
+      queue[tail++] = i;
     }
-    if (piece.length > best.length) best = piece;
+  for (let head = 0; head < tail; head++) {
+    const i = queue[head]!;
+    const x = i % bw;
+    for (let dy = i >= bw ? -bw : 0; dy <= bw && i + dy < owner.length; dy += bw)
+      for (let dx = x > 0 ? -1 : 0; dx <= (x < bw - 1 ? 1 : 0); dx++)
+        if (owner[i + dy + dx] === 3) {
+          owner[i + dy + dx] = owner[i]!;
+          queue[tail++] = i + dy + dx;
+        }
   }
-  const kept = new Set(best);
-  return [best, pixels.filter((p) => !kept.has(p))];
+  return [wide.pixels.filter((p) => owner[local(p)] !== 2), wide.pixels.filter((p) => owner[local(p)] === 2)];
 }
 
 /**
@@ -124,14 +127,9 @@ export function splitTouching(figures: Component[], w: number, expected: number)
     for (const p of wide.pixels) columns[(p % w) - wide.minX]!++;
     let cut = Math.floor(columns.length / 2);
     for (let x = Math.floor(columns.length * 0.3); x < columns.length * 0.7; x++) if (columns[x]! < columns[cut]!) cut = x;
-    const left: number[] = [];
-    const right: number[] = [];
-    for (const p of wide.pixels) ((p % w) - wide.minX < cut ? left : right).push(p);
-    // Kesimdan narigi tomonda qolib ketgan bo‘lak (poyabzal uchi) o‘z egasiga qaytadi
-    const [a, strayA] = largestPiece(left, w);
-    const [b, strayB] = largestPiece(right, w);
-    if (a.length === 0 || b.length === 0) break;
-    out.splice(at, 1, fromPixels(a.concat(strayB), w), fromPixels(b.concat(strayA), w));
+    const [left, right] = flood(wide, w, cut);
+    if (left.length === 0 || right.length === 0) break;
+    out.splice(at, 1, measure(left, w), measure(right, w));
   }
   return out;
 }
@@ -231,9 +229,11 @@ function readToCanvas(img: HTMLImageElement): HTMLCanvasElement {
 }
 
 /** Gorizontal yurish varag‘i → bir xil o‘lchamli, tekislangan kadrlar (chapdan o‘ngga) */
-export function extractFrames(img: HTMLImageElement, expected = 8): Frame[] {
+export async function extractFrames(img: HTMLImageElement, expected = 8): Promise<Frame[]> {
   const { data, w, h } = readPixels(img);
+  await pause();
   const comps = components(data, w, h, 60);
+  await pause();
   const totalArea = comps.reduce((s, c) => s + c.area, 0);
   const found = comps
     .filter((c) => c.area > totalArea / (expected * 4))
@@ -242,13 +242,15 @@ export function extractFrames(img: HTMLImageElement, expected = 8): Frame[] {
   const big = splitTouching(found, w, expected).sort((a, b) => a.minX - b.minX);
   if (big.length === 0) return [];
 
-  const figures = big.map((main) => {
+  const figures: ReturnType<typeof renderFigure>[] = [];
+  for (const main of big) {
     // Figuraga tegishli mayda bo‘laklar (masalan, poyabzal yoki qo‘l uchi) — faqat uning chegarasi ichida
     const extras = comps.filter(
       (c) => c !== main && !big.includes(c) && !found.includes(c) && c.area > 300 && overlaps(main, c, 2) && c.minX >= main.minX - 2 && c.maxX <= main.maxX + 2,
     );
-    return renderFigure(data, w, [main, ...extras]);
-  });
+    figures.push(renderFigure(data, w, [main, ...extras]));
+    if (figures.length % 2 === 0) await pause();
+  }
 
   // Umumiy katak: gavda markazi katak o‘rtasida, oyoqlar pastki chetda
   const left = Math.max(...figures.map((f) => f.centerX));

@@ -7,6 +7,7 @@ import { continueTarget, hasAnyProgress } from '../app/transitions';
 import { CHARACTER_IDS, CHARACTERS } from '../content/characters';
 import { ui } from '../content/uz/ui';
 import { account } from '../content/uz/extra';
+import { training } from '../content/uz/training';
 import { MISSION_LIST } from '../missions/data';
 import { AccountChip } from '../ui/AccountChip';
 import { Button } from '../ui/Button';
@@ -111,6 +112,9 @@ export function TitleScreen() {
         </motion.ul>
 
         <motion.div className={styles.featureRow} {...rise(5)}>
+          <Button variant="secondary" onClick={() => goTo('hub')}>
+            <span aria-hidden="true">🛡️</span> {training.title}
+          </Button>
           <Button variant="secondary" onClick={() => openAux('quiz')}>
             <span aria-hidden="true">🧠</span> {account.quiz}
           </Button>

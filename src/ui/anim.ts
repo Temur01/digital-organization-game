@@ -1,4 +1,4 @@
-import confetti from 'canvas-confetti';
+import type confetti from 'canvas-confetti';
 import { useEffect, useRef, useState } from 'react';
 
 /** Silkinish: bir nechta kadrli harakat prujina (spring) bilan ishlamaydi — xato beradi, shuning uchun oddiy o‘tish */
@@ -82,9 +82,23 @@ export function burstAt(el: Element | null, count = 14): void {
   }
 }
 
+// Birinchi g‘alabagacha kerak emas — alohida yuklanadi
+type Confetti = typeof confetti;
+let confettiLib: Promise<Confetti> | null = null;
+
 /** Konfetti: «small» — to‘g‘ri qaror, «big» — missiya bajarildi. */
 export function celebrate(size: 'small' | 'big', origin?: { x: number; y: number }): void {
   if (prefersReducedMotion()) return;
+  confettiLib ??= import('canvas-confetti').then((m) => m.default);
+  confettiLib
+    .then((lib) => fire(lib, size, origin))
+    .catch(() => {
+      /* konfetti ixtiyoriy; yuklanmagan bo‘lsa, keyingi safar yana urinadi */
+      confettiLib = null;
+    });
+}
+
+function fire(confetti: Confetti, size: 'small' | 'big', origin?: { x: number; y: number }): void {
   try {
     const base = { zIndex: 400, disableForReducedMotion: true, colors: BURST_COLORS };
     if (size === 'small') {

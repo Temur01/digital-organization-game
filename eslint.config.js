@@ -13,6 +13,8 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     plugins: { 'react-hooks': reactHooks },
     rules: {
+      // Aylantiriladigan hududga klaviatura bilan ham kirish kerak (axe: scrollable-region-focusable)
+      'jsx-a11y/no-noninteractive-tabindex': ['error', { tags: [], roles: ['tabpanel', 'region'], allowExpressionValues: true }],
       ...reactHooks.configs.recommended.rules,
       // Xavfsizlik: o‘yin hech qachon kod bajarmaydi va tashqi sahifa ochmaydi.
       'no-eval': 'error',

@@ -669,15 +669,6 @@
 .rules li span {
   font-size: 1.4rem;
 }
-.bestChip {
-  display: inline-block;
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: rgb(255 200 87 / 0.15);
-  border: 1px solid rgb(255 200 87 / 0.4);
-  color: var(--color-accent);
-  font-weight: 800;
-}
 
 /* ---------- Sinov: savol ---------- */
 .quizTop {
@@ -998,129 +989,6 @@
   justify-content: center;
 }
 
-/* ---------- Reyting ---------- */
-.boardCard {
-  max-width: 56.25rem;
-  margin: 0 auto;
-}
-.podium {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: end;
-  gap: var(--space-3);
-  margin: var(--space-5) 0;
-}
-.podiumItem {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  text-align: center;
-}
-.medal {
-  display: inline-block;
-  font-size: 2.6rem;
-  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.4));
-}
-.podiumName {
-  font-family: var(--font-display);
-  font-weight: 700;
-}
-.podiumPoints {
-  font-weight: 800;
-  color: var(--color-accent);
-}
-.podiumPoints small,
-.boardPoints small {
-  color: var(--color-muted);
-  font-weight: 600;
-}
-.podiumBar {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  border-radius: 18px 18px 6px 6px;
-  font-family: var(--font-display);
-  font-size: 2rem;
-  font-weight: 800;
-  color: rgb(255 255 255 / 0.85);
-  transform-origin: bottom;
-}
-.place1 .podiumBar {
-  height: 9.375rem;
-  background: linear-gradient(180deg, #ffc857, #b7791f);
-  box-shadow: 0 0 40px rgb(255 200 87 / 0.35);
-}
-.place2 .podiumBar {
-  height: 7.1875rem;
-  background: linear-gradient(180deg, #cbd5e1, #64748b);
-}
-.place3 .podiumBar {
-  height: 5.625rem;
-  background: linear-gradient(180deg, #f6ad55, #9c4221);
-}
-.me .podiumName,
-.me .boardName {
-  color: var(--color-primary-strong);
-}
-.meTag {
-  margin-left: 6px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-family: var(--font);
-  font-size: 0.8rem;
-  font-weight: 800;
-  vertical-align: middle;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-.boardList {
-  list-style: none;
-  display: grid;
-  gap: var(--space-2);
-}
-.boardList li {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr) minmax(5rem, 1.2fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: 16px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-}
-.boardList li.me {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 1px var(--color-primary);
-}
-.rankNum {
-  font-family: var(--font-display);
-  font-weight: 800;
-  color: var(--color-muted);
-}
-.boardName {
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.boardBar {
-  height: 0.5rem;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.08);
-  overflow: hidden;
-}
-.boardBar span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--gradient-primary);
-}
-.boardPoints {
-  font-weight: 800;
-  white-space: nowrap;
-}
-
 @media (max-width: 899px) {
   .authShell {
     grid-template-columns: minmax(0, 1fr);
@@ -1184,12 +1052,6 @@
     max-width: 48%;
     overflow-wrap: anywhere;
   }
-  .boardList li {
-    grid-template-columns: 2rem minmax(0, 1fr) auto;
-  }
-  .boardBar {
-    display: none;
-  }
   .bigCta {
     width: 100%;
     margin-left: 0;
@@ -1229,6 +1091,8 @@
   border-color: var(--color-primary);
   transform: translateY(-3px);
 }
+/* Birinchisi to‘liq qatorda, shuning uchun juft sonda oxirgisi yolg‘iz qolmasin */
+.packs li:last-child:nth-child(even),
 .packs li:first-child {
   grid-column: 1 / -1;
 }
@@ -1273,19 +1137,7 @@
 .packMeta b {
   color: var(--color-accent);
 }
-
-/* Tor ekran va 150% matn */
-.podiumItem {
-  min-width: 0;
-}
-.podiumName {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
 @media (max-width: 599px) {
-  .podiumName {
-    font-size: min(1rem, 4vw);
-  }
   .pack {
     flex-wrap: wrap;
   }

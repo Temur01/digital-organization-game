@@ -36,7 +36,8 @@ export const auth = {
   submitLogin: 'Kirish',
   sending: 'Kuting…',
   guest: 'Mehmon sifatida davom etish',
-  privacy: 'Ism, jins, kasb va email hisobingiz uchun saqlanadi. Jinsingizga mos qahramon taklif qilinadi, uni istalgan payt almashtirasiz. Reytingda faqat ismingiz ko‘rinadi.',
+  privacy:
+    'Ism, jins, kasb va email hisobingiz uchun saqlanadi. Jinsingizga mos qahramon taklif qilinadi, uni istalgan payt almashtirasiz. Reytingda faqat ismingiz ko‘rinadi.',
   notConfigured:
     'Server hali ulanmagan. Administrator .env.local fayliga Supabase manzili va kalitini qo‘shishi kerak. Hozircha mehmon rejimida o‘ynashingiz mumkin.',
   errors: {
@@ -149,21 +150,6 @@ export const quiz = {
   signIn: 'Kirish',
 } as const;
 
-export const leaderboard = {
-  eyebrow: 'Reyting',
-  heading: 'Eng yaxshi himoyachilar',
-  lead: 'Ball = har bir missiyadagi eng yaxshi natija + «Bilim sinovi» rekordi.',
-  you: 'Siz',
-  points: 'ball',
-  empty: 'Hali hech kim ball to‘plamadi. Birinchi bo‘ling!',
-  loading: 'Yuklanmoqda…',
-  error: 'Reytingni yuklab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.',
-  retry: 'Qayta urinish',
-  guestCta: 'Reytingga qo‘shilish uchun kiring',
-  notConfigured: 'Reyting uchun server ulanmagan.',
-  back: 'Orqaga',
-} as const;
-
 export const account = {
   signIn: 'Kirish',
   quiz: 'Bilim sinovi',
@@ -181,7 +167,12 @@ export const range = {
   toQuizzes: 'Bilim sinovlari',
   modes: {
     hunt: { icon: '🛸', title: 'Tahdid ovi', text: 'Xavflisini uring, xavfsizini o‘tkazib yuboring. Har to‘lqin tezroq.', meta: '3 to‘lqin · 24 nishon' },
-    answers: { icon: '🎯', title: 'To‘g‘ri javobni ur', text: 'Vaziyatni o‘qing va to‘g‘ri javob yozilgan nishonni uring.', meta: '8 savol · vaqt cheklanmagan' },
+    answers: {
+      icon: '🎯',
+      title: 'To‘g‘ri javobni ur',
+      text: 'Vaziyatni o‘qing va to‘g‘ri javob yozilgan nishonni uring.',
+      meta: '8 savol · vaqt cheklanmagan',
+    },
     myths: { icon: '⚖️', title: 'Haqiqat yoki afsona', text: 'Ikki nishon, bitta to‘g‘ri tanlov.', meta: '10 fikr · vaqt cheklanmagan' },
   },
   best: (n: number) => `Rekord: ${n}`,

@@ -3,11 +3,11 @@
 A browser game that teaches digital hygiene to employees (MVP). Built with React, TypeScript, and Three.js; package manager — Bun.
 Every attack is simulated: gameplay contains no real malicious files, external links, credential inputs, or network requests (the optional account form is the only exception).
 
-The current version includes 14 missions, five knowledge quizzes (65 questions and 16 true/false statements), a leaderboard, and optional accounts/profiles.
+The current version includes 14 missions, a training centre (three SOC shifts, five investigations, four lab experiments, daily practice, achievements with a certificate), eight knowledge quizzes (115 questions and 26 true/false statements), a 3D target range, weekly and all-time leaderboards, and optional accounts/profiles.
 
 - Architecture and development rules: [`CLAUDE.md`](CLAUDE.md).
 - Original product specification: [`docs/MVP-SPEC.md`](docs/MVP-SPEC.md). Some decisions there (PixiJS, 3 missions, magic link) are outdated; the code and README are authoritative.
-- Current feature notes: [`docs/features/README.md`](docs/features/README.md) — characters, mission chapters, room rendering and 3D shape recommendations, player guidance, and proposed organization/group competition.
+- Current feature notes: [`docs/features/README.md`](docs/features/README.md) — training centre and its modes, characters, mission chapters, room rendering and 3D shape recommendations, player guidance, and proposed organization/group competition.
 - UX issue and fix proposals: [`docs/UI-UX-PROBLEMS-AND-SOLUTIONS.md`](docs/UI-UX-PROBLEMS-AND-SOLUTIONS.md).
 - Project optimization review: [`docs/PROJECT-OPTIMIZATION.md`](docs/PROJECT-OPTIMIZATION.md).
 
@@ -44,7 +44,8 @@ Supabase is optional: without `.env.local` the game runs entirely in guest mode 
    - `profiles` — name, gender (male → Bek, female → Guli), position, and email;
    - `mission_results`, `quiz_results` — one row per attempt;
    - RLS policies — users can only read their own rows;
-   - `get_leaderboard()` — returns only "Name L." and scores.
+   - `activity_results` — one row per finished shift, case, experiment, or daily practice;
+   - `get_leaderboard()`, `get_weekly_leaderboard()` — return only "Name L." and scores.
 3. Enable **Authentication → Sign In / Providers → Email**. Sign-in uses **email + password** (not magic links). If you want email confirmation, configure **Authentication → Emails** as well; when it is disabled, users are signed in immediately after registration.
 4. **Authentication → URL Configuration**:
    - *Site URL* — the public site URL (for example, `https://raqamli-qalqon.uz`);
@@ -63,9 +64,19 @@ After `bun run db:migrate`, the person who will manage the organization register
 
 Sign-in flow: register (name, position, email, password) or sign in with email + password. If email confirmation is enabled, the link in the email opens in **the same browser** (PKCE). Guest-mode results are automatically uploaded after sign-in, and server progress is restored on another device. At build time the Supabase origin is automatically added to the CSP `connect-src`.
 
+## Training centre
+
+`#/markaz` gathers the practice modes and shows an eight-field defence shield built from every answer. Details: [docs/features/training-centre.md](docs/features/training-centre.md).
+
+- **Navbatchi smena** — triage eight alerts per shift with limited time; some alarms are harmless.
+- **Kiber tergov** — sort evidence, rebuild the attack chain, and choose what would have stopped it.
+- **Laboratoriya** — passwords, address anatomy, hashes and seals, access rights.
+- **Kunlik mashq** — five questions a day; earlier mistakes come back on a schedule.
+- **Yutuqlar** — 24 seals and a certificate.
+
 ## Knowledge quiz
 
-`src/content/quiz/questions.ts` contains 65 scenario-based questions: 24 based on the "Digital hygiene for public servants" (2025) handbook, 12 based on missions 9–14, and 29 additional practice scenarios. `packs.ts` groups them into five quizzes: mixed, three themed ones, and the true/false practice (`myths.ts`), which does not count toward the leaderboard. Each session picks 10 random questions; consecutive correct answers earn a bonus (10 → 18 points), and "50/50" can be used once. Every question shows an explanation and its source.
+`src/content/quiz/questions.ts` and `questions/` contain 115 scenario-based questions: 24 based on the "Digital hygiene for public servants" (2025) handbook, 12 based on missions 9–14, and 79 additional practice scenarios. `packs.ts` groups them into eight quizzes: mixed, six themed ones, and the true/false practice (`myths.ts`), which does not count toward the leaderboard. Each session picks 10 random questions; consecutive correct answers earn a bonus (10 → 18 points), and "50/50" can be used once. Every question shows an explanation and its source.
 
 ### 3D target range
 
@@ -91,6 +102,8 @@ src/
   content/      characters, all UI text (Uzbek Latin), and quiz questions
   persistence/  localStorage + Zod schema + migration
   quiz/         knowledge quiz session (pure TS)
+  soc/ cases/ lab/ daily/ achievements/   rules of the training modes
+  progress/     shield mastery, review schedule, streak, best results
   lib/          optional Supabase client (null when not configured)
   styles/       design tokens and global CSS
   assets/       character art and walk spritesheets
@@ -121,6 +134,9 @@ Every screen has its own URL — refreshing keeps you on that screen, and the br
 | `#/missiya/<id>` | Briefing (for example, `#/missiya/m1-phishing`) |
 | `#/missiya/<id>/oyin` | Gameplay |
 | `#/natija/<id>` | Result |
+| `#/markaz` | Training centre |
+| `#/smena` · `#/tergov` · `#/laboratoriya` | SOC shift, investigations, lab |
+| `#/kunlik` · `#/yutuqlar` | Daily practice, achievements and certificate |
 | `#/nishon` | 3D target range |
 | `#/tashkilot` · `#/guruhlar` | Organization, groups (`?kod=…` pre-fills an invite code) |
 | `#/sinov` · `#/reyting` · `#/kirish` · `#/profil` · `#/sozlamalar` | Quiz, leaderboard, sign-in, profile, settings |
@@ -150,7 +166,7 @@ Original art lives in `src/assets/`; the game uses optimized copies from `src/as
 - Walk sheets are split into frames at runtime (`src/game/three/spriteSheet.ts`): figures are detected, stray specks are cleaned up, and frames are aligned by feet and body. If a new sheet uses the same format (horizontal row, transparent background), replacing the file is enough.
 - Colleagues are the four base figures recoloured at runtime with their own outfits and accessories (`src/game/wardrobe.ts`); source images are never modified.
 - `faceX` in `src/content/characters.ts` is the face center for avatars (0–1).
-- Fonts are local (`@fontsource-variable/manrope`, `@fontsource-variable/unbounded`) — nothing is loaded from the internet.
+- Fonts are local (`@fontsource-variable/manrope`, `unbounded`, `jetbrains-mono`) — nothing is loaded from the internet.
 - 3D rooms, furniture, and textures are generated in code: room shell and side walls (`src/game/three/architecture.ts`), furniture and hotspots (`builders.ts`, `decorExtra.ts`), shared helpers (`kit.ts`), textures (`textures.ts`).
 - Design tokens: `src/styles/tokens.css` (dark theme; simulation windows use a light palette inside `.simLight`).
 

@@ -16,9 +16,11 @@ import { audioManager } from '../audio';
 import { wardrobeStats } from '../wardrobe';
 import { FOOTSTEP_CADENCE } from '../audio/audioConfig';
 import type { LoopHandle, LoopId } from '../audio/audioTypes';
+import { lightFigures } from './figure';
 import { buildAtmosphere, Bursts } from './fx';
 import { ACCELERATION, approach, brakingSpeed, DECELERATION, findPath, WALK_SPEED } from './locomotion';
 import { FrameGovernor, qualityLadder, shouldRenderFrame } from './quality';
+import { RoomLight, SUN_DIR } from './roomLight';
 import { clampToWalkable, faceFrom, footRect, fromX, fromZ, intersects, PX_PER_M, toX, toZ } from './space';
 import * as tex from './textures';
 
@@ -70,6 +72,8 @@ function isNeutralTarget(target: EventTarget | null, container: HTMLElement): bo
 function disposeObject(root: THREE.Object3D): void {
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
+    // Chiroqning soya xaritasi ham GPU xotirasida turadi
+    if ((o as THREE.Light).isLight) (o as THREE.Light).dispose();
     mesh.geometry?.dispose();
     const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
     (Array.isArray(mat) ? mat : mat ? [mat] : []).forEach((m) => m.dispose());
@@ -92,8 +96,8 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
 
   const lowPower = isLowPowerDevice();
   const basePixelRatio = Math.min(window.devicePixelRatio || 1, lowPower ? 1.5 : 2);
-  // Kuchsiz qurilmada bloom boshidanoq o‘chiq; sekinlik davom etsa aniqlik ham pasayadi
-  const governor = new FrameGovernor(qualityLadder(basePixelRatio), lowPower ? 1 : 0);
+  // Kuchsiz qurilmada bloom ham, burchak soyasi va pol aksi ham yo‘q; sekinlik davom etsa aniqlik pasayadi
+  const governor = new FrameGovernor(qualityLadder(basePixelRatio, !lowPower), lowPower ? 1 : 0);
   renderer.setPixelRatio(basePixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -123,6 +127,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
+  const roomLight = new RoomLight(camera, CAMERA_POS, CAMERA_TARGET, governor.current.ambient);
   const bursts = new Bursts(scene);
   const raycaster = new THREE.Raycaster();
 
@@ -161,6 +166,11 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
   let loadToken = 0;
   let size = { w: 1, h: 1 };
   let tint = 0xffffff;
+  /** Ishlab chiqishda o‘lchanadi: xona qurish va birinchi kadr (shader, tekstura yuklash) vaqti, ms */
+  const loadCost = { build: 0, firstFrame: 0, total: 0 };
+  let loadStarted = 0;
+  /** Shaderlar fonda (parallel) tayyorlanmoqda — bu paytda sahna chizilmaydi, sahifa esa qotmaydi */
+  let warming = false;
 
   // ---------- O‘lcham va layout ----------
   const resize = () => {
@@ -175,6 +185,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
     bloom.resolution.set(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    roomLight.invalidate(camera.aspect);
     layoutDirty = true;
     forceRender = true; // setSize kanvasni tozalaydi — kutish rejimida ham darhol qayta chizilsin
   };
@@ -216,33 +227,33 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
   const buildLights = (r: RoomDefinition): THREE.Group => {
     const g = new THREE.Group();
     const night = r.theme.night ?? false;
-    // Muhit xaritasi yumshoq yorug‘likni beradi — to‘ldiruvchi nurlar kamaytirildi
-    scene.environmentIntensity = r.theme.envIntensity ?? (night ? 0.12 : 0.2);
-    g.add(new THREE.HemisphereLight(night ? 0x46588f : 0xe6f2ff, night ? 0x1d160f : 0xc9a77c, night ? 0.45 : 0.62));
-    g.add(new THREE.AmbientLight(0xffffff, night ? 0.08 : 0.12));
-    const key = new THREE.DirectionalLight(night ? 0x9fb4ff : 0xfff0d4, night ? 0.55 : 2.4);
-    key.position.set(-4.5, 9, -2.5);
-    key.target.position.set(1, 0, 4);
+    // Muhit xaritasi va osmon yorug‘ligi yumshoq asos beradi; shakl va issiqlikni derazadan tushgan quyosh hamda chiroqlar chizadi
+    scene.environmentIntensity = r.theme.envIntensity ?? (night ? 0.14 : 0.3);
+    g.add(new THREE.HemisphereLight(night ? 0x5068a8 : 0xeaf3ff, night ? 0x1d160f : 0xb99a78, night ? 0.5 : 0.7));
+    const key = new THREE.DirectionalLight(night ? 0x9fb4ff : 0xfff3e0, night ? 0.4 : 0.95);
+    key.target.position.set(0.4, 0, 3.6);
+    key.position.copy(key.target.position).addScaledVector(SUN_DIR, -9);
     key.castShadow = true;
     key.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048);
     key.shadow.camera.left = -8;
     key.shadow.camera.right = 8;
-    key.shadow.camera.top = 8;
-    key.shadow.camera.bottom = -6;
+    key.shadow.camera.top = 7;
+    key.shadow.camera.bottom = -7;
     key.shadow.camera.near = 1;
     key.shadow.camera.far = 30;
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.02;
-    key.shadow.radius = 4;
+    key.shadow.radius = 5;
     g.add(key, key.target);
     // Oldindan yumshoq to‘ldiruvchi nur (qahramonlar va old yuzalar uchun)
-    const fill = new THREE.DirectionalLight(night ? 0x6c7cc8 : 0xdde8ff, night ? 0.35 : 0.6);
-    fill.position.set(3, 5, 14);
+    const fill = new THREE.DirectionalLight(night ? 0x6c7cc8 : 0xe6eeff, night ? 0.3 : 0.55);
+    fill.position.set(3, 6, 14);
     g.add(fill);
-    renderer.toneMappingExposure = night ? 1.2 : 0.92;
+    renderer.toneMappingExposure = night ? 1.25 : 0.95;
     // Kunduzi faqat haqiqiy yorug‘lik manbalari (chiroq, ekran) porlaydi — oq devorlar emas
-    bloom.strength = night ? 0.7 : 0.16;
-    bloom.threshold = night ? 0.93 : 0.99;
+    bloom.strength = night ? 0.38 : 0.14;
+    // Kunduzi poldagi quyosh dog‘i chaqnab, yonidagi odam oyog‘ini oqartirmasin
+    bloom.threshold = night ? 0.95 : 2.2;
     scene.fog = new THREE.Fog(0x070b1a, 22, 45);
     tint = night ? 0xc3cbeb : 0xffffff;
     return g;
@@ -271,6 +282,9 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
 
   const loadRoom = (cmd: Extract<SceneCommand, { type: 'loadRoom' }>) => {
     const token = ++loadToken;
+    loadStarted = performance.now();
+    loadCost.firstFrame = 0;
+    warming = true;
     clearRoom();
     room = cmd.room;
     const r = cmd.room;
@@ -285,6 +299,8 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
     still.add(shell);
     roomGroup.add(still, buildLights(r));
 
+    roomLight.setRoom(r);
+    lightFigures(r);
     r.decor.forEach((item, i) => {
       const built = buildDecor(item, r, i + 1);
       if (!built) return;
@@ -293,6 +309,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
       if (built.animate) animators.push(built.animate);
     });
     mergeStatic(still);
+    roomLight.attach(roomGroup);
     const atmosphereGroup = new THREE.Scene();
     atmosphere = buildAtmosphere(r, atmosphereGroup as unknown as THREE.Scene);
     roomGroup.add(...atmosphereGroup.children);
@@ -313,6 +330,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
         roomGroup.add(contactShadow(base, r));
       }
       roomGroup.add(built.object);
+      if (def.kind !== 'npc') roomLight.attach(built.object);
       if (built.animate) animators.push(built.animate);
 
       const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.marker(), color: 0xe6e6e6, transparent: true, depthTest: false }));
@@ -357,10 +375,11 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
     stopWalking();
     nearId = null;
     pos = { ...r.spawn };
+    loadCost.build = performance.now() - loadStarted;
 
     const character = CHARACTERS[cmd.characterId];
     CharacterRig.create(character, tint)
-      .then((rig) => {
+      .then(async (rig) => {
         if (!alive || token !== loadToken) {
           rig.dispose();
           return;
@@ -369,6 +388,9 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
         rig.root.position.set(toX(pos.x), 0, toZ(pos.y, r));
         rig.uploadTextures(renderer);
         scene.add(rig.root);
+        await warmUp();
+        if (!alive || token !== loadToken) return;
+        warming = false;
         introLeft = reducedMotion ? 0 : INTRO_SECONDS;
         camera.position.copy(reducedMotion ? CAMERA_POS : CAMERA_START);
         camera.lookAt(CAMERA_TARGET);
@@ -379,6 +401,15 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
         console.error('[scene] qahramon rasmi yuklanmadi', err);
         if (alive && token === loadToken) bridge.emit({ type: 'error' });
       });
+  };
+
+  /** Barcha materiallar dasturini oldindan tuzadi; chizish nishoni va chiroqlar haqiqiy kadrdagidek */
+  const warmUp = () => {
+    const before = renderer.getRenderTarget();
+    renderer.setRenderTarget(composer.renderTarget1);
+    const ready = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(before);
+    return ready;
   };
 
   const setHotspotStates = (states: Record<string, HotspotVisualState>) => {
@@ -393,6 +424,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
       if (state === 'hidden' && h.state !== 'hidden') bursts.sparkle(center, 10);
       if ((h.state === 'hidden') !== (state === 'hidden')) layoutDirty = true;
       if (h.state !== state) renderer.shadowMap.needsUpdate = true;
+      if ((h.state === 'hidden') !== (state === 'hidden')) roomLight.invalidate();
       if (state === 'done' && h.state !== 'done' && h.def.kind === 'coffee') {
         // Kofe tayyorlanishi: qahramon kutadi, so‘ng ☕
         window.setTimeout(() => player?.showEmote('☕', 2.4), reducedMotion ? 0 : 1600);
@@ -418,7 +450,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
     if (h && h.state === 'idle') h.visited = true;
     if (h && player) {
       const c = h.box.getCenter(new THREE.Vector3());
-      player.setDirection(faceFrom(c.x - toX(pos.x), 0));
+      player.faceTowards(c.x - toX(pos.x), room ? c.z - toZ(pos.y, room) : 0);
       player.playInteract();
       if (!reducedMotion) bursts.sparkle(c, 8);
     }
@@ -503,7 +535,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
     timer.update(timestamp);
     const rawDt = timer.getDelta();
     sinceRender += rawDt;
-    if (!room) return;
+    if (!room || warming) return;
 
     // Oyna ochiq: sahna xiralashgan fon xolos — sekundiga ~10 kadr yetarli
     // Gapirayotgan hamkasb silliq harakatlansin (kuchsiz qurilmada tejamkor rejim qoladi)
@@ -518,6 +550,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
     if (!idle && introLeft <= 0 && governor.sample(rawDt)) {
       const quality = governor.current;
       bloom.enabled = quality.bloom;
+      roomLight.setEnabled(quality.ambient);
       renderer.setPixelRatio(quality.pixelRatio);
       composer.setPixelRatio(quality.pixelRatio);
       composer.setSize(size.w, size.h);
@@ -622,7 +655,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
         if (contact) {
           bridge.emit({ type: 'footstep' });
           // Chang — oyoq polga tekkan zahoti
-          if (!reducedMotion) bursts.puff(player.root.position.x, player.root.position.z);
+          if (!reducedMotion) bursts.puff(player.root.position.x, player.root.position.z, room.theme.night);
         }
       } else if (moving) {
         stepTimer -= dt;
@@ -661,7 +694,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
       }
       if (h.hop > 0 && h.def.kind === 'npc') {
         h.hop -= dt;
-        h.built.object.position.y = reducedMotion ? 0 : Math.sin((1 - Math.max(0, h.hop) / 0.45) * Math.PI) * 0.12;
+        h.built.object.position.y = reducedMotion ? 0 : Math.sin((1 - Math.max(0, h.hop) / 0.45) * Math.PI) * 0.04;
       }
     }
 
@@ -678,9 +711,16 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
       layoutDirty = true;
     }
 
+    const frameStart = performance.now();
     composer.render(dt);
+    // Soya xaritasi tayyor bo‘lgach: burchak soyasi va pol aksi (faqat xona o‘zgarganda)
+    if (roomGroup) roomLight.update(renderer, scene, roomGroup, size);
 
     const now = performance.now();
+    if (loadCost.firstFrame === 0) {
+      loadCost.firstFrame = now - frameStart;
+      loadCost.total = now - loadStarted;
+    }
     if (layoutDirty && now - lastLayoutAt > 90) {
       emitLayout();
       lastLayoutAt = now;
@@ -725,9 +765,9 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
       composer.render(0);
       const { calls, triangles } = info.render;
       info.autoReset = true;
-      return { room: room?.id, calls, triangles, geometries: info.memory.geometries, textures: info.memory.textures, quality: governor.current, wardrobe: wardrobeStats() };
+      return { room: room?.id, calls, triangles, geometries: info.memory.geometries, textures: info.memory.textures, quality: governor.current, loadCost, wardrobe: wardrobeStats() };
     };
-    (window as unknown as { __scene?: { stats: typeof stats } }).__scene = { stats };
+    (window as unknown as { __scene?: { stats: typeof stats; loadCost: typeof loadCost } }).__scene = { stats, loadCost };
   }
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
@@ -746,6 +786,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
     timer.dispose();
     clearRoom();
     composer.dispose();
+    roomLight.dispose();
     envMap.dispose();
     pmrem.dispose();
     target.dispose();

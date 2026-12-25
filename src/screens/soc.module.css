@@ -1,0 +1,1107 @@
+/* ---------- Ish stoli: bitta ramka, uch bo‘lma, umumiy qirralar ---------- */
+.desk {
+  --line: var(--color-border);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 36rem;
+  padding: var(--space-3);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2);
+  background: var(--color-surface-strong);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+.bar h1 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.leave {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  background: none;
+  border: 0;
+  border-right: 1px solid var(--line);
+  color: var(--color-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.leave:hover {
+  color: var(--color-text);
+}
+.gauges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: 0 0 0 auto;
+}
+.gauge {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+  min-width: 7rem;
+  font-size: 0.85rem;
+}
+.gaugeTime {
+  min-width: 13rem;
+}
+.gauge dt {
+  color: var(--color-muted);
+}
+.gauge dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gaugeTrack {
+  grid-column: 1 / -1;
+  height: 0.3rem;
+  background: var(--color-surface-alt);
+  overflow: hidden;
+}
+.gaugeTrack span {
+  display: block;
+  height: 100%;
+  background: var(--color-muted);
+  transform-origin: left;
+  transition: transform 300ms ease;
+}
+.gaugeTime .gaugeTrack span {
+  background: var(--color-primary);
+}
+.gaugeLow dd {
+  color: var(--color-accent);
+}
+.gaugeLow .gaugeTrack span {
+  background: var(--color-accent);
+}
+:root[data-reduced-motion='true'] .gaugeTrack span {
+  transition: none;
+}
+.steps {
+  display: none;
+}
+.panes {
+  display: grid;
+  /* Matn kattalashtirilganda ham dalil ustuni eng keng bo‘lib qoladi */
+  grid-template-columns: min(19rem, 23.5vw) minmax(0, 1fr) min(23rem, 28.5vw);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  background: var(--color-bg);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  overflow: hidden;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.pane + .pane {
+  border-left: 1px solid var(--line);
+}
+.paneHead {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.paneHead h2,
+.alertHead h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.paneHead p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+/* ---------- Navbat ---------- */
+.queue > ul {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.queue li + li {
+  border-top: 1px solid var(--line);
+}
+.queue li > button {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.6rem var(--space-4);
+  background: none;
+  border: 0;
+  border-left: 3px solid transparent;
+  text-align: left;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.queue li > button:hover {
+  background: var(--color-surface);
+}
+.queue li > button:focus-visible,
+.items h3 button:focus-visible,
+.handover li > button:focus-visible {
+  outline-offset: -3px;
+}
+.queue li > button[aria-current] {
+  background: var(--color-surface-alt);
+  border-left-color: var(--color-primary);
+}
+.queueTitle {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.done .queueTitle {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+.queueMeta {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+.queueSource {
+  flex: 1;
+}
+.queueMeta time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.severity,
+.mark_ok,
+.mark_partial,
+.mark_wrong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.severity_high {
+  color: var(--color-critical);
+}
+.severity_medium {
+  color: var(--color-risky);
+}
+.mark_ok {
+  color: var(--color-safe);
+}
+.mark_partial {
+  color: var(--color-risky);
+}
+.mark_wrong {
+  color: var(--color-critical);
+}
+.keys {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+.keys kbd {
+  display: inline-block;
+  min-width: 1.3rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 4px;
+  font: inherit;
+  text-align: center;
+}
+
+/* ---------- Dalillar ---------- */
+.evidence {
+  overflow-y: auto;
+}
+.alertHead {
+  padding: var(--space-4) var(--space-5) var(--space-3);
+}
+.alertHead h2 {
+  font-size: 1.25rem;
+}
+.alertHead p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+.hint,
+.stuck {
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-3);
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+.stuck {
+  color: var(--color-accent);
+}
+.items {
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+.items > li {
+  border-top: 1px solid var(--line);
+}
+.items h3 {
+  margin: 0;
+  font-family: inherit;
+  letter-spacing: 0;
+}
+.items h3 button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.1rem;
+  padding: var(--space-2) var(--space-5);
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.items h3 button:hover {
+  background: var(--color-surface);
+}
+.items h3 button > svg:first-child {
+  flex: none;
+  color: var(--color-muted);
+}
+.itemLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.itemLabel small {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.itemSeen .itemLabel small {
+  display: none;
+}
+.price {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.price strong {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.items h3 button[aria-disabled] {
+  cursor: not-allowed;
+}
+.items h3 button[aria-disabled] .itemLabel,
+.items h3 button[aria-disabled] .price strong {
+  color: var(--color-muted);
+}
+.decisive {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.chevron {
+  flex: none;
+  color: var(--color-muted);
+  transition: transform var(--transition);
+}
+button[aria-expanded='true'] > .chevron {
+  transform: rotate(180deg);
+}
+.itemBody {
+  padding: 0 var(--space-5) var(--space-4);
+}
+.toDecision {
+  display: none;
+}
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* Jurnal: konsol jadvali */
+.log {
+  overflow-x: auto;
+  background: var(--color-stage);
+  border: 1px solid var(--line);
+}
+.log table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+.log th {
+  padding: 0.35rem 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-weight: 500;
+  text-align: left;
+}
+.log td {
+  padding: 0.35rem 0.75rem;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.log td:first-child {
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+.log tbody tr:nth-child(even) {
+  background: rgb(255 255 255 / 0.03);
+}
+
+/* Xat: oq qog‘oz */
+.mail {
+  background: var(--color-surface);
+  border-radius: 6px;
+  font-size: 0.88rem;
+}
+.mail dl {
+  margin: 0;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.mail dl > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  padding: 0.15rem var(--space-4);
+}
+.mail dt {
+  color: var(--color-muted);
+}
+.mail dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.mail > p {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) 0;
+}
+.mail > p:last-child {
+  padding-bottom: var(--space-4);
+}
+
+/* Hujjat: chiziqli blank */
+.record {
+  max-width: 38rem;
+  background: #f7f5ee;
+  border-top: 0.35rem solid #8a93a6;
+  font-size: 0.88rem;
+}
+.record > p {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  font-weight: 700;
+}
+.record dl {
+  margin: 0;
+}
+.record dl > div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 2fr) 3fr;
+  gap: var(--space-3);
+  padding: 0.35rem var(--space-4);
+  border-top: 1px solid #ddd8c8;
+}
+.record dt {
+  color: var(--color-muted);
+}
+.record dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Kirish kartasi va eshiklar ketma-ketligi */
+.access {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-5);
+  align-items: flex-start;
+}
+.badge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 15rem;
+  padding: 1.4rem var(--space-3) var(--space-3);
+  background: #dfe6f2;
+  border-radius: 10px;
+  color: #17203a;
+}
+.badge::before {
+  content: '';
+  position: absolute;
+  top: 0.5rem;
+  left: calc(50% - 1.25rem);
+  width: 2.5rem;
+  height: 0.4rem;
+  background: rgb(10 15 34);
+  border-radius: 1rem;
+}
+.badge > svg {
+  flex: none;
+  padding: 0.2rem;
+  background: #fff;
+}
+.badge dl {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+.badge dt {
+  color: #4b5565;
+  font-size: 0.75rem;
+}
+.badge dd {
+  margin: 0;
+  font-weight: 700;
+}
+.access ol {
+  flex: 1 1 14rem;
+  list-style: none;
+  font-size: 0.9rem;
+}
+.access li {
+  display: grid;
+  grid-template-columns: 3.2rem 1.2rem 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.3rem var(--space-2);
+}
+.access li + li {
+  border-top: 1px dashed var(--line);
+}
+.access time {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+.access em {
+  color: var(--color-muted);
+  font-style: normal;
+}
+
+/* Yozishma */
+.chat {
+  max-width: 34rem;
+  font-size: 0.9rem;
+}
+.chat > p {
+  margin: 0 0 var(--space-2);
+  font-size: 0.85rem;
+}
+.chat > p span {
+  color: var(--color-muted);
+}
+.chat ul {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+}
+.chat li {
+  justify-self: start;
+  max-width: 88%;
+  padding: 0.5rem 0.8rem;
+  background: #24305a;
+  border-radius: 4px 14px 14px 14px;
+}
+.chat li.mine {
+  justify-self: end;
+  background: #14504f;
+  border-radius: 14px 4px 14px 14px;
+}
+.chat li time {
+  margin-left: 0.6rem;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+/* Hajm grafigi */
+.volume {
+  max-width: 34rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.volume figcaption {
+  margin-bottom: var(--space-2);
+  color: var(--color-muted);
+}
+.volume ul {
+  display: grid;
+  gap: 0.35rem;
+  list-style: none;
+}
+.volume li {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr 4rem;
+  align-items: center;
+  gap: var(--space-3);
+}
+.volume li > span:last-child {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.volumeTrack {
+  height: 0.8rem;
+}
+.volumeTrack span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary-2);
+}
+
+/* Qarordan keyin: hal qiluvchi qatorlar */
+.log tbody tr.key,
+.access li.key {
+  background: rgb(255 200 87 / 0.16);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+.log tr.key td:first-child {
+  color: inherit;
+}
+.mail dl > div.key,
+.record dl > div.key {
+  background: #fdeeb8;
+  box-shadow: inset 3px 0 0 #b7791f;
+}
+.chat li.key {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* ---------- Qaror ---------- */
+.decision {
+  background: rgb(255 255 255 / 0.025);
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+}
+.decision fieldset {
+  min-width: 0;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+.decision legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 650;
+}
+.decision label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.9rem;
+  padding: 0.6rem var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.decision label + label {
+  margin-top: -1px;
+}
+.decision label:first-of-type {
+  border-radius: 8px 8px 0 0;
+}
+.decision label:last-of-type {
+  border-radius: 0 0 8px 8px;
+}
+.decision label:hover {
+  background: var(--color-surface);
+}
+.decision label:has(input:checked) {
+  position: relative;
+  background: rgb(61 214 198 / 0.13);
+  border-color: var(--color-primary);
+}
+.decision label:has(input:focus-visible) {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--color-focus);
+}
+.decision input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+  outline: none;
+}
+.verdicts svg {
+  flex: none;
+  color: var(--color-muted);
+}
+.verdicts small {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+.responses label {
+  align-items: flex-start;
+}
+.responses input {
+  margin-top: 0.1rem;
+}
+.commit {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.commit p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+.commit p:not(:empty) {
+  margin-bottom: var(--space-2);
+}
+.commit button {
+  width: 100%;
+}
+.result {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.result h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.result p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: 0.85rem;
+}
+.result > svg {
+  flex: none;
+}
+.result_ok {
+  background: var(--color-safe-bg);
+}
+.result_ok > svg {
+  color: var(--color-safe);
+}
+.result_partial {
+  background: var(--color-risky-bg);
+}
+.result_partial > svg {
+  color: var(--color-risky);
+}
+.result_wrong {
+  background: var(--color-critical-bg);
+}
+.result_wrong > svg {
+  color: var(--color-critical);
+}
+
+.explain {
+  font-size: 0.92rem;
+}
+.explain section + section {
+  margin-top: var(--space-4);
+}
+.explain h3 {
+  margin: 0 0 var(--space-1);
+  color: var(--color-muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.explain p {
+  margin: 0;
+}
+.explain p + p {
+  margin-top: var(--space-2);
+}
+.explain ul {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+}
+.gradeNote {
+  color: var(--color-muted);
+}
+.habit {
+  padding: var(--space-3);
+  background: rgb(61 214 198 / 0.1);
+  border-left: 3px solid var(--color-primary);
+}
+
+/* ---------- Kirish sahifasi ---------- */
+.resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+}
+.resume h2,
+.resume p {
+  margin: 0;
+}
+.resume p {
+  color: var(--color-muted);
+}
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  background: var(--color-surface-strong);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.intro > section {
+  padding: var(--space-5);
+}
+.intro h2 {
+  margin-top: 0;
+}
+.shifts {
+  list-style: none;
+}
+.shifts li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border);
+}
+.shifts h3 {
+  margin: 0 0 var(--space-1);
+}
+.shifts p {
+  margin: 0;
+}
+.shiftFacts {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+.shiftFacts strong {
+  margin-right: var(--space-3);
+  color: var(--color-text);
+}
+.shiftBest {
+  display: grid;
+  justify-items: end;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+.rules {
+  border-left: 1px solid var(--color-border);
+}
+.rules ol {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  padding-left: 1.2rem;
+}
+.rules li > span {
+  display: block;
+  color: var(--color-muted);
+}
+.rules li::marker {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.rules > p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* ---------- Hisobot ---------- */
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-5);
+  background: var(--color-surface-strong);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.totals > div {
+  flex: 1 1 8.5rem;
+  padding: var(--space-3) var(--space-4);
+}
+.totals > div + div {
+  border-left: 1px solid var(--color-border);
+}
+.totals dt {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+.totals dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.totals small {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.totalScore dd {
+  color: var(--color-primary-strong);
+}
+.handoverLead {
+  color: var(--color-muted);
+}
+.handover {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.handover ul {
+  list-style: none;
+}
+.handoverHead,
+.handover li > button {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) 9.5rem 8rem 3rem 1.2rem;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-4);
+}
+.handoverHead {
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+.handover li {
+  background: var(--color-surface-strong);
+  border-top: 1px solid var(--color-border);
+}
+.handover li > button {
+  min-height: 3rem;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.handover li > button:hover {
+  background: var(--color-surface);
+}
+.handover li > button small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.handoverTitle {
+  font-weight: 650;
+}
+.handoverPoints {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.handover .explain {
+  max-width: 46rem;
+  padding: var(--space-2) var(--space-4) var(--space-5) 3.4rem;
+}
+.reportActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+/* ---------- Tor ekran: bosqichma-bosqich ---------- */
+@media (max-width: 71.99em) {
+  .panes {
+    grid-template-columns: min(15rem, 25vw) minmax(0, 1fr) min(17.5rem, 29vw);
+  }
+  .alertHead,
+  .hint,
+  .stuck,
+  .itemBody,
+  .items h3 button {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+}
+@media (max-width: 59.99em) {
+  .desk {
+    padding: 0;
+    min-height: 0;
+  }
+  .bar {
+    flex-wrap: wrap;
+    padding: 0 var(--space-3) var(--space-2) 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+  .bar h1 {
+    padding-left: var(--space-3);
+  }
+  .gauges {
+    order: 3;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+    padding-left: var(--space-3);
+  }
+  .gauge {
+    flex: 1 1 5rem;
+    min-width: min-content;
+    column-gap: var(--space-2);
+    font-size: 0.8rem;
+  }
+  .gaugeTime {
+    flex: 2 1 9rem;
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--line);
+    background: var(--color-surface-strong);
+  }
+  .steps button {
+    min-height: 2.9rem;
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    color: var(--color-muted);
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .steps button[aria-current] {
+    border-bottom-color: var(--color-primary);
+    color: var(--color-text);
+  }
+  .panes {
+    grid-template-columns: minmax(0, 1fr);
+    border: 0;
+    border-radius: 0;
+  }
+  .pane + .pane {
+    border-left: 0;
+  }
+  .desk[data-step='queue'] .pane:not(.queue),
+  .desk[data-step='evidence'] .pane:not(.evidence),
+  .desk[data-step='decision'] .pane:not(.decision),
+  .keys {
+    display: none;
+  }
+  .queue li > button {
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+  /* Fokusdagi qator yopishqoq tugma ostida qolmasin */
+  .items button {
+    scroll-margin-bottom: 6rem;
+  }
+  .toDecision {
+    position: sticky;
+    bottom: 0;
+    display: block;
+    margin-top: auto;
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-bg);
+    border-top: 1px solid var(--line);
+  }
+  .toDecision button {
+    width: 100%;
+  }
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rules {
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .handoverHead {
+    display: none;
+  }
+  .handover li > button {
+    grid-template-columns: 1.6rem minmax(0, 1fr) 1.2rem;
+    padding: var(--space-3) var(--space-4);
+    gap: 0.15rem var(--space-3);
+    font-size: 0.9rem;
+  }
+  .handover li > button > span:nth-child(n + 3) {
+    grid-column: 2;
+  }
+  .handover li > button > .chevron {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .handover li > button small {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    color: var(--color-muted);
+    font-size: inherit;
+  }
+  .handover .explain {
+    padding-left: var(--space-4);
+  }
+}
+@media (max-width: 36em) {
+  .shifts li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .shiftText {
+    grid-column: 1 / -1;
+  }
+  .shiftBest {
+    justify-items: start;
+  }
+  .intro > section {
+    padding: var(--space-4);
+  }
+  .mail dl > div {
+    grid-template-columns: 1fr;
+  }
+  .log td,
+  .log th {
+    padding: 0.35rem 0.5rem;
+  }
+  .log table {
+    font-size: 0.75rem;
+  }
+}
+@media (forced-colors: active) {
+  .key {
+    outline: 2px solid;
+  }
+}

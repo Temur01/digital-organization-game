@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { DecorItem, DeskStyle, RoomDefinition } from '../../types/models';
 import { bentPanel, box, cyl, footprint, M, mug, shadowed, slab, std, SURFACE_Y, tapered, type Built } from './kit';
+import { blades, pottedTuft, shrub, tuft } from './foliage';
 import { GRAIN, grained } from './surface';
 import * as tex from './textures';
 
@@ -128,15 +129,71 @@ function supports(style: DeskStyle, w: number, d: number, h: number, room: RoomD
   return g;
 }
 
-/** Ish stolidagi mayda narsalar: krujka, qog‘oz, taglik, qalamdon, gul yoki tungi chiroq */
+/** Qog‘ozlar dastasi: har varag‘i biroz siljigan, ustkisida matn qatorlari */
+function sheets(count: number, turn: number): THREE.Group {
+  const g = new THREE.Group();
+  const paper = std(0xf7f5f0, 0.9);
+  const ink = std(0x8d96a5, 0.9);
+  for (let i = 0; i < count; i++) {
+    const sheet = box(0.21, 0.003, 0.29, paper, 0);
+    sheet.rotation.y = turn + Math.sin(i * 5.1) * 0.12;
+    g.add(at(sheet, Math.sin(i * 3.7) * 0.012, 0.0025 + i * 0.0035, Math.cos(i * 2.3) * 0.01));
+  }
+  const text = new THREE.Group();
+  text.rotation.y = turn + Math.sin((count - 1) * 5.1) * 0.12;
+  for (let i = 0; i < 8; i++) {
+    const w = i === 0 ? 0.09 : 0.15 - ((i * 7) % 4) * 0.014;
+    text.add(at(box(w, 0.0008, i === 0 ? 0.01 : 0.005, ink, 0), -0.075 + w / 2, count * 0.0035 + 0.001, -0.115 + i * 0.026));
+  }
+  g.add(text);
+  return g;
+}
+
+/** Muqova va ichidagi varaqlar bloki alohida: kitob g‘isht bo‘lib ko‘rinmaydi */
+export function lyingBook(w: number, h: number, d: number, color: number): THREE.Group {
+  const g = new THREE.Group();
+  const cover = std(color, 0.6);
+  g.add(
+    at(box(w, 0.004, d, cover, 0), 0, 0.002, 0),
+    at(box(w, 0.004, d, cover, 0), 0, h - 0.002, 0),
+    at(box(0.005, h, d, cover, 0), -w / 2, h / 2, 0),
+    at(box(w - 0.012, h - 0.008, d - 0.014, std(0xf3ecdd, 0.95), 0), -0.002, h / 2, 0),
+  );
+  return g;
+}
+
+/** Ish stolidagi mayda narsalar; tarkibi stoldan stolga farq qiladi */
 function deskProps(w: number, d: number, y: number, room: RoomDefinition, seed: number): THREE.Group {
   const g = new THREE.Group();
+  const accent = tinted(accentOf(room), 0.35);
   const m = mug([0xd1495b, 0x2a9d8f, 0xf2b134][seed % 3]!);
-  g.add(at(m.object, -w / 2 + 0.35, y, d * 0.15));
-  const papers = box(0.3, 0.02, 0.22, std(0xffffff, 0.8), 0.004);
-  papers.rotation.y = 0.2;
-  g.add(at(papers, -w / 2 + 0.75, y + 0.01, d * 0.2));
-  g.add(at(box(0.95, 0.008, 0.42, std(tinted(accentOf(room), 0.35), 0.85), 0), 0, y + 0.004, d * 0.12));
+  g.add(at(cyl(0.055, 0.055, 0.006, std(0x9a7550, 0.9), 20), -w / 2 + 0.35, y + 0.003, d * 0.15), at(m.object, -w / 2 + 0.35, y + 0.006, d * 0.15));
+  const set = seed % 3;
+  const [x, z] = [-w / 2 + 0.72, d * 0.17];
+  if (set === 0) g.add(at(sheets(5, 0.25), x, y, z));
+  else if (set === 1) {
+    // Daftar va ustida ruchka
+    const book = lyingBook(0.17, 0.016, 0.24, accent);
+    book.rotation.y = 0.18;
+    const pen = cyl(0.005, 0.005, 0.15, std(0x1b2333, 0.35, 0.4), 8);
+    pen.rotation.set(Math.PI / 2, 0, 0.5);
+    g.add(at(sheets(3, -0.12), x + 0.05, y, z), at(book, x - 0.05, y + 0.012, z), at(pen, x - 0.03, y + 0.034, z));
+  } else {
+    const [low, high] = [lyingBook(0.2, 0.034, 0.27, 0x3d5a80), lyingBook(0.17, 0.026, 0.23, 0xc8553d)];
+    low.rotation.y = 0.1;
+    high.rotation.y = -0.16;
+    // Ko‘zoynak
+    const wire = std(0x1b2333, 0.35, 0.4);
+    const glasses = new THREE.Group();
+    for (const s of [-1, 1]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.003, 5, 16), wire);
+      ring.rotation.x = -0.5;
+      glasses.add(at(ring, s * 0.028, 0.02, 0), at(box(0.003, 0.003, 0.1, wire, 0), s * 0.05, 0.02, -0.05));
+    }
+    g.add(at(low, x, y, z), at(high, x, y + 0.034, z), at(glasses, x, y + 0.06, z + 0.03));
+  }
+  // Stol to‘shamasi: charm, qirrasi biroz ko‘tarilgan
+  g.add(at(box(0.92, 0.006, 0.4, std(accent, 0.72), 0.003), 0, y + 0.003, d * 0.12));
   g.add(at(cyl(0.04, 0.035, 0.1, std(0x232936, 0.5), 16), w / 2 - 0.3, y + 0.05, -d * 0.22));
   [0xf2b134, 0xd1495b, 0x3d5a80].forEach((c, i) => {
     const pen = cyl(0.006, 0.006, 0.17, std(c, 0.5), 6);
@@ -144,8 +201,7 @@ function deskProps(w: number, d: number, y: number, room: RoomDefinition, seed: 
     g.add(at(pen, w / 2 - 0.315 + i * 0.015, y + 0.11, -d * 0.22));
   });
   if (!room.theme.night) {
-    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.095, 1), std(0x4c8752, 0.85, 0, { flatShading: true }));
-    g.add(at(cyl(0.06, 0.045, 0.1, std(0xf1ede6, 0.8), 16), -w / 2 + 0.2, y + 0.05, -d * 0.25), at(leaf, -w / 2 + 0.2, y + 0.17, -d * 0.25));
+    g.add(at(pottedTuft(0.11, seed), -w / 2 + 0.2, y, -d * 0.25));
     return g;
   }
   // Kechqurun: iliq stol chirog‘i o‘z yorug‘lik doirasi bilan
@@ -156,7 +212,7 @@ function deskProps(w: number, d: number, y: number, room: RoomDefinition, seed: 
   const head = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.12, 20, 1, true), std(0x1f2937, 0.4, 0.5, { side: THREE.DoubleSide }));
   head.rotation.z = 0.6;
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe2b0, toneMapped: false }));
-  const pool = new THREE.PointLight(0xffc98a, 3.2, 2.6, 1.8);
+  const pool = new THREE.PointLight(0xffc98a, 1.7, 2.8, 1.5);
   lamp.add(at(cyl(0.08, 0.09, 0.02, dark, 20), 0, 0.01, 0), at(arm, 0.05, 0.21, 0), at(head, 0.13, 0.42, 0), at(bulb, 0.15, 0.39, 0), at(pool, 0.2, 0.3, 0.1));
   g.add(at(lamp, -w / 2 + 0.2, y, -d * 0.2));
   return g;
@@ -352,26 +408,18 @@ export function buildPlanter(item: DecorItem, room: RoomDefinition, seed: number
     g.add(at(tapered(box(pw - 0.03, h, d, shell, 0.025), 1 - 0.1 / pw, 0.76), x, 0.05 + h / 2, 0));
     g.add(at(box(pw - 0.11, 0.012, d - 0.08, std(0x3b2a1e, 1), 0), x, 0.05 + h + 0.004, 0));
   }
-  const greens = [0x4c8752, 0x639a5f, 0x3b7044];
-  const n = Math.max(3, Math.round(f.w / 0.24));
+  // O‘simliklar guruh-guruh: baland sansevieriya orqada, butalar oldinda, orasida osilgan barglar
+  const n = Math.max(3, Math.round(f.w / 0.2));
   for (let i = 0; i < n; i++) {
-    const x = -f.w / 2 + 0.06 + ((f.w - 0.12) / n) * (i + 0.5);
+    const x = -f.w / 2 + 0.1 + ((f.w - 0.2) / n) * (i + 0.5);
     const k = (i * 5 + seed) % 7;
-    const mat = std(greens[(i + seed) % 3]!, 0.9, 0, { flatShading: true });
-    if (k % 3 === 0) {
-      // Uzun ensiz barglar
-      for (let j = 0; j < 7; j++) {
-        const a = (j / 7) * Math.PI * 2 + i;
-        const len = 0.34 + ((j * 3 + k) % 4) * 0.045;
-        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.026, len, 4), mat);
-        blade.rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3);
-        g.add(at(blade, x + Math.cos(a) * 0.06, 0.48 + len / 2, Math.sin(a) * 0.05));
-      }
-    } else {
-      const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12 + (k % 4) * 0.016, 1), mat);
-      bush.scale.y = 0.85 + (k % 3) * 0.2;
-      g.add(at(bush, x, 0.55 + (k % 3) * 0.03, ((i % 3) - 1) * 0.04));
-    }
+    const back = k % 3 === 0;
+    const plant = back ? blades(0.5 + (k % 4) * 0.07, i + seed, 9) : k % 3 === 1 ? shrub(0.15 + (k % 2) * 0.03, 0.28 + (k % 4) * 0.03, 52, i + seed) : tuft(0.2, i + seed, 18);
+    // Barglar novdan ozgina osiladi, lekin jihoz izidan chiqib ketmaydi
+    const leaves = new THREE.Box3().setFromObject(plant);
+    const edge = f.w / 2 + 0.05;
+    const inside = Math.min(Math.max(x, -edge - leaves.min.x), edge - leaves.max.x);
+    g.add(at(plant, inside, h + 0.03, back ? -d * 0.14 : d * 0.1 * ((i % 3) - 0.6)));
   }
   g.position.set(f.cx, 0, f.cz);
   return { object: shadowed(g) };

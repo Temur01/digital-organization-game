@@ -1,0 +1,999 @@
+/* ---------- Ishlar ro‘yxati ---------- */
+.caseList {
+  border-bottom: 1px solid var(--color-border);
+  list-style: none;
+}
+.caseItem {
+  border-top: 1px solid var(--color-border);
+}
+.caseItem[data-open] {
+  background: var(--color-surface);
+}
+.caseHeading {
+  margin: 0;
+  font-size: inherit;
+}
+.caseRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12rem 9rem 1.5rem;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  padding: var(--space-4) var(--space-4);
+  background: none;
+  border: 0;
+  font-family: var(--font);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+.caseRow:hover {
+  background: var(--color-surface);
+}
+.caseName {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+.caseHook {
+  display: block;
+  margin-top: 0.3rem;
+  font-family: var(--font);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+.caseMeta,
+.caseBest {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.88rem;
+  color: var(--color-muted);
+}
+.caseMeta > :first-child {
+  color: var(--color-text);
+}
+.miniChain {
+  display: flex;
+  margin: 0.2rem 0 0.35rem;
+}
+.miniChain > span {
+  width: 1.15rem;
+  height: 0.7rem;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 99px;
+}
+.miniChain[data-done] > span {
+  border-color: var(--color-primary);
+}
+.miniChain[data-done] > span + span {
+  margin-left: -0.22rem;
+}
+.miniChain:not([data-done]) > span + span {
+  margin-left: 0.15rem;
+}
+.running {
+  color: var(--color-accent);
+}
+.chevron {
+  width: 1.4rem;
+  color: var(--color-muted);
+  transition: transform var(--transition);
+}
+.caseItem[data-open] .chevron {
+  transform: rotate(180deg);
+}
+.casePanel:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(16rem, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-2) var(--space-4) var(--space-5);
+}
+.briefing {
+  max-width: 62ch;
+}
+.place {
+  font-weight: 700;
+  color: var(--color-primary-strong);
+}
+.caseStart {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+.plan {
+  display: grid;
+  gap: 0.4rem;
+  padding-left: 1.3rem;
+  color: var(--color-muted);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* ---------- Bosqichlar ---------- */
+.stages {
+  display: flex;
+  gap: var(--space-5);
+  list-style: none;
+  color: var(--color-muted);
+  font-weight: 650;
+}
+.stages li {
+  padding-bottom: 0.35rem;
+  border-bottom: 3px solid var(--color-border);
+}
+.stages li[data-done] {
+  border-color: var(--color-primary);
+}
+.stages li[aria-current] {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+.board {
+  scroll-margin-top: var(--space-4);
+}
+.question {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: 1.3rem;
+}
+.help {
+  max-width: 72ch;
+  color: var(--color-muted);
+}
+
+/* ---------- Hujum zanjiri ---------- */
+.axis {
+  --node-w: 3.4rem;
+  --node-h: 2.1rem;
+  display: flex;
+  padding: var(--space-5) 0 var(--space-3);
+  list-style: none;
+}
+.axisBox {
+  border-block: 1px solid var(--color-border);
+}
+.axisCaption {
+  margin: 0;
+  padding-bottom: var(--space-3);
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+.axisItem {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.5rem;
+  text-align: center;
+}
+/* Halqa: ichi bo‘sh kapsula, bog‘lovchi uning chetidan kirib turadi */
+.axisNode {
+  display: grid;
+  place-items: center;
+  width: var(--node-w);
+  height: var(--node-h);
+  border: 0.25rem dashed var(--color-border-strong);
+  border-radius: 99px;
+  font-weight: 750;
+  color: var(--color-muted);
+  transition:
+    border-color 400ms ease,
+    background 400ms ease;
+}
+.axisItem[data-state='found'] .axisNode {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+.axisItem[data-state='proven'] .axisNode {
+  border-style: solid;
+  border-color: var(--color-primary);
+  background: rgb(61 214 198 / 0.14);
+  color: var(--color-text);
+}
+.axisItem[data-state='stopped'] .axisNode {
+  border-color: var(--color-border-strong);
+  text-decoration: line-through;
+}
+.axisLink {
+  position: absolute;
+  top: calc(var(--node-h) / 2 - 0.2rem);
+  left: calc(-50% + var(--node-w) / 2 - 0.55rem);
+  right: calc(50% + var(--node-w) / 2 - 0.55rem);
+  height: 0.4rem;
+}
+.axisLink::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: var(--color-primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 500ms ease;
+}
+.axisLink[data-joined]::before {
+  transform: none;
+}
+.axisItem[data-state='stopped'] .axisLink::before {
+  background: var(--color-border-strong);
+}
+.gap {
+  position: absolute;
+  inset: auto 0 0.65rem;
+  font-size: 0.78rem;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.cutIcon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.6rem;
+  height: 1.6rem;
+  translate: -50% -50%;
+  color: var(--color-accent);
+}
+.axisText {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0 0.2rem;
+  font-size: 0.88rem;
+}
+.axisTime {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.axisLabel {
+  font-weight: 650;
+}
+.axisItem[data-state='stopped'] .axisLabel {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+/* ---------- Dalillar stoli ---------- */
+.split {
+  display: grid;
+  grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr);
+  margin-top: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-strong);
+  overflow: hidden;
+}
+.index {
+  border-right: 1px solid var(--color-border);
+  list-style: none;
+}
+.index li {
+  border-bottom: 1px solid var(--color-border);
+}
+.indexItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.1rem;
+  padding: 0.5rem var(--space-3);
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.indexItem:focus-visible,
+.referenceList button:focus-visible {
+  outline-offset: -3px;
+}
+.indexItem:hover {
+  background: var(--color-surface);
+}
+.indexItem[aria-current] {
+  background: var(--color-surface-alt);
+  box-shadow: inset 0.25rem 0 var(--color-primary);
+}
+.indexIcon,
+.indexMark {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.indexIcon {
+  color: var(--color-muted);
+}
+.indexTitle {
+  flex: 1;
+  display: flex;
+  gap: 0.6rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.indexNumber {
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.indexItem:not([data-opened]) .indexName {
+  font-weight: 800;
+}
+.indexItem[data-opened]:not([aria-current]) .indexName {
+  color: var(--color-muted);
+}
+.indexName small {
+  display: block;
+  font-weight: 500;
+}
+.indexMark {
+  color: var(--color-accent);
+}
+.indexItem[data-verdict='hit'] .indexMark {
+  color: var(--color-safe);
+}
+.indexItem[data-verdict='clear'] .indexMark {
+  color: var(--color-muted);
+}
+.indexItem[data-verdict='extra'] .indexMark {
+  color: var(--color-critical);
+}
+.desk {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.deskTitle {
+  margin: 0;
+  padding: var(--space-4) var(--space-5) 0;
+  font-size: 1.05rem;
+}
+.deskTop {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  min-height: 21rem;
+  padding: var(--space-5);
+}
+.deskTop > * {
+  max-width: 44rem;
+}
+.deskFoot,
+.stageFoot,
+.modalFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.deskFoot {
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+.deskFoot > :only-child,
+.modalFoot > * {
+  margin-left: auto;
+}
+.markButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.875rem;
+  padding: 0 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.375rem;
+  background: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+.markButton svg {
+  width: 1.2rem;
+}
+.markButton:hover {
+  background: var(--color-surface-alt);
+}
+.markButton[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: rgb(255 200 87 / 0.14);
+  color: var(--color-accent);
+}
+.verdict {
+  display: flex;
+  gap: var(--space-3);
+  margin: var(--space-3) var(--space-5) 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 0.25rem solid var(--color-border-strong);
+  background: var(--color-surface);
+}
+.conclusion {
+  margin-top: var(--space-5);
+}
+.conclusion .question {
+  margin-top: 0;
+}
+.conclusion .verdict {
+  margin: 0 0 var(--space-5);
+}
+.verdict svg {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-top: 0.1rem;
+}
+.verdict p {
+  margin: 0;
+}
+.verdict p + p {
+  margin-top: var(--space-2);
+}
+.verdict[data-verdict='hit'] {
+  border-color: var(--color-safe);
+  background: var(--color-safe-bg);
+}
+.verdict[data-verdict='miss'] {
+  border-color: var(--color-risky);
+  background: var(--color-risky-bg);
+}
+.verdict[data-verdict='extra'] {
+  border-color: var(--color-critical);
+  background: var(--color-critical-bg);
+}
+.stageFoot {
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+.stageFoot p {
+  flex: 1 1 16rem;
+  margin: 0;
+  color: var(--color-muted);
+}
+.modalFoot {
+  margin-top: var(--space-4);
+}
+
+/* ---------- Tartib ---------- */
+/* clip: hidden bo‘lsa, yopishqoq dalillar ustuni ishlamaydi */
+.splitChain {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  overflow: clip;
+}
+.sequence {
+  border-right: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+.feedback {
+  margin: 0 0 var(--space-3);
+  font-weight: 650;
+}
+.feedback[data-empty] {
+  margin: 0;
+}
+.feedback[data-status='solved'] {
+  color: var(--color-safe);
+}
+.steps {
+  list-style: none;
+}
+.step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 4rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--color-border);
+}
+.stepNumber {
+  flex: none;
+  width: 1.6rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--color-muted);
+}
+.step[data-locked] .stepNumber {
+  color: var(--color-primary);
+}
+.stepText {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.stepText small {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+  font-size: 0.84rem;
+  color: var(--color-safe);
+}
+.step[data-locked] .stepText small:not(:has(svg)) {
+  color: var(--color-muted);
+}
+.stepText small[data-wrong] {
+  color: var(--color-risky);
+}
+.stepText svg {
+  width: 1rem;
+  height: 1rem;
+}
+.wrongRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+}
+.wrongRow small {
+  margin: 0;
+}
+.sourceLink {
+  min-height: 2.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--color-primary-strong);
+  font-size: 0.88rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.movers {
+  display: flex;
+  margin-left: auto;
+  gap: 0.35rem;
+}
+.movers button {
+  display: grid;
+  place-items: center;
+  width: 2.875rem;
+  height: 2.875rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.movers button:hover:not(:disabled) {
+  background: var(--color-surface-alt);
+  border-color: var(--color-primary);
+}
+.movers button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.movers svg {
+  width: 1.25rem;
+}
+.reference {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+.referenceTitle {
+  margin: 0;
+  padding: var(--space-4) var(--space-5) var(--space-3);
+}
+.referenceList {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 var(--space-5);
+  gap: 0.35rem;
+  list-style: none;
+}
+.referenceList button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 3.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: none;
+  cursor: pointer;
+}
+.referenceList button:hover {
+  background: var(--color-surface-alt);
+}
+.referenceList button[aria-current] {
+  border-color: var(--color-primary);
+  background: var(--color-surface-alt);
+}
+.referenceList svg {
+  width: 1.1rem;
+}
+.referenceName {
+  display: none;
+}
+.referenceDesk {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+/* ---------- Xulosa ---------- */
+.options {
+  margin-top: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-strong);
+  overflow: hidden;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 3.6rem;
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+  cursor: pointer;
+}
+.option + .option {
+  border-top: 1px solid var(--color-border);
+}
+.option:hover {
+  background: var(--color-surface);
+}
+.option:has(:checked) {
+  background: var(--color-surface-alt);
+  box-shadow: inset 0.25rem 0 var(--color-primary);
+}
+.option:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+.option:has(:disabled) {
+  color: var(--color-muted);
+  cursor: default;
+}
+.option input {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0;
+  appearance: none;
+  border: 2px solid var(--color-muted);
+  border-radius: 0.25rem;
+  outline: none;
+}
+.option input[type='radio'] {
+  border-radius: 50%;
+}
+.option input:checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+.option input:disabled {
+  opacity: 0.45;
+}
+.option input:checked::after {
+  content: '';
+  width: 0.75rem;
+  height: 0.4rem;
+  border: solid var(--color-on-primary);
+  border-width: 0 0 0.16rem 0.16rem;
+  transform: translateY(-0.1rem) rotate(-45deg);
+}
+.option input[type='radio']:checked::after {
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-on-primary);
+  transform: none;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 30rem);
+  justify-content: space-between;
+  align-items: end;
+  gap: var(--space-5) var(--space-6);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+.result .question {
+  margin-top: 0;
+}
+.score {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 700;
+}
+.breakdown {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+.breakdown > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem;
+}
+.breakdown dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.breakdown > div::after {
+  content: '';
+  grid-column: 1 / -1;
+  height: 0.3rem;
+  background: linear-gradient(var(--color-primary), var(--color-primary)) no-repeat 0 / var(--fill) 100% var(--color-surface-alt);
+}
+.whatIf {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  border-bottom: 1px solid var(--color-border);
+}
+.tries {
+  grid-row: 1 / 3;
+  border-right: 1px solid var(--color-border);
+  list-style: none;
+}
+.tries li + li {
+  border-top: 1px solid var(--color-border);
+}
+.tries button {
+  display: block;
+  width: 100%;
+  min-height: 3.4rem;
+  padding: var(--space-3) var(--space-4);
+  background: none;
+  border: 0;
+  text-align: left;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tries button:hover {
+  background: var(--color-surface);
+}
+.tries button:focus-visible {
+  outline-offset: -3px;
+}
+.tries button[aria-pressed='true'] {
+  background: var(--color-surface-alt);
+  box-shadow: inset 0.25rem 0 var(--color-accent);
+}
+.tries small {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: 0.15rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+.tries [data-best] {
+  color: var(--color-safe);
+}
+.outcome {
+  padding: var(--space-4) var(--space-5);
+}
+.outcome p {
+  max-width: 52ch;
+}
+.outcome .outcomeLead {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.story {
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+.story p,
+.habit p {
+  max-width: 68ch;
+  margin: 0;
+}
+.habit {
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  border-left: 0.25rem solid var(--color-primary);
+  background: rgb(61 214 198 / 0.12);
+}
+
+@media (max-width: 61.99rem) {
+  .caseRow {
+    grid-template-columns: minmax(0, 1fr) auto 1.5rem;
+    gap: var(--space-3) var(--space-4);
+  }
+  .caseName {
+    grid-column: 1 / 3;
+  }
+  .chevron {
+    grid-area: 1 / 3;
+  }
+  .caseMeta {
+    grid-area: 2 / 1;
+  }
+  .caseBest {
+    grid-area: 2 / 2;
+    justify-items: end;
+    text-align: right;
+  }
+  .splitChain {
+    grid-template-columns: 1fr;
+  }
+  .sequence {
+    border-right: 0;
+  }
+  .reference {
+    position: static;
+    border-top: 1px solid var(--color-border);
+    padding-bottom: var(--space-5);
+  }
+  .referenceName {
+    display: inline;
+  }
+}
+
+@media (max-width: 30rem) {
+  .caseBest {
+    grid-area: 3 / 1 / auto / 3;
+    justify-items: start;
+    text-align: left;
+  }
+}
+
+@media (max-width: 48rem) {
+  .casePanel:not([hidden]) {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  .split,
+  .whatIf,
+  .result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Ro‘yxat raqamli tugmalarga yig‘iladi, dalil darhol ko‘rinadi */
+  .index {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .index li {
+    border: 0;
+    box-shadow: 0 0 0 1px var(--color-border);
+  }
+  .indexItem {
+    position: relative;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0;
+  }
+  .indexItem[aria-current] {
+    box-shadow: inset 0 -0.25rem var(--color-primary);
+  }
+  .indexTitle {
+    flex: none;
+  }
+  .indexName {
+    display: none;
+  }
+  .indexMark {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+  .indexItem:not([data-opened]) .indexNumber {
+    color: var(--color-text);
+    font-weight: 800;
+  }
+  .deskTitle {
+    padding-inline: var(--space-4);
+  }
+  .deskTop {
+    min-height: 0;
+    padding: var(--space-4) var(--space-3);
+  }
+  .deskFoot {
+    padding: var(--space-3);
+  }
+  .verdict {
+    margin-inline: var(--space-3);
+  }
+  .sequence,
+  .referenceTitle,
+  .referenceList {
+    padding-inline: var(--space-4);
+  }
+  .axis:not(.axisFull) {
+    --node-w: 2.3rem;
+    --node-h: 1.7rem;
+    padding-block: var(--space-4) var(--space-2);
+  }
+  .axis:not(.axisFull) .axisLabel,
+  .axis:not(.axisFull) .gap {
+    display: none;
+  }
+  .axis:not(.axisFull) .axisTime {
+    font-size: 0.7rem;
+    line-height: 1.25;
+  }
+  .axis:not(.axisFull) .axisTime > span {
+    display: block;
+    white-space: nowrap;
+  }
+  .axis:not(.axisFull) .axisText {
+    padding: 0;
+  }
+
+  /* Xulosada zanjir pastga qarab o‘qiladi */
+  .axisFull {
+    flex-direction: column;
+    gap: 1.9rem;
+  }
+  .axisFull .axisItem {
+    grid-template-columns: var(--node-w) minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: var(--space-4);
+    text-align: left;
+  }
+  .axisFull .axisText {
+    padding: 0;
+  }
+  .axisFull .axisLink {
+    top: -2.5rem;
+    bottom: auto;
+    left: calc(var(--node-w) / 2 - 0.2rem);
+    right: auto;
+    width: 0.4rem;
+    height: 3rem;
+  }
+  .axisFull .axisLink::before {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  .axisFull .axisLink[data-joined]::before {
+    transform: none;
+  }
+  .axisFull .gap {
+    inset: 0.65rem auto auto 2.7rem;
+  }
+  .tries {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  /* Natija zanjir bilan yonma-yon ko‘rinsin, ro‘yxat pastda */
+  .outcome {
+    order: -1;
+    padding-inline: 0;
+  }
+  .story {
+    padding-inline: 0;
+  }
+  .tries {
+    grid-row: auto;
+  }
+  .deskFoot > button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 0.6rem;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+  .stageFoot > button {
+    width: 100%;
+  }
+}
+@media (max-width: 30rem) {
+  .stages {
+    gap: var(--space-4);
+  }
+}

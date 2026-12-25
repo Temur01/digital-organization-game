@@ -173,6 +173,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
     }
     if (get().recovery === 'pending') set({ recovery: 'ready' });
     set({ status: 'signedIn', email: session.user.email ?? null, userId: session.user.id });
+    useGameStore.getState().adoptOwner(session.user.id);
     await loadProfile(session);
     await syncAll();
   };

@@ -48,6 +48,8 @@
   --root-size: clamp(1rem, min(0.5vw + 0.625rem, 1.2vh + 0.44rem), 1.5rem);
   --font: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --font-display: 'Unbounded Variable', 'Manrope Variable', system-ui, sans-serif;
+  /* Faqat texnik dalil uchun: jurnal, manzil, kod */
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --transition: 180ms ease;
 }
 

@@ -48,6 +48,7 @@ export function QuizScreen() {
     [],
   );
   const finishQuiz = useGameStore((s) => s.finishQuiz);
+  const recordAnswers = useGameStore((s) => s.recordAnswers);
   const bests = useGameStore((s) => s.progress.quizBests);
 
   const start = (packId: string) => {
@@ -60,6 +61,10 @@ export function QuizScreen() {
     const r = buildQuizResult(s);
     const record = r.score > (bests?.[r.quizId] ?? 0);
     finishQuiz(r, packById(r.quizId).practice);
+    recordAnswers(
+      s.questions.map(({ question: q }) => ({ questionId: q.id, topic: q.topic, correct: !!s.answers[q.id]?.correct })),
+      !packById(r.quizId).practice,
+    );
     setResult({ result: r, record, state: s });
     setState(null);
   };
@@ -254,7 +259,7 @@ function QuizPlay({ state, setState, onFinish }: { state: QuizState; setState(s:
         >
           <div className={styles.qMeta}>
             <span className={styles.qCount}>
-              {packById(state.quizId).title} · {t.question(state.index + 1, total)}
+              {packById(state.quizId).title} · <span style={{ whiteSpace: 'nowrap' }}>{t.question(state.index + 1, total)}</span>
             </span>
             <span className={styles.topicChip}>{QUIZ_TOPICS[q.topic]}</span>
           </div>

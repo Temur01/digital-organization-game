@@ -10,7 +10,24 @@ import type { AppScreen } from '../types/models';
 import { Toasts } from '../ui/Toasts';
 import { useReducedMotion } from './hooks';
 import { isLowPowerDevice } from './device';
-import { AuthScreen, GameScreen, GroupsScreen, LeaderboardScreen, OrganizationScreen, ProfileScreen, QuizScreen, ScreenBoundary, ScreenFallback, ShootingScreen } from './lazyScreens';
+import {
+  AchievementsScreen,
+  AuthScreen,
+  CasesScreen,
+  DailyScreen,
+  GameScreen,
+  GroupsScreen,
+  HubScreen,
+  LabScreen,
+  LeaderboardScreen,
+  OrganizationScreen,
+  ProfileScreen,
+  QuizScreen,
+  ScreenBoundary,
+  ScreenFallback,
+  ShootingScreen,
+  SocScreen,
+} from './lazyScreens';
 import { useAuthStore } from './auth';
 import { audioManager, installAudioLifecycle } from '../game/audio';
 import { musicForRoom } from '../game/audio/audioConfig';
@@ -35,6 +52,12 @@ const SCREENS: Record<AppScreen, ComponentType> = {
   leaderboard: LeaderboardScreen,
   organization: OrganizationScreen,
   groups: GroupsScreen,
+  hub: HubScreen,
+  soc: SocScreen,
+  cases: CasesScreen,
+  lab: LabScreen,
+  daily: DailyScreen,
+  achievements: AchievementsScreen,
 };
 
 export function App() {
@@ -56,7 +79,8 @@ export function App() {
 
   // Fon musiqasi ekranga qarab: missiya ichida — xonaga mos (tun/kun), qolgan joyda — menyu
   const missionId = useGameStore((s) => s.mission?.missionId ?? null);
-  const music: MusicId = screen === 'playing' && missionId ? musicForRoom(MISSIONS[missionId].room) : screen === 'shooting' ? 'tense' : 'menu';
+  const music: MusicId =
+    screen === 'playing' && missionId ? musicForRoom(MISSIONS[missionId].room) : screen === 'shooting' || screen === 'soc' ? 'tense' : 'menu';
   useBackgroundMusic(music);
 
   // Tugma, tab va tanlov kartalarini bosganda yumshoq «tik» (sozlamalarda tovush o‘chirilsa — jim)

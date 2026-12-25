@@ -12,9 +12,15 @@ export interface Pose {
   arm: number;
   /** Gavdaning yon tomonga og‘ishi */
   sway: number;
+  /** Boshning yon tomonga burilishi */
+  look: number;
+  /** Yelkalarning belga nisbatan burilishi */
+  twist: number;
+  /** Og‘irlik bir oyoqdan ikkinchisiga: bel siljiydi, oyoqlar joyida */
+  shift: number;
 }
 
-export const REST: Pose = { breath: 0, headTilt: 0, nod: 0, arm: 0, sway: 0 };
+export const REST: Pose = { breath: 0, headTilt: 0, nod: 0, arm: 0, sway: 0, look: 0, twist: 0, shift: 0 };
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -62,8 +68,20 @@ export function warp(base: CharacterId, aspect: number, u: number, v: number, po
   y -= pose.breath * 0.006 * chest;
   const middle = 0.5 * aspect;
   x += (x - middle) * pose.breath * 0.012 * smooth(0.5, 0.33, v) * smooth(0.18, 0.26, v);
-  x += pose.sway * smooth(1, 0.15, v);
+  x += pose.sway * smooth(1, 0.15, v) + pose.shift * smooth(0.95, 0.5, v) * smooth(0.15, 0.45, v);
   return [x, y];
+}
+
+/** Chuqurlik bo‘yicha burilishlar: bosh bo‘yin o‘qi, yelkalar bel o‘qi atrofida. `x` — `warp` natijasi. */
+export function turn(base: CharacterId, aspect: number, x: number, v: number, z: number, pose: Pose): [number, number] {
+  const a = ANCHORS[base];
+  const head = 1 - smooth(a.neck[1] - 0.03, a.neck[1] + 0.03, v);
+  const angle = pose.look * head + pose.twist * smooth(0.52, 0.28, v);
+  if (angle === 0) return [x, z];
+  const axis = a.neck[0] * aspect;
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return [axis + (x - axis) * c + z * s, z * c - (x - axis) * s];
 }
 
 export interface Mood {
@@ -88,6 +106,9 @@ export function poseAt(t: number, seed: number, mood: Mood): Pose {
     nod: Math.sin(t * 5.6 + seed) * 0.0035 * mood.talk + Math.max(0, Math.sin(t * 2.1 + seed)) * 0.003 * mood.attention * idle,
     arm: gesture * 0.16 + (Math.sin(t * 4.3 + seed) * 0.17 + Math.sin(t * 2.6) * 0.09) * mood.talk + Math.sin(t * 12) * 0.24 * mood.greet,
     sway: Math.sin(t * 0.75 + seed) * 0.006,
+    look: look * 0.16 * idle * (1 - mood.attention * 0.8) + Math.sin(t * 1.7 + seed) * 0.07 * mood.talk,
+    twist: look * 0.06 * idle + Math.sin(t * 2.6 + seed) * 0.05 * mood.talk,
+    shift: Math.sin(t * 0.42 + seed) * 0.006,
   };
 }
 

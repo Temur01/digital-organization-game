@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { RoomDefinition } from '../../types/models';
-import { floorDepth, ROOM_HALF_W, toX, WALL_HEIGHT_M, wallY } from './space';
+import { onWall } from './kit';
+import { SUN_DIR } from './roomLight';
+import { floorDepth, ROOM_HALF_W, WALL_HEIGHT_M } from './space';
 import * as tex from './textures';
 
 interface Particle {
@@ -24,13 +26,14 @@ export class Bursts {
     this.items.push({ obj, age: 0, life, update });
   }
 
-  puff(x: number, z: number): void {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.radialGlow('255,250,240'), transparent: true, depthWrite: false, opacity: 0.5 }));
+  puff(x: number, z: number, night = false): void {
+    const strength = night ? 0.2 : 0.45;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.radialGlow('255,250,240'), color: night ? 0x5d6a8c : 0xffffff, transparent: true, depthWrite: false, opacity: strength }));
     s.position.set(x + (Math.random() - 0.5) * 0.15, 0.06, z + 0.05);
     this.add(s, 0.6, (k) => {
       s.scale.setScalar(0.12 + k * 0.35);
       s.position.y = 0.06 + k * 0.1;
-      s.material.opacity = 0.45 * (1 - k);
+      s.material.opacity = strength * (1 - k);
     });
   }
 
@@ -91,45 +94,38 @@ export function buildAtmosphere(room: RoomDefinition, scene: THREE.Scene): (t: n
   const shafts: THREE.Mesh[] = [];
 
   for (const w of windows) {
-    const x0 = toX(w.x);
-    const x1 = toX(w.x + w.width);
-    const yTop = wallY(w.y, room);
-    const yBot = wallY(w.y + w.height, room);
-    // Derazadan polga tushayotgan nur — 4 burchakli shaffof «hajm»
+    const p = onWall(w, room);
+    const top = p.cy + p.h * 0.34;
+    const bottom = p.cy - p.h / 2;
+    // Derazadan polga: quyosh nurining yuqori va pastki chegarasi orasidagi shaffof «hajm», polga yaqin so‘nadi
+    const corners = [
+      [p.cx - p.w / 2, top],
+      [p.cx + p.w / 2, top],
+      [p.cx + p.w / 2, bottom],
+      [p.cx - p.w / 2, bottom],
+    ] as const;
+    const reach = 0.86;
+    const vertices = [...corners.map(([x, y]) => [x, y, 0.02]), ...corners.map(([x, y]) => [x + SUN_DIR.x * y * reach, y * (1 - reach), SUN_DIR.z * y * reach])].flat();
     const geo = new THREE.BufferGeometry();
-    const reach = depth * 0.55;
-    const vertices = new Float32Array([x0, yTop, 0.05, x1, yTop, 0.05, x1 + 1.2, 0.02, reach, x0 + 1.2, 0.02, reach * 0.75, x0, yBot, 0.05, x1, yBot, 0.05]);
-    geo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
-    geo.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 2, 4, 2, 3]);
-    geo.computeVertexNormals();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute([...Array<number>(12).fill(1), ...Array<number>(12).fill(0)], 3));
+    geo.setIndex([0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
     const shaft = new THREE.Mesh(
       geo,
       new THREE.MeshBasicMaterial({
         color: night ? 0x8fa8ff : 0xfff1d0,
         transparent: true,
-        opacity: night ? 0.03 : 0.04,
+        opacity: night ? 0.035 : 0.045,
         depthWrite: false,
+        vertexColors: true,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
       }),
     );
+    // Odamlardan oldin chiziladi: nur ularning oyog‘i va tuflisini oqartirmaydi
+    shaft.renderOrder = -2;
     scene.add(shaft);
     shafts.push(shaft);
-
-    // Poldagi yorug‘ dog‘
-    const patch = new THREE.Mesh(
-      new THREE.PlaneGeometry(x1 - x0 + 1.4, reach * 0.7),
-      new THREE.MeshBasicMaterial({
-        map: tex.radialGlow(night ? '143,168,255' : '255,236,190'),
-        transparent: true,
-        opacity: night ? 0.12 : 0.3,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    patch.rotation.x = -Math.PI / 2;
-    patch.position.set((x0 + x1) / 2 + 0.8, 0.01, reach * 0.55);
-    scene.add(patch);
   }
 
   const count = night ? 40 : 110;
@@ -164,7 +160,7 @@ export function buildAtmosphere(room: RoomDefinition, scene: THREE.Scene): (t: n
     }
     geo.attributes.position!.needsUpdate = true;
     shafts.forEach((s, i) => {
-      (s.material as THREE.MeshBasicMaterial).opacity = (night ? 0.03 : 0.04) * (0.85 + Math.sin(t * 0.7 + i) * 0.15);
+      (s.material as THREE.MeshBasicMaterial).opacity = (night ? 0.035 : 0.045) * (0.85 + Math.sin(t * 0.7 + i) * 0.15);
     });
   };
 }

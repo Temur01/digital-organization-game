@@ -4,7 +4,7 @@ import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/Buff
 import type { Rect, RoomDefinition } from '../../types/models';
 import { toX, toZ, wallY } from './space';
 import { addGrain, GRAIN, grainOf, grained } from './surface';
-import { softShadow } from './textures';
+import { brick, brickRelief, softShadow } from './textures';
 
 /** Har kadrda chaqiriladigan animatsiya funksiyasi */
 export type Animator = (t: number, dt: number, reducedMotion: boolean) => void;
@@ -40,7 +40,8 @@ export function shadowed<T extends THREE.Object3D>(o: T, cast = true, receive = 
 }
 
 export function box(w: number, h: number, d: number, mat: THREE.Material, r = 0.02): THREE.Mesh {
-  const geo = r > 0 ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)) : new THREE.BoxGeometry(w, h, d);
+  // Kichik qirraga bitta faska yetadi: yorug‘lik tutadi, lekin uchburchaklar 5 barobar kam
+  const geo = r > 0 ? new RoundedBoxGeometry(w, h, d, r <= 0.012 ? 1 : r <= 0.03 ? 2 : 3, Math.min(r, w / 2, h / 2, d / 2)) : new THREE.BoxGeometry(w, h, d);
   return new THREE.Mesh(geo, mat);
 }
 
@@ -132,13 +133,35 @@ export function mug(color: number): Built {
 
 export const cssHex = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
 
-/** Takrorlanuvchi tekstura haqiqiy o‘lchamda: har `tile` metrda bir marta */
-export function tiledPlane(w: number, h: number, tile: number, mat: THREE.Material): THREE.Mesh {
+/** Takrorlanuvchi tekstura haqiqiy o‘lchamda: `tile` metrda bir marta; `turn` — naqsh burilishi (rad) */
+export function tiledPlane(w: number, h: number, tile: number | readonly [number, number], mat: THREE.Material, turn = 0): THREE.Mesh {
   const geo = new THREE.PlaneGeometry(w, h);
+  const [tw, th] = typeof tile === 'number' ? [tile, tile] : tile;
   const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / tile, (uv.getY(i) * h) / tile);
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  for (let i = 0; i < uv.count; i++) {
+    const x = uv.getX(i) * w;
+    const y = uv.getY(i) * h;
+    uv.setXY(i, (x * c + y * s) / tw, (y * c - x * s) / th);
+  }
   return new THREE.Mesh(geo, mat);
 }
+
+/** Rom: to‘rtta yog‘och yoki metall planka, ichi bo‘sh (surat ichkarida yotadi) */
+export function pictureFrame(w: number, h: number, wide: number, deep: number, mat: THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const upright = box(wide, h + wide * 2, deep, mat, 0.006);
+    upright.position.set(s * (w / 2 + wide / 2), 0, deep / 2 - 0.01);
+    const rail = box(w, wide, deep, mat, 0.006);
+    rail.position.set(0, s * (h / 2 + wide / 2), deep / 2 - 0.01);
+    g.add(upright, rail);
+  }
+  return g;
+}
+
+export const brickMaterial = (night: boolean) => std(0xffffff, 0.92, 0, { map: brick(night ? '#5d4440' : '#ab5d43'), bumpMap: brickRelief(), bumpScale: 3 });
 
 /** Jihoz polda «suzib» turmasligi uchun ostidagi yumshoq soya */
 export function contactShadow(rect: Rect, room: RoomDefinition): THREE.Mesh {
@@ -154,8 +177,21 @@ export function contactShadow(rect: Rect, room: RoomDefinition): THREE.Mesh {
 
 const isPlain = (m: THREE.Material): m is THREE.MeshStandardMaterial => {
   const s = m as THREE.MeshStandardMaterial;
-  return m.type === 'MeshStandardMaterial' && !s.map && !s.emissiveMap && !s.transparent && s.emissive.getHex() === 0;
+  return m.type === 'MeshStandardMaterial' && !s.map && !s.bumpMap && !s.emissiveMap && !s.transparent && s.emissive.getHex() === 0;
 };
+
+const tint = new THREE.Color();
+
+/** Tola detalning eng uzun tomoni bo‘ylab yotadi, har bir detalda naqsh boshqa joydan boshlanadi */
+function grainFrame(geometry: THREE.BufferGeometry, matrix: THREE.Matrix4): [axis: number, shift: number] {
+  geometry.computeBoundingBox();
+  const size = geometry.boundingBox!.getSize(new THREE.Vector3());
+  const longest = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+  const e = new THREE.Vector3().setFromMatrixColumn(matrix, longest);
+  const axis = Math.abs(e.x) >= Math.abs(e.y) && Math.abs(e.x) >= Math.abs(e.z) ? 0 : Math.abs(e.y) >= Math.abs(e.z) ? 1 : 2;
+  const at = new THREE.Vector3().setFromMatrixPosition(matrix);
+  return [axis, Math.abs(at.x * 7.13 + at.y * 3.71 + at.z * 5.37) % 10];
+}
 
 /**
  * Qimirlamaydigan qismlarni birlashtiradi: rang uchlarga yoziladi, yuzlab chizish chaqiruvi o‘rniga bir nechtasi qoladi.
@@ -176,17 +212,30 @@ export function mergeStatic<T extends THREE.Object3D>(root: T): T {
     geometry.setAttribute('normal', source.getAttribute('normal'));
     const count = geometry.getAttribute('position').count;
     const colors = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) m.color.toArray(colors, i * 3);
-    geometry.setAttribute('grain', new THREE.BufferAttribute(new Float32Array(count).fill(grainOf(m)), 1));
+    const own = m.vertexColors ? source.getAttribute('color') : null;
+    for (let i = 0; i < count; i++) {
+      tint.copy(m.color);
+      if (own) tint.setRGB(tint.r * own.getX(i), tint.g * own.getY(i), tint.b * own.getZ(i));
+      tint.toArray(colors, i * 3);
+    }
+    const kind = grainOf(m);
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toRoot, mesh.matrixWorld));
+    const toRootMesh = new THREE.Matrix4().multiplyMatrices(toRoot, mesh.matrixWorld);
+    const [axis, shift] = kind === GRAIN.plain ? [0, 0] : grainFrame(geometry, toRootMesh);
+    const grain = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) grain.set([kind, axis, shift], i * 3);
+    geometry.setAttribute('grain', new THREE.BufferAttribute(grain, 3));
+    geometry.applyMatrix4(toRootMesh);
     const bucket = buckets.get(key) ?? { sample: mesh, geometries: [], meshes: [] };
     bucket.geometries.push(geometry);
     bucket.meshes.push(mesh);
     buckets.set(key, bucket);
   });
   for (const { sample, geometries, meshes } of buckets.values()) {
-    if (meshes.length < 2 && grainOf(sample.material as THREE.Material) === GRAIN.plain) continue;
+    if (meshes.length < 2 && grainOf(sample.material as THREE.Material) === GRAIN.plain) {
+      geometries.forEach((g) => g.dispose());
+      continue;
+    }
     const from = sample.material as THREE.MeshStandardMaterial;
     const merged = new THREE.Mesh(
       mergeGeometries(geometries),

@@ -579,18 +579,20 @@
   align-items: start;
 }
 .nextCard {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-5);
   margin-bottom: var(--space-6);
   padding: var(--space-5);
   border: 1px solid rgb(61 214 198 / 0.45);
   border-radius: 24px;
-  background: radial-gradient(40rem 16rem at 0% 0%, rgb(61 214 198 / 0.24), transparent 70%), linear-gradient(120deg, rgb(24 40 66 / 0.96), rgb(20 26 52 / 0.96));
+  background:
+    radial-gradient(40rem 16rem at 0% 0%, rgb(61 214 198 / 0.24), transparent 70%), linear-gradient(120deg, rgb(24 40 66 / 0.96), rgb(20 26 52 / 0.96));
   box-shadow: var(--shadow);
 }
 .nextIcon {
+  flex: none;
   display: grid;
   place-items: center;
   width: 6rem;
@@ -1116,6 +1118,7 @@
   display: inline-block;
 }
 .bonusChip {
+  flex: none;
   margin-left: auto;
   padding: 2px 10px;
   border-radius: 999px;
@@ -1159,10 +1162,6 @@
   margin-top: var(--space-5);
   font-size: 0.85rem;
   color: var(--color-muted);
-}
-.controlsTitle {
-  font-weight: 800;
-  color: var(--color-text);
 }
 .control {
   display: inline-flex;
@@ -1503,6 +1502,14 @@
 }
 
 /* ================= Moslashuvchanlik ================= */
+/* Rasm chapda turganda belgi ham chapda — ismni yopmasin */
+@media (max-width: 1023px) {
+  .selectedTag {
+    right: auto;
+    left: var(--space-3);
+    z-index: 1;
+  }
+}
 /* To‘rt qahramon bir qatorda: rasm yuqorida, ma’lumot pastda */
 @media (min-width: 1024px) {
   .characterGroup {
@@ -1636,8 +1643,12 @@
   }
 }
 /* Matn 150% bo‘lsa ham karta ekrandan chiqmasin */
-.nextBody,
+.nextBody {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
 .nextActions {
+  flex: 0 1 auto;
   min-width: 0;
 }
 .nextBody h2 {
@@ -1754,11 +1765,27 @@
   .stickyBar {
     border-radius: 24px;
   }
+  /* Telefonda panel bitta qator: tanlov kartaning o‘zida ko‘rinadi, matn ekran o‘quvchi uchun qoladi */
+  .stickyBar:has(.stickyChosen) {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
   .stickyChosen {
-    margin-left: 0;
-    width: 100%;
-    text-align: center;
-    order: -1;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stickyBar:has(.stickyChosen) > button {
+    padding-inline: var(--space-3);
+  }
+  .stickyBar:has(.stickyChosen) > .ctaBig {
+    flex: 1 1 11rem;
+    min-width: 0;
+    font-size: 1rem;
+    white-space: normal;
   }
   .statRow {
     grid-template-columns: repeat(3, minmax(0, 1fr));

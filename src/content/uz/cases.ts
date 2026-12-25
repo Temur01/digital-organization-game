@@ -1,0 +1,126 @@
+import type { CasePhase, EvidenceVerdict } from '../../cases/engine';
+import type { EvidenceKind } from '../../cases/types';
+
+const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+
+/** 2026-04-12T10:05 */
+export const stepDay = (at: string) => `${Number(at.slice(8, 10))}-${MONTHS[Number(at.slice(5, 7)) - 1]}`;
+export const stepClock = (at: string) => at.slice(11);
+
+export const cases = {
+  title: 'Kiber tergov',
+  lead: 'Hujum allaqachon sodir bo‘lgan. Dalillarni o‘qing, voqealarni tartibga soling va zanjir qayerda uzilishi mumkinligini toping.',
+  back: 'Ishlar ro‘yxati',
+  list: {
+    label: 'Tergov ishlari',
+    meta: (level: string, minutes: number) => `${level}, ${minutes} daqiqa`,
+    difficulty: { 1: 'Oson', 2: 'O‘rta', 3: 'Murakkab' },
+    best: (score: number) => `Rekord: ${score} ball`,
+    fresh: 'Yangi ish',
+    running: 'Davom etmoqda',
+    links: (n: number) => `${n} halqa`,
+    start: 'Ishni ochish',
+    again: 'Qayta tergov qilish',
+    resume: 'Davom ettirish',
+    restart: 'Boshidan boshlash',
+    plan: ['Dalillarni ajrating', 'Voqealarni tartiblang', 'Sabab va chorani toping'],
+  },
+  stages: { evidence: 'Dalillar', chain: 'Zanjir', conclusion: 'Xulosa' },
+  stageOf: { evidence: 0, review: 0, chain: 1, root: 2, measures: 2, debrief: 3 } satisfies Record<CasePhase, number>,
+  stagesLabel: 'Tergov bosqichlari',
+  axis: {
+    label: 'Hujum zanjiri',
+    node: (n: number) => `${n}-halqa`,
+    state: { empty: 'noma’lum', found: 'dalili bor, joyi aniqlanmagan', proven: 'isbotlandi', stopped: 'bu halqa yuz bermasdi' },
+    gap: { minute: (n: number) => `${n} daqiqa`, hour: (n: number) => `${n} soat`, day: (n: number) => `${n} kun` },
+    caption: {
+      evidence: (n: number) => `Bu hujum ${n} ta qadamdan iborat. To‘g‘ri topilgan dalillar halqalarni birma-bir yoritadi.`,
+      review: (found: number, n: number) => `${n} halqadan ${found} tasining dalili topildi. Endi ularning vaqti va joyini aniqlash kerak.`,
+      chain: (proven: number, n: number) => `${n} halqadan ${proven} tasining joyi isbotlandi.`,
+      done: 'Hujum boshidan oxirigacha tiklandi.',
+    },
+  },
+  email: { from: 'Kimdan:', to: 'Kimga:', at: 'Vaqt:' },
+  evidence: {
+    title: 'Qaysi dalillar hujumni ko‘rsatadi?',
+    help: 'Hujum qadamini yoki unga yo‘l ochgan holatni ko‘rsatadigan dalillarni belgilang. Oddiy ish yozuvi, mish-mish yoki birovni oqlaydigan hujjat kerak emas.',
+    list: 'Dalillar ro‘yxati',
+    kind: {
+      log: 'Jurnal',
+      email: 'Xat',
+      chat: 'Yozishma',
+      note: 'Suhbat',
+      photo: 'Surat',
+      form: 'Hujjat',
+      table: 'Qaydlar',
+      chart: 'Hisobot',
+    } satisfies Record<EvidenceKind, string>,
+    item: (n: number, title: string) => `${n}-dalil. ${title}`,
+    unread: 'ochilmagan',
+    markedState: 'belgilangan',
+    mark: 'Hujumga aloqador',
+    marked: 'Belgilandi',
+    next: 'Keyingi dalil',
+    progress: (opened: number, total: number, marked: number) => `${total} tadan ${opened} tasi ochildi, ${marked} tasi belgilandi`,
+    submit: 'Dalillarni topshirish',
+    needMark: 'Topshirish uchun kamida bitta dalilni belgilang.',
+    unreadLeft: (n: number) => `Yana ${n} ta dalil ochilmagan. Baribir topshirish mumkin.`,
+    reviewTitle: (hits: number, total: number) => `${total} ta kerakli dalildan ${hits} tasini topdingiz`,
+    reviewHelp: (extra: number) =>
+      extra
+        ? `Ortiqcha belgilar: ${extra} ta, har biri bitta topilgan dalilning balini yo‘qqa chiqaradi. Har bir dalilning izohini o‘qing.`
+        : 'Ortiqcha belgi yo‘q. Har bir dalilning izohini o‘qing, muhim joylari ajratib ko‘rsatilgan.',
+    verdict: { hit: 'To‘g‘ri topildi', miss: 'O‘tkazib yuborildi', extra: 'Ortiqcha belgilandi', clear: 'To‘g‘ri chetda qoldi' } satisfies Record<
+      EvidenceVerdict,
+      string
+    >,
+    toChain: 'Zanjirni tuzishga o‘tish',
+  },
+  chain: {
+    title: 'Hujum qanday ketma-ketlikda bo‘lgan?',
+    help: 'Qadamlarni eng ertasidan boshlab joylang. Vaqtlar dalillarda yozilgan.',
+    order: 'Hujum qadamlari',
+    up: (text: string) => `Yuqoriga: ${text}`,
+    down: (text: string) => `Pastga: ${text}`,
+    moved: (text: string, n: number) => `${text}. Endi ${n}-o‘rinda`,
+    locked: 'Joyi to‘g‘ri',
+    wrong: 'Joyi boshqa',
+    source: (n: number) => `${n}-dalilga qarang`,
+    check: 'Tartibni tekshirish',
+    tries: (left: number) => (left === 1 ? 'Oxirgi urinish' : `${left} ta urinish qoldi`),
+    worth: (points: number) => `To‘g‘ri tartib: ${points} ball`,
+    partial: (right: number, total: number) => `${total} ta qadamdan ${right} tasi o‘z joyida. Joyi to‘g‘ri qadamlar qotirildi, qolganlarini ko‘chiring.`,
+    solved: (points: number) => `Zanjir to‘liq tiklandi. ${points} ball.`,
+    revealed: 'Urinishlar tugadi. Voqealar mana shu tartibda bo‘lgan.',
+    toRoot: 'Xulosaga o‘tish',
+    reference: 'Dalillar',
+    pick: 'Dalilni tanlang',
+    close: 'Yopish',
+  },
+  root: { submit: 'Sababni tasdiqlash' },
+  measures: {
+    right: 'Asosiy sabab topildi',
+    wrong: 'Asosiy sabab boshqa',
+    title: 'Qaysi ikki chora zanjirni eng yaxshi uzadi?',
+    help: 'Ikkitasini tanlang. Ba’zilari yaxshi eshitiladi, lekin hujumga ta’sir qilmaydi.',
+    count: (n: number) => `${n} / 2 tanlandi`,
+    submit: 'Ishni yopish',
+  },
+  debrief: {
+    title: 'Ish yopildi',
+    score: (n: number) => `${n} / 100 ball`,
+    parts: { evidence: 'Dalillar', chain: 'Zanjir', root: 'Asosiy sabab', measures: 'Choralar' },
+    breakdown: 'Ballar taqsimoti',
+    whatIf: 'Qaysi halqa uzilsa, hujum to‘xtardi?',
+    whatIfHelp: 'Chorani bosing va zanjirga qarang.',
+    best: 'Samarali',
+    weak: 'Yetarli emas',
+    picked: 'Siz tanlagan',
+    noCut: 'Bu chora bilan hujum oxirigacha yetib borardi.',
+    cutAt: (n: number, text: string) => `Zanjir ${n}-halqada uzilardi: «${text}» bosqichi bo‘lmasdi.`,
+    story: 'Nima bo‘ldi',
+    habit: 'Ertadan boshlab',
+    again: 'Qayta tergov qilish',
+    toList: 'Boshqa ish tanlash',
+  },
+} as const;
