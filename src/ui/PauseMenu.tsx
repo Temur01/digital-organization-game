@@ -4,6 +4,7 @@ import { ui } from '../content/uz/ui';
 import { Button } from './Button';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Modal } from './Modal';
+import { PlayGuide } from './PlayGuide';
 import { SettingsPanel } from './SettingsPanel';
 import styles from './ui.module.css';
 
@@ -15,6 +16,7 @@ interface PauseMenuProps {
 
 export function PauseMenu({ onResume, onRestart, onExit }: PauseMenuProps) {
   const [view, setView] = useState<'menu' | 'settings'>('menu');
+  const [guide, setGuide] = useState(false);
   const [confirm, setConfirm] = useState<'restart' | 'exit' | null>(null);
   useEffect(() => void playGameAudio({ type: 'ui', action: 'menuOpen' }), []);
 
@@ -27,6 +29,9 @@ export function PauseMenu({ onResume, onRestart, onExit }: PauseMenuProps) {
           </Button>
           <Button variant="secondary" onClick={() => setConfirm('restart')}>
             {ui.pause.restart}
+          </Button>
+          <Button variant="secondary" onClick={() => setGuide(true)}>
+            {ui.guide.open}
           </Button>
           <Button variant="secondary" onClick={() => setView('settings')}>
             {ui.pause.settings}
@@ -45,6 +50,7 @@ export function PauseMenu({ onResume, onRestart, onExit }: PauseMenuProps) {
           </div>
         </>
       )}
+      {guide && <PlayGuide onClose={() => setGuide(false)} />}
       {confirm === 'restart' && (
         <ConfirmDialog title={ui.pause.restartConfirmTitle} text={ui.pause.restartConfirmText} onCancel={() => setConfirm(null)} onConfirm={onRestart} />
       )}

@@ -3,10 +3,13 @@
 A browser game that teaches digital hygiene to employees (MVP). Built with React, TypeScript, and Three.js; package manager — Bun.
 Every attack is simulated: gameplay contains no real malicious files, external links, credential inputs, or network requests (the optional account form is the only exception).
 
-The current version includes 14 missions, a 36-question knowledge quiz, a leaderboard, and optional accounts/profiles.
+The current version includes 14 missions, five knowledge quizzes (65 questions and 16 true/false statements), a leaderboard, and optional accounts/profiles.
 
 - Architecture and development rules: [`CLAUDE.md`](CLAUDE.md).
 - Original product specification: [`docs/MVP-SPEC.md`](docs/MVP-SPEC.md). Some decisions there (PixiJS, 3 missions, magic link) are outdated; the code and README are authoritative.
+- Current feature notes: [`docs/features/README.md`](docs/features/README.md) — characters and NPC appearance, mission chapters, room rendering, and player guidance.
+- UX issue and fix proposals: [`docs/UI-UX-PROBLEMS-AND-SOLUTIONS.md`](docs/UI-UX-PROBLEMS-AND-SOLUTIONS.md).
+- Project optimization review: [`docs/PROJECT-OPTIMIZATION.md`](docs/PROJECT-OPTIMIZATION.md).
 
 ## Getting started
 
@@ -56,7 +59,7 @@ Sign-in flow: register (name, position, email, password) or sign in with email +
 
 ## Knowledge quiz
 
-`src/content/quiz/questions.ts` contains 36 scenario-based questions: 24 based on the "Digital hygiene for public servants" (2025) handbook and 12 based on missions 9–14. Each session picks 10 random questions; consecutive correct answers earn a bonus (10 → 18 points), and "50/50" can be used once. Every question shows an explanation and its source (handbook section or mission).
+`src/content/quiz/questions.ts` contains 65 scenario-based questions: 24 based on the "Digital hygiene for public servants" (2025) handbook, 12 based on missions 9–14, and 29 additional practice scenarios. `packs.ts` groups them into five quizzes: mixed, three themed ones, and the true/false practice (`myths.ts`), which does not count toward the leaderboard. Each session picks 10 random questions; consecutive correct answers earn a bonus (10 → 18 points), and "50/50" can be used once. Every question shows an explanation and its source.
 
 ## Organization customization
 
@@ -126,11 +129,12 @@ Original art lives in `src/assets/`; the game uses optimized copies from `src/as
 
 | File | Source | Purpose |
 |---|---|---|
-| `bek.png`, `guli.png` | `heros.png` | Idle pose (UI and scene) |
-| `bek-walk.png`, `guli-walk.png` | `download.png`, `qiz.png` | Walk cycle: 8 frames, facing right |
-| `aziz-walk.png`, `malika-walk.png` | — | Walk cycles for Aziz and Malika |
-| `colleague-man.png`, `colleague-woman.png` | `collegue.png` | Idle pose of Aziz and Malika; base figures for colleagues |
+| `bek.webp`, `guli.webp` | `heros.png` | Idle pose (UI and scene) |
+| `bek-walk.webp`, `guli-walk.webp` | `download.png`, `qiz.png` | Walk cycle: 8 frames, facing right |
+| `aziz-walk.webp`, `malika-walk.webp` | — | Walk cycles for Aziz and Malika |
+| `colleague-man.webp`, `colleague-woman.webp` | `collegue.png` | Idle pose of Aziz and Malika; base figures for colleagues |
 
+- The game loads the WebP files; the PNG files next to them are the lossless originals. After changing a PNG, export it again as WebP (quality 90, lossless alpha).
 - Walk sheets are split into frames at runtime (`src/game/three/spriteSheet.ts`): figures are detected, stray specks are cleaned up, and frames are aligned by feet and body. If a new sheet uses the same format (horizontal row, transparent background), replacing the file is enough.
 - Colleagues are the four base figures recoloured at runtime with their own outfits and accessories (`src/game/wardrobe.ts`); source images are never modified.
 - `faceX` in `src/content/characters.ts` is the face center for avatars (0–1).

@@ -279,7 +279,14 @@ function GameView({ mission, state }: { mission: Mission; state: MissionRuntimeS
           }}
         />
       )}
-      {guideOpen && <PlayGuide onClose={() => updateSettings({ guideSeen: true })} />}
+      {guideOpen && (
+        <PlayGuide
+          onClose={() => {
+            updateSettings({ guideSeen: true });
+            pushToast(ui.guide.closedHint);
+          }}
+        />
+      )}
       {state.phase === 'paused' && (
         <PauseMenu onResume={() => dispatch({ type: 'RESUME' })} onRestart={() => dispatch({ type: 'RESTART' })} onExit={exitMission} />
       )}

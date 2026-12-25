@@ -6,7 +6,7 @@ import { useGameStore } from '../app/store';
 import { leaderboard as t } from '../content/uz/extra';
 import { supabase, type LeaderboardRow } from '../lib/supabase';
 import { Button } from '../ui/Button';
-import styles from './aux.module.css';
+import styles from './extra.module.css';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 

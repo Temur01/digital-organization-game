@@ -59,7 +59,8 @@ export function zoneOf(base: CharacterId, v: number, h: number, s: number, l: nu
       return v > 0.42 && v < 0.94 && h > 18 && h < 50 && s < 0.6 && l > 0.24 ? 'bottom' : null;
     case 'malika':
       if (cream && v > 0.17 && v < 0.5) return 'top';
-      return v > 0.34 && v < 0.95 && h > 85 && h < 185 ? 'bottom' : null;
+      // Yurish varag‘ida shim soyalari kulrangga yaqin: faqat tusga emas, past xromaga ham qaraymiz
+      return v > 0.34 && v < 0.95 && ((h > 58 && h < 200) || (v > 0.46 && chroma < 0.07)) && l < 0.62 ? 'bottom' : null;
     case 'bek':
       if (cream && v > 0.15 && v < 0.5) return 'top';
       if (blue && v > 0.17) return v < 0.445 ? 'inner' : v < 0.95 ? 'bottom' : null;

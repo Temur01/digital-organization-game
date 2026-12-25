@@ -43,6 +43,8 @@ export const officeRoom: RoomDefinition = {
     { kind: 'desk', rect: { x: 660, y: 380, width: 200, height: 64 }, solid: true },
     { kind: 'olive', rect: { x: 55, y: 430, width: 50, height: 75 }, solid: true },
     { kind: 'monstera', rect: { x: 878, y: 245, width: 44, height: 65 }, solid: true },
+    { kind: 'bin', rect: { x: 588, y: 300, width: 22, height: 18 }, solid: true },
+    { kind: 'coatRack', rect: { x: 782, y: 178, width: 28, height: 22 }, solid: true },
   ],
 };
 
@@ -74,6 +76,8 @@ export const lobbyRoom: RoomDefinition = {
     { kind: 'chair', rect: { x: 820, y: 400, width: 40, height: 26 } },
     { kind: 'sofa', rect: { x: 600, y: 462, width: 200, height: 55 }, solid: true },
     { kind: 'olive', rect: { x: 336, y: 205, width: 48, height: 65 }, solid: true },
+    { kind: 'curtains', rect: { x: 370, y: 25, width: 200, height: 105 } },
+    { kind: 'bin', rect: { x: 716, y: 262, width: 22, height: 18 }, solid: true },
   ],
 };
 
@@ -118,6 +122,9 @@ export const nightOfficeRoom: RoomDefinition = {
     { kind: 'floorLamp', rect: { x: 480, y: 205, width: 30, height: 24 }, solid: true },
     { kind: 'armchair', rect: { x: 540, y: 200, width: 60, height: 44 }, solid: true },
     { kind: 'monstera', rect: { x: 55, y: 430, width: 50, height: 75 }, solid: true },
+    { kind: 'sconce', rect: { x: 362, y: 40, width: 10, height: 60 } },
+    { kind: 'sconce', rect: { x: 778, y: 40, width: 10, height: 60 } },
+    { kind: 'bin', rect: { x: 418, y: 300, width: 22, height: 18 }, solid: true },
   ],
 };
 
@@ -149,6 +156,8 @@ export const coffeeRoom: RoomDefinition = {
     { kind: 'rug', rect: { x: 300, y: 385, width: 220, height: 130 } },
     { kind: 'monstera', rect: { x: 45, y: 440, width: 50, height: 70 }, solid: true },
     { kind: 'olive', rect: { x: 878, y: 440, width: 50, height: 70 }, solid: true },
+    { kind: 'curtains', rect: { x: 330, y: 30, width: 150, height: 95 } },
+    { kind: 'bin', rect: { x: 604, y: 182, width: 22, height: 18 }, solid: true },
   ],
 };
 
@@ -175,6 +184,8 @@ export const meetingRoom: RoomDefinition = {
     { kind: 'planter', rect: { x: 60, y: 178, width: 60, height: 26 }, solid: true },
     { kind: 'monstera', rect: { x: 40, y: 430, width: 50, height: 80 }, solid: true },
     { kind: 'olive', rect: { x: 880, y: 420, width: 50, height: 80 }, solid: true },
+    { kind: 'curtains', rect: { x: 265, y: 30, width: 165, height: 95 } },
+    { kind: 'sideboard', rect: { x: 700, y: 176, width: 150, height: 26 }, solid: true },
   ],
 };
 
@@ -203,6 +214,8 @@ export const financeRoom: RoomDefinition = {
     { kind: 'planter', rect: { x: 330, y: 178, width: 140, height: 26 }, solid: true },
     { kind: 'olive', rect: { x: 878, y: 430, width: 50, height: 75 }, solid: true },
     { kind: 'cabinet', rect: { x: 40, y: 160, width: 70, height: 100 }, solid: true },
+    { kind: 'curtains', rect: { x: 300, y: 30, width: 200, height: 95 } },
+    { kind: 'bin', rect: { x: 782, y: 290, width: 22, height: 18 }, solid: true },
   ],
 };
 
@@ -275,6 +288,8 @@ export const cafeRoom: RoomDefinition = {
     { kind: 'sofa', rect: { x: 760, y: 462, width: 170, height: 55 }, solid: true },
     { kind: 'floorLamp', rect: { x: 890, y: 400, width: 30, height: 26 }, solid: true },
     { kind: 'monstera', rect: { x: 45, y: 300, width: 50, height: 70 }, solid: true },
+    { kind: 'curtains', rect: { x: 60, y: 30, width: 390, height: 100 } },
+    { kind: 'sconce', rect: { x: 925, y: 20, width: 10, height: 60 } },
   ],
 };
 
@@ -291,7 +306,7 @@ export const loungeRoom: RoomDefinition = {
     { side: 'right', kind: 'art', z: 3.8, width: 2.6 },
   ],
   decor: [
-    { kind: 'window', rect: { x: 90, y: 30, width: 200, height: 95 } },
+    { kind: 'window', rect: { x: 70, y: 30, width: 200, height: 95 } },
     { kind: 'mossWall', rect: { x: 520, y: 26, width: 230, height: 84 } },
     { kind: 'clock', rect: { x: 838, y: 14, width: 46, height: 46 } },
     { kind: 'bookcase', rect: { x: 800, y: 172, width: 130, height: 24 }, solid: true },
@@ -305,6 +320,8 @@ export const loungeRoom: RoomDefinition = {
     { kind: 'pendant', rect: { x: 185, y: 292, width: 20, height: 20 } },
     { kind: 'monstera', rect: { x: 45, y: 430, width: 50, height: 75 }, solid: true },
     { kind: 'olive', rect: { x: 438, y: 180, width: 46, height: 60 }, solid: true },
+    { kind: 'curtains', rect: { x: 70, y: 30, width: 200, height: 95 } },
+    { kind: 'sideboard', rect: { x: 100, y: 176, width: 180, height: 26 }, solid: true },
   ],
 };
 
@@ -324,7 +341,7 @@ export const archiveRoom: RoomDefinition = {
     { kind: 'archiveShelf', rect: { x: 440, y: 172, width: 155, height: 24 }, solid: true },
     { kind: 'archiveShelf', rect: { x: 607, y: 172, width: 155, height: 24 }, solid: true },
     { kind: 'archiveShelf', rect: { x: 774, y: 172, width: 155, height: 24 }, solid: true },
-    { kind: 'window', rect: { x: 120, y: 30, width: 125, height: 95 } },
+    { kind: 'window', rect: { x: 112, y: 30, width: 118, height: 95 } },
     { kind: 'clock', rect: { x: 370, y: 48, width: 46, height: 46 } },
     { kind: 'cabinet', rect: { x: 40, y: 160, width: 70, height: 100 }, solid: true },
     { kind: 'desk', rect: { x: 150, y: 280, width: 230, height: 64 }, solid: true },
@@ -333,6 +350,8 @@ export const archiveRoom: RoomDefinition = {
     { kind: 'table', rect: { x: 690, y: 385, width: 170, height: 44 }, solid: true },
     { kind: 'rug', rect: { x: 400, y: 390, width: 240, height: 115 } },
     { kind: 'olive', rect: { x: 50, y: 430, width: 50, height: 75 }, solid: true },
+    { kind: 'bin', rect: { x: 388, y: 300, width: 22, height: 18 }, solid: true },
+    { kind: 'curtains', rect: { x: 112, y: 30, width: 118, height: 95 } },
   ],
 };
 
@@ -361,6 +380,9 @@ export const entranceRoom: RoomDefinition = {
     { kind: 'sofa', rect: { x: 735, y: 458, width: 185, height: 55 }, solid: true },
     { kind: 'olive', rect: { x: 878, y: 330, width: 46, height: 65 }, solid: true },
     { kind: 'monstera', rect: { x: 45, y: 430, width: 50, height: 75 }, solid: true },
+    { kind: 'sconce', rect: { x: 375, y: 40, width: 10, height: 60 } },
+    { kind: 'sconce', rect: { x: 660, y: 40, width: 10, height: 60 } },
+    { kind: 'bin', rect: { x: 340, y: 290, width: 22, height: 18 }, solid: true },
   ],
 };
 
@@ -408,6 +430,8 @@ export const homeRoom: RoomDefinition = {
     { kind: 'armchair', rect: { x: 820, y: 345, width: 58, height: 50 }, solid: true },
     { kind: 'monstera', rect: { x: 48, y: 430, width: 50, height: 75 }, solid: true },
     { kind: 'olive', rect: { x: 350, y: 180, width: 46, height: 60 }, solid: true },
+    { kind: 'curtains', rect: { x: 350, y: 25, width: 180, height: 105 } },
+    { kind: 'sideboard', rect: { x: 590, y: 176, width: 180, height: 26 }, solid: true },
   ],
 };
 
@@ -447,6 +471,7 @@ export const labRoom: RoomDefinition = {
     { kind: 'rug', rect: { x: 400, y: 375, width: 200, height: 130 } },
     { kind: 'armchair', rect: { x: 800, y: 430, width: 58, height: 50 }, solid: true },
     { kind: 'olive', rect: { x: 880, y: 330, width: 46, height: 65 }, solid: true },
+    { kind: 'bin', rect: { x: 620, y: 292, width: 22, height: 18 }, solid: true },
   ],
 };
 
@@ -477,5 +502,6 @@ export const stationRoom: RoomDefinition = {
     { kind: 'suitcase', rect: { x: 590, y: 455, width: 34, height: 26 }, solid: true },
     { kind: 'suitcase', rect: { x: 375, y: 400, width: 30, height: 24 }, solid: true },
     { kind: 'olive', rect: { x: 48, y: 430, width: 48, height: 75 }, solid: true },
+    { kind: 'bin', rect: { x: 545, y: 182, width: 22, height: 18 }, solid: true },
   ],
 };

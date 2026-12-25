@@ -14,7 +14,7 @@ export interface Frame {
   contentHeight: number;
 }
 
-interface Component {
+export interface Component {
   minX: number;
   minY: number;
   maxX: number;
@@ -71,6 +71,67 @@ function components(data: Uint8ClampedArray, w: number, h: number, minArea: numb
       }
     }
     if (pixels.length >= minArea) out.push({ minX, minY, maxX, maxY, area: pixels.length, pixels: Int32Array.from(pixels) });
+  }
+  return out;
+}
+
+function fromPixels(pixels: number[], w: number): Component {
+  const c = { minX: Infinity, minY: Infinity, maxX: -1, maxY: -1, area: pixels.length, pixels: Int32Array.from(pixels) };
+  for (const p of pixels) {
+    const x = p % w;
+    const y = (p - x) / w;
+    c.minX = Math.min(c.minX, x);
+    c.maxX = Math.max(c.maxX, x);
+    c.minY = Math.min(c.minY, y);
+    c.maxY = Math.max(c.maxY, y);
+  }
+  return c;
+}
+
+/** Eng katta bog‘langan qism va undan ajralib qolgan piksellar */
+function largestPiece(pixels: number[], w: number): [number[], number[]] {
+  const rest = new Set(pixels);
+  let best: number[] = [];
+  for (const start of pixels) {
+    if (!rest.has(start)) continue;
+    const piece: number[] = [];
+    const stack = [start];
+    rest.delete(start);
+    while (stack.length > 0) {
+      const p = stack.pop()!;
+      piece.push(p);
+      for (const d of [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]) if (rest.delete(p + d)) stack.push(p + d);
+    }
+    if (piece.length > best.length) best = piece;
+  }
+  const kept = new Set(best);
+  return [best, pixels.filter((p) => !kept.has(p))];
+}
+
+/**
+ * Yonma-yon pozalarning poyabzali tegib qolsa, ikki figura bitta komponent bo‘lib chiqadi (kadrda «egizak» paydo bo‘ladi).
+ * Kadr yetishmasa, eng keng komponent o‘rtasidagi eng siyrak ustundan ikkiga bo‘linadi.
+ */
+export function splitTouching(figures: Component[], w: number, expected: number): Component[] {
+  const out = [...figures];
+  while (out.length > 0 && out.length < expected) {
+    const widths = out.map((c) => c.maxX - c.minX + 1);
+    const median = [...widths].sort((a, b) => a - b)[Math.floor(widths.length / 2)]!;
+    const at = widths.indexOf(Math.max(...widths));
+    const wide = out[at]!;
+    if (widths[at]! < median * 1.45) break;
+    const columns = new Uint32Array(widths[at]!);
+    for (const p of wide.pixels) columns[(p % w) - wide.minX]!++;
+    let cut = Math.floor(columns.length / 2);
+    for (let x = Math.floor(columns.length * 0.3); x < columns.length * 0.7; x++) if (columns[x]! < columns[cut]!) cut = x;
+    const left: number[] = [];
+    const right: number[] = [];
+    for (const p of wide.pixels) ((p % w) - wide.minX < cut ? left : right).push(p);
+    // Kesimdan narigi tomonda qolib ketgan bo‘lak (poyabzal uchi) o‘z egasiga qaytadi
+    const [a, strayA] = largestPiece(left, w);
+    const [b, strayB] = largestPiece(right, w);
+    if (a.length === 0 || b.length === 0) break;
+    out.splice(at, 1, fromPixels(a.concat(strayB), w), fromPixels(b.concat(strayA), w));
   }
   return out;
 }
@@ -155,17 +216,17 @@ export function extractFrames(img: HTMLImageElement, expected = 8): Frame[] {
   const { data, w, h } = readPixels(img);
   const comps = components(data, w, h, 60);
   const totalArea = comps.reduce((s, c) => s + c.area, 0);
-  const big = comps
+  const found = comps
     .filter((c) => c.area > totalArea / (expected * 4))
     .sort((a, b) => b.area - a.area)
-    .slice(0, expected)
-    .sort((a, b) => a.minX - b.minX);
+    .slice(0, expected);
+  const big = splitTouching(found, w, expected).sort((a, b) => a.minX - b.minX);
   if (big.length === 0) return [];
 
   const figures = big.map((main) => {
     // Figuraga tegishli mayda bo‘laklar (masalan, poyabzal yoki qo‘l uchi) — faqat uning chegarasi ichida
     const extras = comps.filter(
-      (c) => c !== main && !big.includes(c) && c.area > 300 && overlaps(main, c, 2) && c.minX >= main.minX - 2 && c.maxX <= main.maxX + 2,
+      (c) => c !== main && !big.includes(c) && !found.includes(c) && c.area > 300 && overlaps(main, c, 2) && c.minX >= main.minX - 2 && c.maxX <= main.maxX + 2,
     );
     return renderFigure(data, w, [main, ...extras]);
   });

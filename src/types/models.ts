@@ -30,6 +30,8 @@ export interface Character {
   accent: string;
   /** Rasm kengligiga nisbatan yuz markazi (0–1) — avatar kesish uchun */
   faceX: number;
+  /** Bosh tepasidagi bo‘sh joy, rasm balandligining foizi — avatar yuzni kesib qo‘ymasin */
+  headTop?: number;
   /** Yurish sikli: gorizontal sprite varag‘i (8 kadr, o‘ngga qarab) */
   walkSheet: string;
   /** Vektor zaxira ko‘rinish (rasm yuklanmasa) */
@@ -88,7 +90,12 @@ export type DecorKind =
   | 'turnstile'
   | 'olive'
   | 'benchRow'
-  | 'suitcase';
+  | 'suitcase'
+  | 'curtains'
+  | 'sideboard'
+  | 'coatRack'
+  | 'bin'
+  | 'sconce';
 
 export interface DecorItem {
   kind: DecorKind;
@@ -544,6 +551,8 @@ export interface LocalProgress {
   settings: Settings;
   /** «Bilim sinovi» dagi eng yaxshi ball */
   quizBest?: number;
+  /** Har bir sinovdagi eng yaxshi ball: sinov id → ball */
+  quizBests?: Record<string, number>;
   updatedAt: string;
 }
 

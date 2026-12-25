@@ -8,10 +8,16 @@ export const loadGameScreen = () => import('../screens/GameScreen');
 
 export const GameScreen = lazy(() => loadGameScreen().then((m) => ({ default: m.GameScreen })));
 
+// Asosiy yo‘lda kerak bo‘lmagan sahifalar: ochilgandagina yuklanadi
+export const AuthScreen = lazy(() => import('../screens/AuthScreen').then((m) => ({ default: m.AuthScreen })));
+export const ProfileScreen = lazy(() => import('../screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen })));
+export const QuizScreen = lazy(() => import('../screens/QuizScreen').then((m) => ({ default: m.QuizScreen })));
+export const LeaderboardScreen = lazy(() => import('../screens/LeaderboardScreen').then((m) => ({ default: m.LeaderboardScreen })));
+
 export function ScreenFallback() {
   return (
     <p className={styles.loading} role="status">
-      {ui.game.loading}
+      {ui.common.loading}
     </p>
   );
 }

@@ -7,7 +7,7 @@ Context and working rules for Claude Code (and other coding agents) in this repo
 **Raqamli Qalqon** is a browser-based cybersecurity hygiene training game for employees of an organization. All attacks are simulations: there are no real malicious files, external links, credential forms in gameplay, or network requests during a mission.
 
 - Language of the product and all UI/mission content: **Uzbek Latin**.
-- Current content: **14 missions** (`m1`–`m14`, grouped into four map chapters in `ui.map.chapters`), a 36-question quiz, leaderboard, optional accounts/profile.
+- Current content: **14 missions** (`m1`–`m14`, grouped into four map chapters in `ui.map.chapters`), five quizzes (65 questions and 16 true/false statements, `src/content/quiz/packs.ts`), leaderboard, optional accounts/profile.
 - Stack: Vite 8, React 18, TypeScript (strict), Zustand, Three.js, Zod, Vitest + React Testing Library, ESLint.
 - Package manager/runtime for scripts: **Bun** (`packageManager: bun@1.4.3`).
 - Backend is optional. Without `.env.local` the game runs fully in guest mode and sends nothing over the network.
@@ -130,6 +130,8 @@ These are product requirements, not preferences:
 - Movement is velocity-based and pathfinds around solid decor (`src/game/three/locomotion.ts`). Every hotspot must be reachable from `room.spawn`; `tests/locomotion.test.ts` checks this for each mission.
 - Rendering adapts to the device (`src/game/three/quality.ts`): the scene runs at about 10 FPS behind open panels, and sustained slow frames turn off bloom and then lower resolution. The shadow map redraws only when the room changes, so set `renderer.shadowMap.needsUpdate` if you add a change that affects shadows.
 - Rooms: the shell, soffit sign, and side walls live in `src/game/three/architecture.ts` (`sign`, `sides`, and `theme` in the room definition); furniture in `builders.ts` and `decorExtra.ts`. Keep pendants away from screens and posters.
+- Wood and fabric materials go through `grained()` (`src/game/three/surface.ts`), so merged furniture gets a procedural surface. `tests/rooms.test.ts` rejects overlapping furniture, wall items that cover each other, and blocked spawn or interact points.
+- Animate multi-step values such as shakes with a tween (`SHAKE` in `src/ui/anim.ts`); springs accept only two keyframes and throw.
 - `createScene3D.ts` merges decor without an `animate` function (`mergeStatic` in `kit.ts`); return `animate` only for furniture that really moves. `src/game/cast.ts` gives each colleague a base figure and outfit by name and swaps the base when it matches the player's hero.
 - Colleagues: outfits live in `COLLEAGUES` (`src/content/characters.ts`), recolouring and accessories in `src/game/wardrobe.ts`, motion in `src/game/three/puppet.ts` (pure poses) and `npcRig.ts`, room lighting, volume, and floor shadows for all people in `figure.ts`. Add every new NPC name to `COLLEAGUES`. `npc.pace` lets one stroll; keep the path free of solid decor.
 - Do not style the safe choice differently from the others, and avoid making it the longest answer.

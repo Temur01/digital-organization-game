@@ -13,20 +13,24 @@ const W = ROOM_HALF_W * 2;
 
 const darker = (color: string | number, amount: number) => new THREE.Color(color).multiplyScalar(amount).getHex();
 
+/** Naqshning o‘zi bo‘rtma vazifasini ham bajaradi: taxta tirqishi va plitka choki nur ostida seziladi */
+const relief = (map: THREE.Texture, roughness: number, bumpScale: number, metalness = 0) =>
+  std(0xffffff, roughness, metalness, { map, bumpMap: map, bumpScale });
+
 function floorMaterial(theme: RoomTheme, night: boolean): THREE.MeshStandardMaterial {
   switch (theme.floorStyle ?? 'oak') {
     case 'stone':
-      return std(0xffffff, 0.28, 0, { map: tex.stoneTiles() });
+      return relief(tex.stoneTiles(), 0.24, 0.6);
     case 'terrazzo':
-      return std(0xffffff, 0.34, 0, { map: tex.terrazzo() });
+      return relief(tex.terrazzo(), 0.3, 0.3);
     case 'carpet':
-      return std(0xffffff, 0.98, 0, { map: tex.carpet(theme.carpetColor ?? (night ? '#3a4560' : '#6b7a86')) });
+      return relief(tex.carpet(theme.carpetColor ?? (night ? '#3a4560' : '#6b7a86')), 0.98, 2.2);
     case 'raised':
-      return std(0xffffff, 0.42, 0.25, { map: tex.raisedFloor() });
+      return relief(tex.raisedFloor(), 0.4, 2.4, 0.25);
     case 'walnut':
-      return std(0xffffff, 0.5, 0, { map: tex.woodFloor(night, true) });
+      return relief(tex.woodFloor(night, true), 0.46, 1.6);
     default:
-      return std(0xffffff, 0.55, 0, { map: tex.woodFloor(night) });
+      return relief(tex.woodFloor(night), 0.5, 1.6);
   }
 }
 

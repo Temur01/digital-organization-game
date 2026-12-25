@@ -4,6 +4,7 @@ import { companyConfig } from '../../app/config';
 export const ui = {
   common: {
     back: 'Orqaga',
+    loading: 'Yuklanmoqda…',
     close: 'Yopish',
     continue: 'Davom etish',
     confirm: 'Tasdiqlash',
@@ -46,6 +47,8 @@ export const ui = {
     heading: 'Qahramoningizni tanlang',
     note: 'Barcha qahramonlarning imkoniyati bir xil — farq faqat ko‘rinish va xarakterida. Kim bilan ofisni himoya qilasiz?',
     groupLabel: 'Qahramon',
+    ownName: (name: string) => `O‘yinda sizning ismingiz ko‘rinadi: ${name}. Bu yerda faqat tashqi ko‘rinish tanlanadi.`,
+    count: (n: number) => `${n} qahramondan birini tanlang`,
     selected: 'Tanlandi',
     confirm: 'Shu qahramon bilan boshlash',
     role: 'Lavozim',
@@ -58,6 +61,9 @@ export const ui = {
     starsLabel: 'yulduz',
     next: 'Keyingi missiya',
     startNext: 'Shu missiyani boshlash',
+    showOnMap: 'Xaritada ko‘rsatish',
+    here: 'Hozirgi bob',
+    jumpTo: 'Bobga o‘tish',
     allDone: 'Barcha missiyalar bajarildi!',
     allDoneText: 'Endi bilimingizni sinab ko‘ring yoki yulduzlari kam missiyani qayta o‘ynang.',
     chapterProgress: (done: number, total: number) => `${done} / ${total} bajarildi`,
@@ -145,6 +151,7 @@ export const ui = {
     again: 'Bu qo‘llanmani sozlamalardan istalgan payt qayta ochish mumkin.',
     start: 'Tushunarli, boshladik',
     open: 'O‘yin qo‘llanmasi',
+    closedHint: 'Qo‘llanma pauza menyusida ham bor.',
   },
   pause: {
     heading: 'Pauza',

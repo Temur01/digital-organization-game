@@ -66,5 +66,6 @@ export const progressSchema = z.object({
   missions: z.record(z.string(), missionProgressSchema),
   settings: settingsSchema,
   quizBest: z.number().min(0).optional(),
+  quizBests: z.record(z.string(), z.number().min(0)).optional().catch(undefined),
   updatedAt: z.string(),
 });

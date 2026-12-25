@@ -1,11 +1,11 @@
-import bekArt from '../assets/characters/bek.png';
-import bekWalk from '../assets/characters/bek-walk.png';
-import colleagueMan from '../assets/characters/colleague-man.png';
-import colleagueWoman from '../assets/characters/colleague-woman.png';
-import azizWalk from '../assets/characters/aziz-walk.png';
-import guliArt from '../assets/characters/guli.png';
-import guliWalk from '../assets/characters/guli-walk.png';
-import malikaWalk from '../assets/characters/malika-walk.png';
+import bekArt from '../assets/characters/bek.webp';
+import bekWalk from '../assets/characters/bek-walk.webp';
+import colleagueMan from '../assets/characters/colleague-man.webp';
+import colleagueWoman from '../assets/characters/colleague-woman.webp';
+import azizWalk from '../assets/characters/aziz-walk.webp';
+import guliArt from '../assets/characters/guli.webp';
+import guliWalk from '../assets/characters/guli-walk.webp';
+import malikaWalk from '../assets/characters/malika-walk.webp';
 import type { Character, CharacterId, Outfit } from '../types/models';
 
 export const CHARACTERS: Record<CharacterId, Character> = {
@@ -41,6 +41,7 @@ export const CHARACTERS: Record<CharacterId, Character> = {
     art: guliArt,
     accent: '#a78bfa',
     faceX: 0.34,
+    headTop: 6,
     walkSheet: guliWalk,
     look: {
       skin: 0xefc4a0,
@@ -87,6 +88,7 @@ export const CHARACTERS: Record<CharacterId, Character> = {
     art: colleagueWoman,
     accent: '#a3b18a',
     faceX: 0.42,
+    headTop: 7,
     walkSheet: malikaWalk,
     look: {
       skin: 0xecc09d,

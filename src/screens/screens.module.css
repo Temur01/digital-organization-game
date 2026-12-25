@@ -341,17 +341,39 @@
     transform: translate(-50%, -50%) rotate(360deg);
   }
 }
-.heroBek,
-.heroGuli {
-  position: relative;
-  height: 92%;
+.heroFigure {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: 90%;
 }
-.heroBek {
-  margin-right: -6%;
+.heroFrontLeft {
+  z-index: 2;
+  margin-left: -13.5rem;
+}
+.heroFrontRight {
+  z-index: 2;
+  height: 86%;
+  margin-left: -1.5rem;
+}
+/* Orqadagilar kichikroq va biroz xira — chuqurlik hissi */
+.heroBackLeft,
+.heroBackRight {
   z-index: 1;
+  height: 72%;
+  bottom: 9%;
+  filter: brightness(0.72) saturate(0.85);
 }
-.heroGuli {
-  height: 88%;
+.heroBackLeft {
+  margin-left: -20.5rem;
+}
+.heroBackRight {
+  margin-left: 9rem;
+}
+.rosterNote {
+  margin: var(--space-3) 0 0;
+  font-weight: 700;
+  color: var(--color-primary-strong);
 }
 .floatDelay {
   animation-delay: -2.2s;
@@ -371,11 +393,11 @@
   animation: badgeFloat 5s ease-in-out infinite;
 }
 .floatBadge0 {
-  top: 14%;
-  left: 0;
+  top: 9%;
+  left: -4%;
 }
 .floatBadge1 {
-  top: 34%;
+  top: 6%;
   right: -2%;
   animation-delay: -1.6s;
 }
@@ -581,6 +603,72 @@
   margin: 0 0 var(--space-1);
   font-size: 1.6rem;
 }
+.nextActions {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: stretch;
+}
+.chapterHere {
+  display: inline-block;
+  margin: 0.2rem 0;
+  padding: 0.1rem 0.7rem;
+  border-radius: 99px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #0a1024;
+  background: var(--chapter);
+}
+.heroActions {
+  margin-top: var(--space-4);
+}
+.chapterNav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+.chapterJump {
+  --chapter: #3dd6c6;
+  display: grid;
+  align-content: space-between;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 2.875rem;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  color: var(--color-text);
+  text-align: left;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+.chapterJump:hover,
+.chapterJump[aria-current] {
+  border-color: var(--chapter);
+}
+.chapterJumpTitle {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.chapterJumpCount {
+  font-size: 0.86rem;
+  color: var(--color-muted);
+}
+.chapterJumpTrack {
+  height: 0.3rem;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.1);
+  overflow: hidden;
+}
+.chapterJumpTrack > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--chapter);
+}
+.chapterHead h2 {
+  scroll-margin-top: var(--space-5);
+}
 .nextText {
   color: var(--color-muted);
 }
@@ -602,6 +690,10 @@
   align-items: center;
   gap: var(--space-3);
   margin-bottom: var(--space-3);
+}
+.briefingHead > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .chapterHead h2 {
   margin: 0;
@@ -1428,6 +1520,13 @@
   .characterStage {
     height: 16rem;
   }
+  /* Belgi qahramon boshini yopmasin */
+  .selectedTag {
+    top: var(--space-3);
+    right: auto;
+    left: var(--space-3);
+    padding: 4px 11px;
+  }
   .characterInfo {
     justify-items: center;
   }
@@ -1451,12 +1550,24 @@
     order: -1;
     height: 20rem;
   }
+  .heroFrontLeft {
+    margin-left: -6.6rem;
+  }
+  .heroFrontRight {
+    margin-left: -0.4rem;
+  }
+  .heroBackLeft {
+    margin-left: -10.4rem;
+  }
+  .heroBackRight {
+    margin-left: 5rem;
+  }
   .floatBadge {
     display: none;
   }
   .mapLayout,
   .briefingLayout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sidePanel {
     position: static;
@@ -1478,17 +1589,114 @@
     grid-template-columns: 1fr;
   }
 }
+/* Tor ekran va 150% matn: sarlavhalar sig‘adi, uzun so‘zlar ko‘chadi */
+@media (max-width: 599px) {
+  .page h1,
+  .page h2 {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  .page h1 {
+    font-size: clamp(1.25rem, 7.4vw, 2.2rem);
+  }
+  .page {
+    max-width: 100vw;
+  }
+  .characterGroup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .characterCard,
+  .stickyBar > *,
+  .chapterHead > div,
+  .roomHead > span:last-child {
+    min-width: 0;
+  }
+  .statusChip,
+  .metaChip {
+    white-space: normal;
+  }
+  /* Matn kattalashganda belgi ustidan joy bo‘shatib, sarlavha to‘liq qatorga tushadi */
+  .briefingHead {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .briefingHead > div {
+    flex: 1 1 10.5rem;
+  }
+  /* Yopishqoq panelda faqat asosiy tugma: vazifalar ustini kamroq yopadi. Orqaga — yuqoridagi 1-bosqich */
+  .briefingActions {
+    padding: var(--space-2);
+  }
+  .briefingActions > button:first-child {
+    display: none;
+  }
+  .briefingActions > button {
+    flex: 1;
+    min-width: 0;
+  }
+}
+/* Matn 150% bo‘lsa ham karta ekrandan chiqmasin */
+.nextBody,
+.nextActions {
+  min-width: 0;
+}
+.nextBody h2 {
+  overflow-wrap: anywhere;
+}
+.nextActions {
+  white-space: normal;
+}
+.mapMain,
+.mapLayout > * {
+  min-width: 0;
+}
+.sidePanel {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rankCard {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.rankName,
+.rankLabel,
+.eyebrow {
+  overflow-wrap: anywhere;
+}
+.heroText {
+  min-width: 0;
+}
+.objectives {
+  grid-template-columns: minmax(0, 1fr);
+}
+.objectives li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 599px) {
+  .titleHeading {
+    font-size: clamp(1.8rem, 13vw, 3rem);
+  }
+  .objectives li {
+    flex-wrap: wrap;
+  }
+  .objectives li > span:nth-child(2) {
+    flex: 1;
+  }
+}
 @media (max-width: 759px) {
   .briefingGroups {
     grid-template-columns: minmax(0, 1fr);
   }
   .nextCard {
-    grid-template-columns: auto minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-4);
     padding: var(--space-4);
   }
-  .nextCard > button {
-    grid-column: 1 / -1;
+  .nextBody {
+    flex: 1 1 11rem;
+  }
+  .nextActions {
+    flex: 1 1 100%;
   }
   .nextIcon {
     width: 4rem;

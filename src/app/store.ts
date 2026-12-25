@@ -51,7 +51,7 @@ export interface GameStore {
   exitMission(): void;
   openAux(screen: 'auth' | 'profile' | 'quiz' | 'leaderboard'): void;
   closeAux(): void;
-  finishQuiz(result: QuizResult): void;
+  finishQuiz(result: QuizResult, practice?: boolean): void;
   mergeServerProgress(best: ServerBest): void;
   pushToast(text: string, tone?: Toast['tone']): void;
   dismissToast(id: number): void;
@@ -197,10 +197,16 @@ export const useGameStore = create<GameStore>()((set, get) => {
       }),
     closeAux: () => set((s) => ({ screen: s.auxReturnTo })),
 
-    finishQuiz: (result) => {
-      const progress = persist({ ...get().progress, quizBest: Math.max(get().progress.quizBest ?? 0, result.score) });
+    finishQuiz: (result, practice = false) => {
+      const current = get().progress;
+      const quizBests = { ...current.quizBests, [result.quizId]: Math.max(current.quizBests?.[result.quizId] ?? 0, result.score) };
+      // Mashq natijasi faqat shu brauzerda qoladi: umumiy rekord va reytingga ta’sir qilmaydi
+      if (practice) {
+        set({ progress: persist({ ...current, quizBests }) });
+        return;
+      }
       enqueueResult({ kind: 'quiz', data: result });
-      set({ progress });
+      set({ progress: persist({ ...current, quizBests, quizBest: Math.max(current.quizBest ?? 0, result.score) }) });
     },
 
     mergeServerProgress: (best) => {

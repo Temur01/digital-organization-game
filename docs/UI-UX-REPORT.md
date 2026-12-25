@@ -1,40 +1,70 @@
-# UI/UX Review and Improvements
+# UI/UX Review: Current Player Experience
 
-## Scope
+## Scope and method
 
-Review of the current Raqamli Qalqon screens and the mission journey: title, mission map, briefing, live simulation, and results. This is a code and interaction review; it does not claim usability-test findings.
+This review follows the current implementation from the title screen through character selection, the 14-mission map, briefing, 3D simulation, and result review. It is based on source and interaction structure; no moderated usability sessions or cross-device visual QA are claimed.
 
-## What works well
+## Journey analysis
 
-- The game has a clear visual identity: dark surfaces, bright status colors, character art, and a consistent set of reusable controls.
-- Mission cards expose useful decision information before entry: topic, difficulty, duration, availability, and completion stars.
-- Briefings explain objectives and controls before the simulation starts.
-- The simulation has a list-based access path alongside the 3D scene, and result screens explain decisions and lessons.
-- Uzbek Latin copy and safety framing are consistent with the product’s training purpose.
+### 1. Entry and character choice
 
-## Friction points
+The title screen gives new and returning players separate primary actions. Guest players reach a data-driven four-character selector with a role, personality copy, and visible selection state. The saved character is reused across the map, briefing, game scene, dialogue, and results.
 
-1. **The overall journey is implicit.** Players move through map, briefing, simulation, and result screens without a persistent indication of the current stage or what follows.
-2. **The mission map has a lot to scan.** Eight cards, progress/rank information, and utility actions compete for attention. The available next mission could be made easier to spot.
-3. **The briefing is information-dense.** Story, objectives, fact, keyboard controls, safety note, and the start action all appear in one view. A clearer hierarchy helps players prioritize the task and the next action.
-4. **The live game is visually distinct from the surrounding screens.** The HUD and canvas establish context, but a small journey cue can connect play back to the briefing and learning review.
-5. **Motion should stay supportive.** The interface uses several entrance and ambient animations. Reduced-motion settings should continue to be respected as these screens evolve.
+**Strength:** the roster is cosmetic and the UI says all characters have identical abilities. This keeps identity choice separate from score and difficulty.
 
-## Changes made
+**Status:** current source shows all four characters on title and account screens. A profile gender now suggests Bek or Guli without locking the selector, separating profile identity from avatar choice. Verify selection persistence after reload.
 
-- Added a shared, accessible four-step journey indicator: **Missiyani tanlang → Tayyorgarlik → Amalda sinang → Xulosa oling**.
-- The current stage is marked with `aria-current="step"`; completed stages receive a checkmark, and future stages remain visible.
-- Added responsive styling so the indicator stays readable on narrow screens and fits into the gameplay layout.
-- Kept the indicator copy in the Uzbek UI content dictionary for consistency and localization.
+### 2. Mission map
 
-## Recommended next improvements
+Four chapters group 14 missions by learning theme. Chapter progress, lock state, duration, difficulty, and stars give players information before choosing. A dedicated next-mission area makes the normal progression path easier to find.
 
-1. Highlight the first available mission and provide a single “continue” action that resumes the player at that mission.
-2. Group briefing content into “what happened”, “your objectives”, and “controls”, with the start action easy to find on mobile.
-3. Add a short, optional first-play interaction tutorial for movement and object inspection; keep it skippable and available again from settings.
-4. Review the map, briefing, and result screens at small phone widths and with keyboard-only navigation, including focus order and target sizes.
-5. Validate the revised journey with a few first-time players and observe whether they can start, complete, and explain one mission without help.
+**Strength:** the map has a useful balance between guided sequence and visible replay/progress information. New content is grouped instead of appended as one undifferentiated list.
+
+**Friction:** chapter boundaries are configured by mission order in UI copy. Reordering or inserting missions requires updating those boundaries as well as the mission registry and unlock data. The next-mission card now has a “show on map” action that scrolls to and focuses the relevant card; verify the behavior at narrow widths and with reduced motion.
+
+### 3. Mission briefing
+
+The briefing exposes scenario context, objectives, controls, threat, difficulty, duration, and a safety note. Its information is grouped under “what happened”, “your objectives”, and “controls”, and the start action remains in the same card.
+
+**Strength:** this reduces the chance that players enter a simulation without knowing what they are trying to do or how to interact.
+
+**Friction:** the view can still be tall on phones or at enlarged text settings. The main action should remain reachable without obscuring objectives or controls.
+
+### 4. Simulation and guidance
+
+The HUD presents the current objective, clue count, score, pause, and a compact journey position. The 3D room can be complemented by the accessible hotspot list. A first-play guide explains movement, inspection, clue marking, and decisions; it can be dismissed and reopened from Settings.
+
+**Strength:** orientation survives the transition into the 3D scene, and the guide can pause play until the player is ready.
+
+**Friction:** the compact journey marker needs visual checks alongside the mission title and HUD controls at narrow widths and 1.5× text size. The guide can now be reopened from Settings and the pause menu; verify the modal does not alter mission state.
+
+### 5. Results and learning
+
+The result screen combines score/stars, decisions, clues, lessons, and next actions. The journey indicator links back to the map or current briefing, supporting review and retry.
+
+**Strength:** outcomes include explanation rather than only a pass/fail result.
+
+**Friction:** the result screen has several layers of information. The key learning and next action should remain visible before decorative celebration elements.
+
+## New features reviewed
+
+- Four-stage mission journey indicator, with a compact HUD variant and limited back-navigation.
+- First-play guide with a persistent seen setting and manual reopening from Settings.
+- Four map chapters and six new missions (9–14), expanding the learning path to 14 missions.
+- Four selectable base characters and a runtime NPC wardrobe/cast system.
+- More distinct room shells and themes with contact shading and static geometry merging.
+
+Detailed behavior, code references, and extension notes live in [`docs/features/README.md`](features/README.md). The prioritized problem-to-solution list and current status are in [`docs/UI-UX-PROBLEMS-AND-SOLUTIONS.md`](UI-UX-PROBLEMS-AND-SOLUTIONS.md).
+
+## Recommended follow-up
+
+1. Verify signed-in character choice persistence across reload, map, scene, dialogue, and results.
+2. Check next-mission reveal and chapter context after completion, on desktop, mobile, and enlarged text.
+3. Check the briefing action and stepper at 320px and 1.5× text scale, including keyboard focus visibility.
+4. Review wardrobe recoloring, portrait crops, WebP alpha edges, and walk cycles for every base character and a sample of outfit variants.
+5. Confirm guide reopening from pause and Settings does not alter the active mission or first-play marker.
+6. Conduct a brief first-time-player session with the script in [`docs/usability-session.md`](usability-session.md): ask participants to start a mission, identify a clue, make a decision, and explain the result without coaching.
 
 ## Limits
 
-The changes add orientation cues only. They do not alter mission content, scoring, unlock rules, or gameplay. No usability sessions were conducted as part of this review.
+This is a source-based UX review. It does not report participant findings, actual usability metrics, or a completed visual QA pass. Repo-wide typecheck, lint, tests, and build status should be recorded separately from this document.

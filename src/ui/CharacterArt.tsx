@@ -26,10 +26,10 @@ export function CharacterArt({ character, height, float = false, className }: Ch
 }
 
 /** Dumaloq avatar: illyustratsiyaning yuz qismi (qahramon yoki NPC) */
-export function CharacterAvatar({ character, className }: { character: Pick<Character, 'art' | 'faceX'>; className?: string }) {
+export function CharacterAvatar({ character, className }: { character: Pick<Character, 'art' | 'faceX' | 'headTop'>; className?: string }) {
   return (
     <span className={[styles.avatar, styles.avatarPlayer, className].filter(Boolean).join(' ')} aria-hidden="true">
-      <img src={character.art} alt="" className={styles.avatarImg} style={{ transform: `translateX(-${character.faceX * 100}%)` }} draggable={false} />
+      <img src={character.art} alt="" className={styles.avatarImg} style={{ transform: `translate(-${character.faceX * 100}%, -${character.headTop ?? 0}%)` }} draggable={false} />
     </span>
   );
 }

@@ -1,8 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../src/app/auth';
 import { useGameStore } from '../src/app/store';
+import { CHARACTER_IDS } from '../src/content/characters';
+import { ui } from '../src/content/uz/ui';
 import { MISSIONS } from '../src/missions/data';
 import { createDefaultProgress } from '../src/persistence/storage';
 import { CharacterSelectScreen } from '../src/screens/CharacterSelectScreen';
@@ -11,7 +13,7 @@ import { TitleScreen } from '../src/screens/TitleScreen';
 import { SimEmailClient } from '../src/sim/SimEmailClient';
 import { SimItPortal } from '../src/sim/SimItPortal';
 import { DecisionPanel } from '../src/ui/DecisionPanel';
-import { READY, act, run } from './helpers';
+import { READY, act as activate, run } from './helpers';
 
 beforeEach(() => {
   localStorage.clear();
@@ -58,32 +60,39 @@ describe('ekranlar', () => {
     expect(screen.getByRole('radio', { name: /Guli/ })).toBeChecked();
   });
 
-  it('erkak foydalanuvchi — qahramon tanlovi o‘tkazib yuboriladi: Bek, uning ismi va kasbi bilan', () => {
+  it('kirgan foydalanuvchi: jinsiga mos qahramon oldindan belgilanadi, lekin istalganini tanlaydi', async () => {
+    const user = userEvent.setup();
     useAuthStore.setState({
       status: 'signedIn',
-      profile: { id: 'u1', full_name: 'Temur', email: 't@k.uz', gender: 'male', position: 'Yurist' },
+      profile: { id: 'u1', full_name: 'Temur Aliyev', email: 't@k.uz', gender: 'male', position: 'Yurist' },
     });
     useGameStore.setState({ screen: 'characterSelect' });
     const { unmount } = render(<CharacterSelectScreen />);
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
-    expect(useGameStore.getState().screen).toBe('map');
-    expect(useGameStore.getState().progress.selectedCharacter).toBe('bek');
+    expect(screen.getAllByRole('radio')).toHaveLength(CHARACTER_IDS.length);
+    expect(screen.getByRole('radio', { name: /Bek/ })).toBeChecked();
+    expect(screen.getByText(ui.characterSelect.ownName('Temur'))).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /Aziz/ }));
+    await user.click(screen.getByRole('button', { name: /Shu qahramon bilan boshlash/ }));
+    expect(useGameStore.getState().progress.selectedCharacter).toBe('aziz');
     unmount();
 
     render(<MissionMapScreen />);
+    // O‘yinda qahramon ismi emas, foydalanuvchining o‘z ismi ko‘rinadi
     expect(screen.getByText('Temur')).toBeInTheDocument();
     expect(screen.queryByText(/O‘yinchi/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /qahramon/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ui.map.changeCharacter })).toBeInTheDocument();
   });
 
-  it('ayol foydalanuvchi — qahramon tanlovi o‘tkazib yuboriladi: Guli', () => {
-    useAuthStore.setState({
-      status: 'signedIn',
-      profile: { id: 'u2', full_name: 'Malika', email: 'm@k.uz', gender: 'female', position: 'Buxgalter' },
-    });
+  it('ayol foydalanuvchiga Guli taklif qilinadi; profil keyin yuklansa ham', () => {
     render(<CharacterSelectScreen />);
-    expect(useGameStore.getState().screen).toBe('map');
-    expect(useGameStore.getState().progress.selectedCharacter).toBe('guli');
+    expect(screen.getByRole('radio', { name: /Bek/ })).toBeChecked();
+    act(() =>
+      useAuthStore.setState({
+        status: 'signedIn',
+        profile: { id: 'u2', full_name: 'Malika', email: 'm@k.uz', gender: 'female', position: 'Buxgalter' },
+      }),
+    );
+    expect(screen.getByRole('radio', { name: /Guli/ })).toBeChecked();
   });
 });
 
@@ -93,7 +102,7 @@ describe('simulyatsiyalar xavfsizligi', () => {
   it('pochtada haqiqiy havola yo‘q; «havola» faqat o‘yin ichidagi qarorni ishga tushiradi', async () => {
     const user = userEvent.setup();
     const dispatch = vi.fn();
-    const state = run('m1-phishing', [READY, act('m1-computer')]);
+    const state = run('m1-phishing', [READY, activate('m1-computer')]);
     const { baseElement } = render(<SimEmailClient mission={mission} state={state} dispatch={dispatch} playerName="Bek" onClose={() => {}} />);
     expect(baseElement.querySelector('a')).toBeNull();
     const link = screen.getByRole('button', { name: 'kompaniya.example/hisob' });
@@ -105,7 +114,7 @@ describe('simulyatsiyalar xavfsizligi', () => {
   it('belgilash rejimida shubhali joyni bosish belgi topadi', async () => {
     const user = userEvent.setup();
     const dispatch = vi.fn();
-    const state = run('m1-phishing', [READY, act('m1-computer')]);
+    const state = run('m1-phishing', [READY, activate('m1-computer')]);
     render(<SimEmailClient mission={mission} state={state} dispatch={dispatch} playerName="Bek" onClose={() => {}} />);
     await user.click(screen.getByRole('button', { name: /Belgilash rejimi/ }));
     await user.click(screen.getByRole('button', { name: /buxgalteriya@kompaniya-tolov\.example/ }));

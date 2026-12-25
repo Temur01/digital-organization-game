@@ -36,7 +36,7 @@ export const auth = {
   submitLogin: 'Kirish',
   sending: 'Kuting…',
   guest: 'Mehmon sifatida davom etish',
-  privacy: 'Ism, jins, kasb va email hisobingiz uchun saqlanadi. Jinsingizga qarab qahramon tanlanadi. Reytingda faqat ismingiz ko‘rinadi.',
+  privacy: 'Ism, jins, kasb va email hisobingiz uchun saqlanadi. Jinsingizga mos qahramon taklif qilinadi, uni istalgan payt almashtirasiz. Reytingda faqat ismingiz ko‘rinadi.',
   notConfigured:
     'Server hali ulanmagan. Administrator .env.local fayliga Supabase manzili va kalitini qo‘shishi kerak. Hozircha mehmon rejimida o‘ynashingiz mumkin.',
   errors: {
@@ -84,6 +84,13 @@ export const profile = {
   saved: 'Profil saqlandi ✓',
   signOut: 'Chiqish',
   signedOut: 'Hisobdan chiqdingiz.',
+  insights: {
+    heading: 'O‘rganish natijalari',
+    note: 'Qarorlardagi birinchi tanlovlaringiz asosida',
+    safe: (n: number, total: number) => `${n}/${total} xavfsiz tanlov`,
+    practice: (topic: string) => `Keyingi mashq uchun: ${topic}`,
+    empty: 'Missiyani yakunlang — kuchli tomonlaringiz va mashq mavzulari shu yerda ko‘rinadi.',
+  },
   stats: { missions: 'Bajarilgan missiyalar', stars: 'Yulduzlar', quiz: 'Sinovdagi rekord' },
   syncing: 'Sinxronlanmoqda…',
   synced: 'Natijalar serverda saqlangan',
@@ -94,16 +101,20 @@ export const profile = {
 
 export const quiz = {
   eyebrow: 'Bilim sinovi',
-  heading: 'Raqamli gigiyena: ssenariylar',
-  lead: '«Davlat xizmatchisining raqamli gigiyenasi» qo‘llanmasi va o‘yin missiyalari asosida real hayotiy vaziyatlar. Har birida to‘g‘ri yo‘lni tanlang!',
+  heading: 'Bilimingizni sinang',
+  lead: '«Davlat xizmatchisining raqamli gigiyenasi» qo‘llanmasi, o‘yin missiyalari va umumiy tavsiyalar asosidagi hayotiy vaziyatlar.',
+  choose: 'Sinovni tanlang',
+  pool: (n: number) => `${n} ta savol ichidan 10 tasi`,
+  practice: 'mashq',
+  other: 'Boshqa sinov',
+  savedPractice: 'Bu mashq edi: natija faqat shu brauzerda qoladi, reytingga ta’sir qilmaydi.',
   rules: [
-    { icon: '🎯', text: '10 ta tasodifiy vaziyat' },
+    { icon: '🎯', text: 'Har safar 10 ta tasodifiy savol' },
     { icon: '🔥', text: 'Ketma-ket to‘g‘ri javob — bonus ball' },
     { icon: '✂️', text: '«50/50» yordami — bir marta' },
     { icon: '📘', text: 'Har javobdan keyin izoh va manba' },
   ],
-  best: (n: number) => `Rekordingiz: ${n} ball`,
-  start: 'Sinovni boshlash',
+  best: (n: number) => `Rekord: ${n}`,
   question: (i: number, n: number) => `Savol ${i} / ${n}`,
   streak: (n: number) => `${n} ketma-ket!`,
   fifty: '50/50',
@@ -113,7 +124,7 @@ export const quiz = {
   source: 'Manba',
   next: 'Keyingi savol',
   finish: 'Natijani ko‘rish',
-  keysHint: '1–4 — variant tanlash · Enter — keyingi savol',
+  keysHint: (n: number) => `1–${n} — variant tanlash · Enter — keyingi savol`,
   resultTitle: (pct: number) =>
     pct >= 90
       ? 'Raqamli Qalqon ustasi! 🏆'

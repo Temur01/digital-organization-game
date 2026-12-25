@@ -46,8 +46,8 @@ export function usePlayerName(): { first: string; position: string; fromProfile:
   return { first: firstName, position, fromProfile: false };
 }
 
-/** Kirgan foydalanuvchi jinsini kiritgan bo‘lsa — qat’iy belgilangan qahramon, aks holda null */
-export function useLockedCharacter(): CharacterId | null {
+/** Profildagi jinsga mos taklif: tanlov sahifasida oldindan belgilanadi, lekin to‘rttadan istalganini tanlash mumkin */
+export function useSuggestedCharacter(): CharacterId | null {
   return useAuthStore((s) => (s.status === 'signedIn' ? characterForGender(s.profile?.gender) : null));
 }
 
@@ -56,9 +56,9 @@ export function useLockedCharacter(): CharacterId | null {
  * Shu sababli dialog, qaror va natijalarda «Bek/Guli» o‘rniga foydalanuvchi ismi va kasbi chiqadi.
  */
 export function usePlayer() {
-  const locked = useLockedCharacter();
+  const suggested = useSuggestedCharacter();
   const selected = useGameStore((s) => s.progress.selectedCharacter);
-  const id = locked ?? selected ?? 'bek';
+  const id = selected ?? suggested ?? 'bek';
   const { first, position, fromProfile } = usePlayerName();
   // Mehmon — qahramonning o‘z ismi va lavozimi (Guli tanlansa «Guli», «Bek» emas)
   return useMemo(() => (fromProfile ? { ...CHARACTERS[id], name: first, role: position } : CHARACTERS[id]), [id, first, position, fromProfile]);

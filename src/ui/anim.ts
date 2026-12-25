@@ -1,6 +1,9 @@
 import confetti from 'canvas-confetti';
 import { useEffect, useRef, useState } from 'react';
 
+/** Silkinish: bir nechta kadrli harakat prujina (spring) bilan ishlamaydi — xato beradi, shuning uchun oddiy o‘tish */
+export const SHAKE = { type: 'tween', duration: 0.4 } as const;
+
 /** App.tsx <html data-reduced-motion> ni sozlaydi — hook bo‘lmagan joylar uchun */
 export function prefersReducedMotion(): boolean {
   return typeof document !== 'undefined' && document.documentElement.dataset.reducedMotion === 'true';

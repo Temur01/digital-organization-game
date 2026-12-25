@@ -3,6 +3,7 @@ import { CHARACTERS, COLLEAGUES } from '../src/content/characters';
 import { castHotspots } from '../src/game/cast';
 import { distanceToEdge } from '../src/game/three/figure';
 import { isBlinking, poseAt, REST, warp } from '../src/game/three/puppet';
+import { splitTouching, type Component } from '../src/game/three/spriteSheet';
 import { footRect, intersects } from '../src/game/three/space';
 import { shade, toHsl, zoneOf } from '../src/game/wardrobe';
 import { MISSION_LIST } from '../src/missions/data';
@@ -83,6 +84,30 @@ describe('hamkasblar harakati', () => {
         for (const d of m.room.decor.filter((k) => k.solid)) expect(intersects(foot, d.rect), `${h.id}: ${d.kind}`).toBe(false);
       }
     }
+  });
+});
+
+describe('yurish varag‘i', () => {
+  const block = (x0: number, x1: number, h = 10, w = 100): Component => {
+    const pixels: number[] = [];
+    for (let y = 0; y < h; y++) for (let x = x0; x <= x1; x++) pixels.push(y * w + x);
+    return { minX: x0, maxX: x1, minY: 0, maxY: h - 1, area: pixels.length, pixels: Int32Array.from(pixels) };
+  };
+
+  it('tegib qolgan ikki poza ajratiladi, piksel yo‘qolmaydi', () => {
+    // 30–39 va 42–51 figuralar poyabzali (pastki qator) bilan ulangan
+    const a = block(30, 39);
+    const b = block(42, 51);
+    const pixels = [...a.pixels, ...b.pixels, 9 * 100 + 40, 9 * 100 + 41];
+    const joined: Component = { minX: 30, maxX: 51, minY: 0, maxY: 9, area: pixels.length, pixels: Int32Array.from(pixels) };
+    const parts = splitTouching([block(0, 9), block(14, 23), joined, block(60, 69)], 100, 5);
+    expect(parts).toHaveLength(5);
+    expect(parts.reduce((n, p) => n + p.area, 0)).toBe(300 + pixels.length);
+    expect(Math.max(...parts.map((p) => p.maxX - p.minX + 1))).toBeLessThanOrEqual(12);
+  });
+
+  it('bir xil kenglikdagi pozalar bo‘linmaydi', () => {
+    expect(splitTouching([block(0, 9), block(14, 23)], 100, 8)).toHaveLength(2);
   });
 });
 

@@ -4,13 +4,13 @@ import { useAuthStore } from '../app/auth';
 import { companyConfig } from '../app/config';
 import { useScreenHeading } from '../app/hooks';
 import { useGameStore } from '../app/store';
-import { CHARACTERS } from '../content/characters';
+import { CHARACTER_IDS, CHARACTERS } from '../content/characters';
 import { auth as t } from '../content/uz/extra';
 import { Button } from '../ui/Button';
 import { CharacterArt } from '../ui/CharacterArt';
 import { GenderPicker } from '../ui/GenderPicker';
 import { Select } from '../ui/Select';
-import styles from './aux.module.css';
+import styles from './extra.module.css';
 
 type Mode = 'register' | 'login' | 'forgot';
 type Field = 'name' | 'gender' | 'position' | 'email' | 'password';
@@ -140,8 +140,9 @@ export function AuthScreen() {
           </ul>
           <div className={styles.authStage} aria-hidden="true">
             <span className={styles.authPodium} />
-            <CharacterArt character={CHARACTERS.bek} height="100%" float />
-            <CharacterArt character={CHARACTERS.guli} height="93%" float />
+            {CHARACTER_IDS.map((id) => (
+              <CharacterArt key={id} character={CHARACTERS[id]} height="86%" float />
+            ))}
             <motion.span
               className={[styles.authBadge, styles.authBadgeStars].join(' ')}
               animate={{ y: [0, -6, 0] }}

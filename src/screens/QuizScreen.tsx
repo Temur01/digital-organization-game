@@ -5,7 +5,8 @@ import { useAuthStore } from '../app/auth';
 import { useScreenHeading } from '../app/hooks';
 import { loadQuizSession, saveQuizSession } from '../app/session';
 import { useGameStore } from '../app/store';
-import { QUIZ_QUESTIONS, QUIZ_TOPICS } from '../content/quiz/questions';
+import { packById, QUIZ_PACKS } from '../content/quiz/packs';
+import { QUIZ_TOPICS } from '../content/quiz/questions';
 import { quiz as t } from '../content/uz/extra';
 import {
   answerQuestion,
@@ -14,12 +15,13 @@ import {
   createQuizSession,
   currentQuestion,
   nextQuestion,
+  QUESTIONS_PER_SESSION,
   type QuizResult,
   type QuizState,
 } from '../quiz/engine';
-import { burstAt, celebrate, originOf, useCountUp } from '../ui/anim';
+import { burstAt, celebrate, originOf, SHAKE, useCountUp } from '../ui/anim';
 import { Button } from '../ui/Button';
-import styles from './aux.module.css';
+import styles from './extra.module.css';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -46,27 +48,28 @@ export function QuizScreen() {
     [],
   );
   const finishQuiz = useGameStore((s) => s.finishQuiz);
-  const bestBefore = useGameStore((s) => s.progress.quizBest ?? 0);
+  const bests = useGameStore((s) => s.progress.quizBests);
 
-  const start = () => {
+  const start = (packId: string) => {
+    const pack = packById(packId);
     setResult(null);
-    setState(createQuizSession(QUIZ_QUESTIONS));
+    setState(createQuizSession(pack.questions, QUESTIONS_PER_SESSION, Math.random, Date.now(), pack.id));
   };
 
   const finish = (s: QuizState) => {
     const r = buildQuizResult(s);
-    const record = r.score > bestBefore;
-    finishQuiz(r);
+    const record = r.score > (bests?.[r.quizId] ?? 0);
+    finishQuiz(r, packById(r.quizId).practice);
     setResult({ result: r, record, state: s });
     setState(null);
   };
 
-  if (result) return <QuizResultView {...result} onAgain={start} />;
+  if (result) return <QuizResultView {...result} onAgain={() => start(result.result.quizId)} onOther={() => setResult(null)} />;
   if (state) return <QuizPlay state={state} setState={setState} onFinish={finish} />;
-  return <QuizIntro best={bestBefore} onStart={start} />;
+  return <QuizIntro bests={bests ?? {}} onStart={start} />;
 }
 
-function QuizIntro({ best, onStart }: { best: number; onStart(): void }) {
+function QuizIntro({ bests, onStart }: { bests: Record<string, number>; onStart(packId: string): void }) {
   const closeAux = useGameStore((s) => s.closeAux);
   const heading = useScreenHeading<HTMLHeadingElement>();
   return (
@@ -98,13 +101,33 @@ function QuizIntro({ best, onStart }: { best: number; onStart(): void }) {
             </motion.li>
           ))}
         </ul>
-        {best > 0 && <p className={styles.bestChip}>🏅 {t.best(best)}</p>}
+        <h2 id="packs-heading" className={styles.packsHeading}>
+          {t.choose}
+        </h2>
+        <ul className={styles.packs} aria-labelledby="packs-heading">
+          {QUIZ_PACKS.map((pack, i) => (
+            <motion.li key={pack.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.05 }}>
+              <button type="button" className={styles.pack} onClick={() => onStart(pack.id)}>
+                <span className={styles.packIcon} aria-hidden="true">
+                  {pack.icon}
+                </span>
+                <span className={styles.packBody}>
+                  <strong>{pack.title}</strong>
+                  <span>{pack.text}</span>
+                  <span className={styles.packMeta}>
+                    {t.pool(pack.questions.length)}
+                    {pack.practice && <em>{t.practice}</em>}
+                    {(bests[pack.id] ?? 0) > 0 && <b>🏅 {t.best(bests[pack.id]!)}</b>}
+                  </span>
+                </span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </motion.li>
+          ))}
+        </ul>
         <div className={styles.row}>
           <Button variant="ghost" onClick={closeAux}>
             ← {t.back}
-          </Button>
-          <Button className={styles.bigCta} onClick={onStart} autoFocusTarget>
-            ▶ {t.start}
           </Button>
         </div>
       </motion.section>
@@ -213,10 +236,12 @@ function QuizPlay({ state, setState, onFinish }: { state: QuizState; setState(s:
           initial={{ opacity: 0, x: 60, rotate: 1.5 }}
           animate={answered && !answer?.correct ? { opacity: 1, x: [0, -12, 12, -8, 8, 0], rotate: 0 } : { opacity: 1, x: 0, rotate: 0 }}
           exit={{ opacity: 0, x: -60, rotate: -1.5, transition: { duration: 0.2 } }}
-          transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 24, ...(answered && !answer?.correct && { x: SHAKE }) }}
         >
           <div className={styles.qMeta}>
-            <span className={styles.qCount}>{t.question(state.index + 1, total)}</span>
+            <span className={styles.qCount}>
+              {packById(state.quizId).title} · {t.question(state.index + 1, total)}
+            </span>
             <span className={styles.topicChip}>{QUIZ_TOPICS[q.topic]}</span>
           </div>
           <div className={styles.scenario}>
@@ -293,10 +318,12 @@ function QuizPlay({ state, setState, onFinish }: { state: QuizState; setState(s:
           <div className={styles.qActions}>
             {!answered ? (
               <>
-                <Button variant="secondary" disabled={state.fiftyLeft <= 0} onClick={() => setState(applyFiftyFifty(state))}>
-                  ✂️ {t.fifty}
-                </Button>
-                <span className={styles.muted}>{t.keysHint}</span>
+                {sq.options.length > 2 && (
+                  <Button variant="secondary" disabled={state.fiftyLeft <= 0} onClick={() => setState(applyFiftyFifty(state))}>
+                    ✂️ {t.fifty}
+                  </Button>
+                )}
+                <span className={styles.muted}>{t.keysHint(sq.options.length)}</span>
               </>
             ) : (
               <Button ref={nextRef} className={styles.bigCta} onClick={goNext}>
@@ -310,7 +337,8 @@ function QuizPlay({ state, setState, onFinish }: { state: QuizState; setState(s:
   );
 }
 
-function QuizResultView({ result, record, state, onAgain }: { result: QuizResult; record: boolean; state: QuizState; onAgain(): void }) {
+function QuizResultView({ result, record, state, onAgain, onOther }: ResultBundle & { onAgain(): void; onOther(): void }) {
+  const pack = packById(result.quizId);
   const status = useAuthStore((s) => s.status);
   const openAux = useGameStore((s) => s.openAux);
   const closeAux = useGameStore((s) => s.closeAux);
@@ -368,8 +396,8 @@ function QuizResultView({ result, record, state, onAgain }: { result: QuizResult
           )}
         </div>
         <p className={styles.saveNote}>
-          {status === 'signedIn' ? t.savedOnline : t.savedLocal}{' '}
-          {status !== 'signedIn' && (
+          {pack.practice ? t.savedPractice : status === 'signedIn' ? t.savedOnline : t.savedLocal}{' '}
+          {status !== 'signedIn' && !pack.practice && (
             <Button variant="ghost" onClick={() => openAux('auth')}>
               {t.signIn} →
             </Button>
@@ -405,6 +433,9 @@ function QuizResultView({ result, record, state, onAgain }: { result: QuizResult
         <div className={styles.row}>
           <Button variant="ghost" onClick={closeAux}>
             ← {t.back}
+          </Button>
+          <Button variant="secondary" onClick={onOther}>
+            🧠 {t.other}
           </Button>
           <Button variant="secondary" onClick={() => openAux('leaderboard')}>
             🏆 {t.leaderboard}

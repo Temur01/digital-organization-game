@@ -4,6 +4,7 @@ import { buildExtraDecor } from './decorExtra';
 import { box, cssHex, cyl, footprint, M, mergeStatic, mug, onWall, shadowed, std, type Animator, type Built } from './kit';
 import { toX, toZ, WALL_HEIGHT_M } from './space';
 import { NpcRig } from './npcRig';
+import { GRAIN, grained } from './surface';
 import * as tex from './textures';
 
 // ---------- Jihozlar ----------
@@ -12,13 +13,13 @@ import * as tex from './textures';
 function deskTop(room: RoomDefinition): THREE.MeshStandardMaterial {
   switch (room.theme.desk) {
     case 'walnut':
-      return std(0x7a4f33, 0.45);
+      return grained(std(0x7f5438, 0.45), GRAIN.wood);
     case 'white':
       return std(0xf1f2f3, 0.4);
     case 'black':
       return std(0x232936, 0.4, 0.1);
     default:
-      return std(0xb98350, 0.5);
+      return grained(std(0xb98350, 0.5), GRAIN.wood);
   }
 }
 
@@ -249,7 +250,7 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
       const f = footprint(r, room);
       const g = new THREE.Group();
       const h = item.kind === 'desk' ? 0.76 : 0.7;
-      const top = box(f.w, 0.06, f.d, item.kind === 'desk' ? deskTop(room) : std(0xd9c3a0, 0.5), 0.02);
+      const top = box(f.w, 0.06, f.d, item.kind === 'desk' ? deskTop(room) : grained(std(0xd9c3a0, 0.5), GRAIN.wood), 0.02);
       top.position.y = h;
       g.add(top);
       const legMat = M.metal();
@@ -610,7 +611,7 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
       const g = new THREE.Group();
       const felt = box(p.w, p.h, 0.02, std(night ? 0x1f2533 : 0x2b2f36, 0.95), 0.005);
       g.add(felt);
-      const wood = std(night ? 0x8a6a4a : 0xb98a5a, 0.5);
+      const wood = grained(std(night ? 0x8a6a4a : 0xb98a5a, 0.5), GRAIN.wood);
       const n = Math.floor(p.w / 0.075);
       for (let i = 0; i < n; i++) {
         const bat = box(0.042, p.h - 0.02, 0.045, wood, 0.006);
@@ -682,7 +683,7 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
       const f = footprint(r, room);
       const g = new THREE.Group();
       const h = 0.74;
-      const top = box(f.w, 0.06, f.d, std(0x7a5236, 0.45), 0.03);
+      const top = box(f.w, 0.06, f.d, grained(std(0x7f5a3e, 0.45), GRAIN.wood), 0.03);
       top.position.y = h;
       g.add(top);
       for (const sx of [-1, 1]) {

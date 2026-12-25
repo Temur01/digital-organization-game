@@ -179,6 +179,8 @@
 .authStage > img {
   position: relative;
   z-index: 1;
+  min-width: 0;
+  margin-inline: -0.9rem;
   max-height: 25rem;
 }
 .authPodium {
@@ -205,12 +207,12 @@
   white-space: nowrap;
 }
 .authBadgeStars {
-  bottom: 62%;
+  bottom: 90%;
   left: 6%;
   letter-spacing: -2px;
 }
 .authBadgeRank {
-  bottom: 44%;
+  bottom: 90%;
   right: 6%;
   color: var(--color-accent);
 }
@@ -620,9 +622,14 @@
 
 /* ---------- Sinov: kirish ---------- */
 .quizIntro {
-  max-width: 47.5rem;
+  max-width: 60rem;
   margin: 0 auto;
   text-align: center;
+}
+.quizIntro .pill {
+  display: flex;
+  width: max-content;
+  margin-inline: auto;
 }
 .quizIntro .lead {
   margin-inline: auto;
@@ -1186,5 +1193,110 @@
   .bigCta {
     width: 100%;
     margin-left: 0;
+  }
+}
+
+/* ================= Sinov turlari ================= */
+.packsHeading {
+  margin: var(--space-5) 0 var(--space-3);
+  text-align: left;
+}
+.packs {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.pack {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 1.2rem;
+  color: var(--color-text);
+  text-align: left;
+  background: linear-gradient(170deg, rgb(38 46 72 / 0.9), rgb(18 24 46 / 0.9));
+  cursor: pointer;
+  transition:
+    border-color var(--transition),
+    transform var(--transition);
+}
+.pack:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-3px);
+}
+.packs li:first-child {
+  grid-column: 1 / -1;
+}
+.packs li:first-child .pack {
+  border-color: rgb(61 214 198 / 0.5);
+  background: linear-gradient(110deg, rgb(61 214 198 / 0.2), rgb(56 189 248 / 0.08));
+}
+.packIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 1rem;
+  font-size: 1.7rem;
+  background: rgb(255 255 255 / 0.09);
+}
+.packBody {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+.packBody strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+.packBody > span {
+  color: var(--color-muted);
+}
+.packMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.86rem;
+}
+.packMeta em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--color-violet);
+}
+.packMeta b {
+  color: var(--color-accent);
+}
+
+/* Tor ekran va 150% matn */
+.podiumItem {
+  min-width: 0;
+}
+.podiumName {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 599px) {
+  .podiumName {
+    font-size: min(1rem, 4vw);
+  }
+  .pack {
+    flex-wrap: wrap;
+  }
+  .packBody {
+    flex-basis: 10rem;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 599px) {
+  h1.heroHeading {
+    font-size: clamp(1.25rem, 7.4vw, 2.2rem);
+    overflow-wrap: anywhere;
   }
 }

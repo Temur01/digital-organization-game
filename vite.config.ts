@@ -38,7 +38,21 @@ function cspPlugin(CSP: string): Plugin {
 export default defineConfig(({ mode }) => ({
   base: './',
   // CSP `data:` shriftlarni bloklaydi — mayda fayllar ham alohida yuklansin
-  build: { assetsInlineLimit: 0 },
+  build: {
+    assetsInlineLimit: 0,
+    rolldownOptions: {
+      output: {
+        // Kutubxonalar kamdan-kam o‘zgaradi: alohida fayl bo‘lsa, yangi versiyada qayta yuklanmaydi
+        codeSplitting: {
+          groups: [
+            { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 3 },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/, priority: 2 },
+            { name: 'vendor', test: /node_modules[\\/](react|react-dom|scheduler|motion|motion-dom|motion-utils|framer-motion|zod|zustand)[\\/]/, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
   plugins: [react(), cspPlugin(buildCsp(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL))],
   test: {
     environment: 'jsdom',

@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rect, RoomDefinition } from '../../types/models';
 import { toX, toZ, wallY } from './space';
+import { addGrain, GRAIN, grainOf, grained } from './surface';
 import { softShadow } from './textures';
 
 /** Har kadrda chaqiriladigan animatsiya funksiyasi */
@@ -19,12 +20,12 @@ export const std = (color: number | string, roughness = 0.7, metalness = 0, extr
   new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 
 export const M = {
-  wood: () => std(0xa8743f, 0.55),
-  woodDark: () => std(0x6f4a2f, 0.6),
+  wood: () => grained(std(0xa8743f, 0.55), GRAIN.wood),
+  woodDark: () => grained(std(0x6f4a2f, 0.6), GRAIN.wood),
   metal: () => std(0x3a3f4b, 0.35, 0.7),
   chrome: () => std(0xcfd6df, 0.2, 0.9),
   plastic: (c: number) => std(c, 0.45),
-  fabric: (c: number) => std(c, 0.9),
+  fabric: (c: number) => grained(std(c, 0.9), GRAIN.fabric),
   white: () => std(0xf3f5f8, 0.5),
 };
 
@@ -122,6 +123,7 @@ export function mergeStatic<T extends THREE.Object3D>(root: T): T {
     const count = geometry.getAttribute('position').count;
     const colors = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) m.color.toArray(colors, i * 3);
+    geometry.setAttribute('grain', new THREE.BufferAttribute(new Float32Array(count).fill(grainOf(m)), 1));
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toRoot, mesh.matrixWorld));
     const bucket = buckets.get(key) ?? { sample: mesh, geometries: [], meshes: [] };
@@ -130,11 +132,11 @@ export function mergeStatic<T extends THREE.Object3D>(root: T): T {
     buckets.set(key, bucket);
   });
   for (const { sample, geometries, meshes } of buckets.values()) {
-    if (meshes.length < 2) continue;
+    if (meshes.length < 2 && grainOf(sample.material as THREE.Material) === GRAIN.plain) continue;
     const from = sample.material as THREE.MeshStandardMaterial;
     const merged = new THREE.Mesh(
       mergeGeometries(geometries),
-      std(0xffffff, from.roughness, from.metalness, { side: from.side, flatShading: from.flatShading, vertexColors: true }),
+      addGrain(std(0xffffff, from.roughness, from.metalness, { side: from.side, flatShading: from.flatShading, vertexColors: true })),
     );
     merged.castShadow = sample.castShadow;
     merged.receiveShadow = sample.receiveShadow;

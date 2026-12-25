@@ -1,17 +1,25 @@
 import { motion } from 'motion/react';
-import { useLockedCharacter, usePlayer, useScreenHeading } from '../app/hooks';
+import { usePlayer, useScreenHeading } from '../app/hooks';
 import { useGameStore } from '../app/store';
 import { previousMissionTitle } from '../app/transitions';
 import { rankFor, ui } from '../content/uz/ui';
 import { MISSION_LIST } from '../missions/data';
 import { account } from '../content/uz/extra';
 import { AccountChip } from '../ui/AccountChip';
+import { prefersReducedMotion, SHAKE } from '../ui/anim';
 import { Button } from '../ui/Button';
 import { CharacterArt } from '../ui/CharacterArt';
 import { Stars } from '../ui/Stars';
 import { JourneySteps } from '../ui/JourneySteps';
 import type { Mission } from '../types/models';
 import styles from './screens.module.css';
+
+/** Elementni ko‘rinadigan joyga olib keladi va unga fokus beradi */
+function reveal(id: string, block: ScrollLogicalPosition): void {
+  const target = document.getElementById(id);
+  target?.scrollIntoView({ block, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  target?.focus({ preventScroll: true });
+}
 
 function MissionCard({ mission: m, index }: { mission: Mission; index: number }) {
   const p = useGameStore((s) => s.progress.missions[m.id]);
@@ -28,8 +36,9 @@ function MissionCard({ mission: m, index }: { mission: Mission; index: number })
     >
       <motion.button
         type="button"
+        id={`mission-${m.id}`}
         whileHover={locked ? undefined : { y: -6 }}
-        whileTap={locked ? { x: [0, -6, 6, -4, 4, 0] } : { scale: 0.98 }}
+        whileTap={locked ? { x: [0, -6, 6, -4, 4, 0], transition: { x: SHAKE } } : { scale: 0.98 }}
         className={[styles.roomNode, styles[`room_${p.status}`]].join(' ')}
         aria-disabled={locked || undefined}
         aria-describedby={locked ? `hint-${m.id}` : undefined}
@@ -85,7 +94,6 @@ export function MissionMapScreen() {
   const storageAvailable = useGameStore((s) => s.storageAvailable);
   const openBriefing = useGameStore((s) => s.openBriefing);
   const openCharacterSelect = useGameStore((s) => s.openCharacterSelect);
-  const lockedCharacter = useLockedCharacter();
   const openSettings = useGameStore((s) => s.openSettings);
   const goTo = useGameStore((s) => s.goTo);
   const openAux = useGameStore((s) => s.openAux);
@@ -94,6 +102,12 @@ export function MissionMapScreen() {
   const maxStars = MISSION_LIST.length * 3;
   const totalStars = MISSION_LIST.reduce((sum, m) => sum + progress.missions[m.id].bestStars, 0);
   const nextMission = MISSION_LIST.find((m) => progress.missions[m.id].status === 'available');
+  const currentChapter = nextMission ? ui.map.chapters.findIndex((c) => nextMission.order <= c.to) : -1;
+  const chapters = ui.map.chapters.map((chapter, c) => {
+    const from = c === 0 ? 0 : ui.map.chapters[c - 1]!.to;
+    const missions = MISSION_LIST.filter((m) => m.order > from && m.order <= chapter.to);
+    return { ...chapter, missions, done: missions.filter((m) => progress.missions[m.id].status === 'completed').length };
+  });
   const { current: rank, next: nextRank } = rankFor(totalStars);
 
   return (
@@ -119,7 +133,7 @@ export function MissionMapScreen() {
             <div className={styles.nextBody}>
               {nextMission && (
                 <p className={styles.eyebrow}>
-                  {ui.map.next} · {ui.map.missionNumber(nextMission.order)}
+                  {ui.map.next} · {ui.map.missionNumber(nextMission.order)} · {ui.map.chapters[currentChapter]?.title}
                 </p>
               )}
               <h2 id="next-heading">{nextMission ? nextMission.title : ui.map.allDone}</h2>
@@ -131,15 +145,37 @@ export function MissionMapScreen() {
                 </div>
               )}
             </div>
-            <Button className={styles.ctaBig} onClick={() => (nextMission ? openBriefing(nextMission.id) : openAux('quiz'))}>
-              {nextMission ? ui.map.startNext : account.quiz} <span aria-hidden="true">→</span>
-            </Button>
+            <div className={styles.nextActions}>
+              <Button className={styles.ctaBig} onClick={() => (nextMission ? openBriefing(nextMission.id) : openAux('quiz'))}>
+                {nextMission ? ui.map.startNext : account.quiz} <span aria-hidden="true">→</span>
+              </Button>
+              {nextMission && (
+                <Button variant="ghost" onClick={() => reveal(`mission-${nextMission.id}`, 'center')}>
+                  {ui.map.showOnMap} <span aria-hidden="true">↓</span>
+                </Button>
+              )}
+            </div>
           </section>
 
-          {ui.map.chapters.map((chapter, c) => {
-            const from = c === 0 ? 0 : ui.map.chapters[c - 1]!.to;
-            const missions = MISSION_LIST.filter((m) => m.order > from && m.order <= chapter.to);
-            const done = missions.filter((m) => progress.missions[m.id].status === 'completed').length;
+          <nav className={styles.chapterNav} aria-label={ui.map.jumpTo}>
+            {chapters.map((chapter, c) => (
+              <button
+                key={chapter.title}
+                type="button"
+                className={[styles.chapterJump, styles[`chapter${c}`]].join(' ')}
+                aria-current={c === currentChapter || undefined}
+                onClick={() => reveal(`chapter-${c}`, 'start')}
+              >
+                <span className={styles.chapterJumpTitle}>{chapter.title}</span>
+                <span className={styles.chapterJumpCount}>{ui.map.chapterProgress(chapter.done, chapter.missions.length)}</span>
+                <span className={styles.chapterJumpTrack} aria-hidden="true">
+                  <span style={{ width: `${(chapter.done / chapter.missions.length) * 100}%` }} />
+                </span>
+              </button>
+            ))}
+          </nav>
+
+          {chapters.map(({ missions, done, ...chapter }, c) => {
             return (
               <section key={chapter.title} className={[styles.chapter, styles[`chapter${c}`]].join(' ')} aria-labelledby={`chapter-${c}`}>
                 <header className={styles.chapterHead}>
@@ -147,7 +183,8 @@ export function MissionMapScreen() {
                     {c + 1}
                   </span>
                   <div>
-                    <h2 id={`chapter-${c}`}>{chapter.title}</h2>
+                    <h2 id={`chapter-${c}`} tabIndex={-1}>{chapter.title}</h2>
+                    {c === currentChapter && <span className={styles.chapterHere}>{ui.map.here}</span>}
                     <p>{chapter.text}</p>
                   </div>
                   <span className={styles.chapterProgress}>{ui.map.chapterProgress(done, missions.length)}</span>
@@ -204,11 +241,9 @@ export function MissionMapScreen() {
             <Button variant="secondary" onClick={() => openAux('leaderboard')}>
               <span aria-hidden="true">🏆</span> {account.leaderboard}
             </Button>
-            {!lockedCharacter && (
-              <Button variant="secondary" onClick={openCharacterSelect}>
-                {ui.map.changeCharacter}
-              </Button>
-            )}
+            <Button variant="secondary" onClick={openCharacterSelect}>
+              {ui.map.changeCharacter}
+            </Button>
             <Button variant="secondary" onClick={openSettings}>
               {ui.title.settings}
             </Button>

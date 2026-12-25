@@ -6,7 +6,7 @@ import { totalStars as countStars, useGameStore } from '../app/store';
 import { allCompleted, nextMissionId } from '../app/transitions';
 import { rankFor, ui } from '../content/uz/ui';
 import { MISSION_LIST, MISSIONS } from '../missions/data';
-import { celebrate, useCountUp } from '../ui/anim';
+import { celebrate, SHAKE, useCountUp } from '../ui/anim';
 import { Button } from '../ui/Button';
 import { CharacterArt } from '../ui/CharacterArt';
 import { Stars } from '../ui/Stars';
@@ -70,7 +70,7 @@ export function ResultScreen() {
               tabIndex={-1}
               initial={{ scale: 0.6, opacity: 0 }}
               animate={passed ? { scale: 1, opacity: 1 } : { scale: 1, opacity: 1, x: [0, -10, 10, -6, 6, 0] }}
-              transition={{ type: 'spring', stiffness: 300, damping: 12 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 12, ...(!passed && { x: SHAKE }) }}
             >
               <span aria-hidden="true">{passed ? '🏆 ' : '💥 '}</span>
               <span className={passed ? 'gradient-text' : styles.failedText}>{passed ? ui.result.passed : ui.result.failed}</span>
@@ -95,6 +95,18 @@ export function ResultScreen() {
             <p className={styles.muted}>
               {ui.result.best(mp.bestScore, mp.bestStars)} · {ui.result.attempts(mp.attempts)}
             </p>
+            {/* Keyingi qadam darhol ko‘rinadi — pastgacha varaqlash shart emas */}
+            <div className={[styles.heroActions, styles.noPrint].join(' ')}>
+              {passed && nextOpen && next ? (
+                <Button className={styles.ctaBig} onClick={() => openBriefing(next)}>
+                  {ui.result.next} <span aria-hidden="true">→</span>
+                </Button>
+              ) : (
+                <Button className={styles.ctaBig} onClick={() => (passed ? goTo('map') : openBriefing(mission.id))}>
+                  {passed ? ui.result.toMap : ui.result.replay} <span aria-hidden="true">→</span>
+                </Button>
+              )}
+            </div>
             {rankUp && (
               <motion.div
                 className={styles.rankUp}
@@ -123,6 +135,15 @@ export function ResultScreen() {
             <CharacterArt character={player} height="100%" float />
           </motion.div>
         </section>
+
+        <motion.section aria-labelledby="r-lessons" className={styles.lessons} {...appear(0.5)}>
+          <h2 id="r-lessons">💡 {ui.result.remember}</h2>
+          <ol className={styles.lessonList}>
+            {mission.lessons.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ol>
+        </motion.section>
 
         <div className={styles.resultGrid}>
           <section aria-labelledby="r-decisions" className={styles.resultCard}>
@@ -171,15 +192,6 @@ export function ResultScreen() {
           </section>
         </div>
 
-        <motion.section aria-labelledby="r-lessons" className={styles.lessons} {...appear(1.2)}>
-          <h2 id="r-lessons">💡 {ui.result.remember}</h2>
-          <ol className={styles.lessonList}>
-            {mission.lessons.map((l) => (
-              <li key={l}>{l}</li>
-            ))}
-          </ol>
-        </motion.section>
-
         {finishedAll && (
           <motion.section
             aria-labelledby="r-congrats"
@@ -217,11 +229,6 @@ export function ResultScreen() {
           <Button variant="secondary" onClick={() => openBriefing(mission.id)}>
             ↻ {ui.result.replay}
           </Button>
-          {passed && nextOpen && next && (
-            <Button className={[styles.ctaBig, styles.pulseButton].join(' ')} onClick={() => openBriefing(next)}>
-              {ui.result.next} <span aria-hidden="true">→</span>
-            </Button>
-          )}
         </div>
       </article>
     </main>

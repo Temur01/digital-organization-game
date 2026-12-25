@@ -10,6 +10,7 @@ import { settingsSchema } from '../src/persistence/schema';
 import { MissionMapScreen } from '../src/screens/MissionMapScreen';
 import { SettingsScreen } from '../src/screens/SettingsScreen';
 import { SimEmailClient } from '../src/sim/SimEmailClient';
+import { PauseMenu } from '../src/ui/PauseMenu';
 import type { MissionProgress } from '../src/types/models';
 import { SAFE_SCRIPTS, run } from './helpers';
 
@@ -42,6 +43,31 @@ describe('xarita', () => {
     expect(useGameStore.getState().briefingMissionId).toBe('m9-messenger-vote');
   });
 
+  it('hozirgi bob belgilanadi va «Xaritada ko‘rsatish» kartaga fokus beradi', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    useGameStore.setState({ progress: withCompleted(9) });
+    render(<MissionMapScreen />);
+    expect(within(screen.getByRole('region', { name: ui.map.chapters[2].title })).getByText(ui.map.here)).toBeInTheDocument();
+    expect(screen.getAllByText(ui.map.here)).toHaveLength(1);
+    await userEvent.setup().click(screen.getByRole('button', { name: new RegExp(ui.map.showOnMap) }));
+    expect(scroll).toHaveBeenCalled();
+    expect(document.getElementById('mission-m10-open-link')).toHaveFocus();
+  });
+
+  it('bobga o‘tish ro‘yxati natijani ko‘rsatadi va bob sarlavhasiga fokus beradi', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    useGameStore.setState({ progress: withCompleted(5) });
+    render(<MissionMapScreen />);
+    const jumps = within(screen.getByRole('navigation', { name: ui.map.jumpTo })).getAllByRole('button');
+    expect(jumps.map((b) => b.textContent)).toEqual(
+      [[4, 4], [1, 4], [0, 3], [0, 3]].map(([d, t], i) => ui.map.chapters[i]!.title + ui.map.chapterProgress(d!, t!)),
+    );
+    expect(jumps[1]).toHaveAttribute('aria-current', 'true');
+    await userEvent.setup().click(jumps[3]!);
+    expect(screen.getByRole('heading', { name: ui.map.chapters[3].title })).toHaveFocus();
+  });
+
   it('hammasi tugagan bo‘lsa — tabrik va bilim sinovi', () => {
     useGameStore.setState({ progress: withCompleted(MISSION_LIST.length) });
     render(<MissionMapScreen />);
@@ -58,6 +84,17 @@ describe('o‘yin qo‘llanmasi', () => {
     expect(screen.getByRole('dialog', { name: ui.guide.heading })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: ui.guide.start }));
     expect(screen.queryByRole('dialog', { name: ui.guide.heading })).not.toBeInTheDocument();
+  });
+
+  it('pauza menyusidan ochilganda progress va sozlamalar o‘zgarmaydi', async () => {
+    const user = userEvent.setup();
+    const before = useGameStore.getState().progress;
+    render(<PauseMenu onResume={() => {}} onRestart={() => {}} onExit={() => {}} />);
+    await user.click(screen.getByRole('button', { name: ui.guide.open }));
+    await user.click(screen.getByRole('button', { name: ui.guide.start }));
+    expect(screen.queryByRole('dialog', { name: ui.guide.heading })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ui.pause.resume })).toBeInTheDocument();
+    expect(useGameStore.getState().progress).toBe(before);
   });
 
   it('ko‘rilgani saqlanadi', () => {

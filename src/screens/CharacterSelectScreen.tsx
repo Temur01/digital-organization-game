@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState, type CSSProperties } from 'react';
-import { useLockedCharacter, usePlayerName, useScreenHeading } from '../app/hooks';
+import { useState, type CSSProperties } from 'react';
+import { useSuggestedCharacter, usePlayerName, useScreenHeading } from '../app/hooks';
 import { useGameStore } from '../app/store';
 import { CHARACTER_IDS, CHARACTERS } from '../content/characters';
 import { ui } from '../content/uz/ui';
@@ -14,22 +14,12 @@ export function CharacterSelectScreen() {
   const selectCharacter = useGameStore((s) => s.selectCharacter);
   const goTo = useGameStore((s) => s.goTo);
   const returnTo = useGameStore((s) => s.characterSelectReturnTo);
-  const locked = useLockedCharacter();
-  const [selected, setSelected] = useState<CharacterId>(current ?? 'bek');
+  const suggested = useSuggestedCharacter();
+  const [picked, setSelected] = useState<CharacterId | null>(current);
+  // Profil keyinroq yuklansa ham taklif ishlaydi; foydalanuvchi tanlagach, tanlov o‘zgarmaydi
+  const selected = picked ?? suggested ?? 'bek';
   const heading = useScreenHeading<HTMLHeadingElement>();
   const player = usePlayerName();
-
-  // Profilda jins bor — qahramon allaqachon ma’lum (erkak → Bek, ayol → Guli), tanlov sahifasi o‘tkazib yuboriladi
-  useEffect(() => {
-    if (locked) selectCharacter(locked);
-  }, [locked, selectCharacter]);
-
-  // Kirgan foydalanuvchi (jinsi ko‘rsatilmagan) — qahramon uning ismi va kasbini oladi; mehmon tanlangan qahramon nomidan o‘ynaydi.
-  const nameOf = (id: CharacterId) => (player.fromProfile ? player.first : CHARACTERS[id].name);
-  const roleOf = (id: CharacterId) => (player.fromProfile ? player.position : CHARACTERS[id].role);
-
-  // O‘tkazib yuborilayotganda sahifa «lip» etib ko‘rinmasin
-  if (locked) return null;
 
   return (
     <main className={styles.page}>
@@ -41,6 +31,8 @@ export function CharacterSelectScreen() {
           {ui.characterSelect.heading}
         </h1>
         <p className={styles.lead}>{ui.characterSelect.note}</p>
+        {/* Kirgan foydalanuvchi o‘yinda o‘z ismi bilan ko‘rinadi — qahramon faqat tashqi ko‘rinish */}
+        {player.fromProfile && <p className={styles.muted}>{ui.characterSelect.ownName(player.first)}</p>}
       </header>
 
       <fieldset className={styles.characterGroup}>
@@ -72,10 +64,10 @@ export function CharacterSelectScreen() {
                 </motion.span>
               </span>
               <span className={styles.characterInfo}>
-                <span className={styles.characterName}>{nameOf(id)}</span>
+                <span className={styles.characterName}>{c.name}</span>
                 <span className={styles.roleChip}>
                   <span className="visually-hidden">{ui.characterSelect.role}: </span>
-                  {roleOf(id)}
+                  {c.role}
                 </span>
                 <span className={styles.characterDesc}>{c.shortDescription}</span>
                 <span className={styles.traits}>
@@ -110,7 +102,7 @@ export function CharacterSelectScreen() {
           ← {ui.common.back}
         </Button>
         <span className={styles.stickyChosen} aria-live="polite">
-          <strong>{nameOf(selected)}</strong> · {roleOf(selected)}
+          <strong>{CHARACTERS[selected].name}</strong> · {CHARACTERS[selected].role}
         </span>
         <Button className={styles.ctaBig} onClick={() => selectCharacter(selected)}>
           {ui.characterSelect.confirm} <span aria-hidden="true">→</span>

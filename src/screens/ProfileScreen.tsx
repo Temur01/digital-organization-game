@@ -9,7 +9,7 @@ import { MISSION_LIST } from '../missions/data';
 import { Button } from '../ui/Button';
 import { GenderPicker } from '../ui/GenderPicker';
 import { Select, type SelectOption } from '../ui/Select';
-import styles from './aux.module.css';
+import styles from './extra.module.css';
 
 function initials(name: string): string {
   return name
@@ -115,26 +115,26 @@ export function ProfileScreen() {
         </ul>
 
         <section className={styles.profileInsights} aria-labelledby={`${ids}-insights`}>
-          <h2 id={`${ids}-insights`}>O‘rganish natijalari</h2>
+          <h2 id={`${ids}-insights`}>{t.insights.heading}</h2>
           {insights.length ? (
             <>
-              <p className={styles.muted}>Qarorlardagi birinchi tanlovlaringiz asosida</p>
+              <p className={styles.muted}>{t.insights.note}</p>
               <ul>
                 {insights.map(({ label, safe, total }) => (
                   <li key={label}>
                     <span>{label}</span>
                     <strong>
-                      {safe}/{total} xavfsiz tanlov
+                      {t.insights.safe(safe, total)}
                     </strong>
                   </li>
                 ))}
               </ul>
               {insights.length >= 2 && insights[0]!.total > 0 && insights[0]!.safe < insights[0]!.total && (
-                <p className={styles.insightTip}>Keyingi mashq uchun: {insights[0]!.label}</p>
+                <p className={styles.insightTip}>{t.insights.practice(insights[0]!.label)}</p>
               )}
             </>
           ) : (
-            <p className={styles.muted}>Missiyani yakunlang — kuchli tomonlaringiz va mashq mavzulari shu yerda ko‘rinadi.</p>
+            <p className={styles.muted}>{t.insights.empty}</p>
           )}
         </section>
 

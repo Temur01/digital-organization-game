@@ -18,6 +18,8 @@ export interface QuizAnswer {
 }
 
 export interface QuizState {
+  /** Qaysi sinov (QuizPack id). Eski sessiyalarda bo‘lmasligi mumkin */
+  quizId?: string;
   questions: SessionQuestion[];
   index: number;
   phase: 'question' | 'answered' | 'done';
@@ -62,10 +64,12 @@ function shuffle<T>(items: readonly T[], rng: () => number): T[] {
   return out;
 }
 
-export function createQuizSession(pool: readonly QuizQuestion[], count = QUESTIONS_PER_SESSION, rng: () => number = Math.random, now = Date.now()): QuizState {
+export function createQuizSession(pool: readonly QuizQuestion[], count = QUESTIONS_PER_SESSION, rng: () => number = Math.random, now = Date.now(), quizId = QUIZ_ID): QuizState {
   const picked = shuffle(pool, rng).slice(0, Math.min(count, pool.length));
   return {
-    questions: picked.map((question) => ({ question, options: shuffle(question.options, rng), removed: [] })),
+    quizId,
+    // «Haqiqat / Afsona» tugmalari doim bir joyda turadi
+    questions: picked.map((question) => ({ question, options: question.options.length > 2 ? shuffle(question.options, rng) : [...question.options], removed: [] })),
     index: 0,
     phase: 'question',
     answers: {},
@@ -106,7 +110,7 @@ export function nextQuestion(state: QuizState): QuizState {
 /** «50/50»: ikkita noto‘g‘ri variantni olib tashlaydi (bir sessiyada bir marta) */
 export function applyFiftyFifty(state: QuizState, rng: () => number = Math.random): QuizState {
   const sq = currentQuestion(state);
-  if (state.phase !== 'question' || !sq || state.fiftyLeft <= 0 || sq.removed.length > 0) return state;
+  if (state.phase !== 'question' || !sq || state.fiftyLeft <= 0 || sq.removed.length > 0 || sq.options.length < 4) return state;
   const wrong = sq.options.filter((o) => o.id !== sq.question.correct).map((o) => o.id);
   const removed = shuffle(wrong, rng).slice(0, 2);
   const questions = state.questions.map((q, i) => (i === state.index ? { ...q, removed } : q));
@@ -116,7 +120,7 @@ export function applyFiftyFifty(state: QuizState, rng: () => number = Math.rando
 export function buildQuizResult(state: QuizState, now = Date.now()): QuizResult {
   const answers = Object.fromEntries(Object.entries(state.answers).map(([id, a]) => [id, a.choice]));
   return {
-    quizId: QUIZ_ID,
+    quizId: state.quizId ?? QUIZ_ID,
     score: state.score,
     maxScore: maxScoreFor(state.questions.length),
     correct: Object.values(state.answers).filter((a) => a.correct).length,

@@ -4,7 +4,7 @@ import { companyConfig } from '../app/config';
 import { useScreenHeading } from '../app/hooks';
 import { useGameStore } from '../app/store';
 import { continueTarget, hasAnyProgress } from '../app/transitions';
-import { CHARACTERS } from '../content/characters';
+import { CHARACTER_IDS, CHARACTERS } from '../content/characters';
 import { ui } from '../content/uz/ui';
 import { account } from '../content/uz/extra';
 import { MISSION_LIST } from '../missions/data';
@@ -16,6 +16,14 @@ import { Modal } from '../ui/Modal';
 import styles from './screens.module.css';
 
 const FLOATERS = ['✉️', '🔒', '🛡️', '🔑', '📱', '💾', '🔍', '⚠️', '🧩', '📎', '🛰️', '💡'];
+
+/** Oldinda Bek va Guli, orqada Aziz va Malika (chizilish tartibi: avval orqadagilar) */
+const ROSTER = [
+  { id: 'aziz', place: 'heroBackLeft' },
+  { id: 'malika', place: 'heroBackRight' },
+  { id: 'bek', place: 'heroFrontLeft' },
+  { id: 'guli', place: 'heroFrontRight' },
+] as const;
 
 // Yangi missiya qo‘shilsa, raqamlar o‘zi yangilanadi
 const STATS = [
@@ -87,6 +95,11 @@ export function TitleScreen() {
           </Button>
         </motion.div>
 
+        {!progress.selectedCharacter && (
+          <motion.p className={styles.rosterNote} {...rise(4)}>
+            {ui.characterSelect.count(CHARACTER_IDS.length)}
+          </motion.p>
+        )}
         <motion.ul className={styles.statRow} {...rise(4)}>
           {STATS.map((s) => (
             <li key={s.label} className={styles.statCard}>
@@ -120,22 +133,17 @@ export function TitleScreen() {
 
       <section className={styles.heroArt} aria-hidden="true">
         <div className={styles.glowRing} />
-        <motion.div
-          className={styles.heroBek}
-          initial={{ opacity: 0, x: -60, rotate: -4 }}
-          animate={{ opacity: 1, x: 0, rotate: 0 }}
-          transition={{ delay: 0.25, type: 'spring', stiffness: 120, damping: 16 }}
-        >
-          <CharacterArt character={CHARACTERS.bek} height="100%" float />
-        </motion.div>
-        <motion.div
-          className={styles.heroGuli}
-          initial={{ opacity: 0, x: 60, rotate: 4 }}
-          animate={{ opacity: 1, x: 0, rotate: 0 }}
-          transition={{ delay: 0.4, type: 'spring', stiffness: 120, damping: 16 }}
-        >
-          <CharacterArt character={CHARACTERS.guli} height="100%" float className={styles.floatDelay} />
-        </motion.div>
+        {ROSTER.map(({ id, place }, i) => (
+          <motion.div
+            key={id}
+            className={[styles.heroFigure, styles[place]].join(' ')}
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 + i * 0.1, type: 'spring', stiffness: 120, damping: 18 }}
+          >
+            <CharacterArt character={CHARACTERS[id]} height="100%" float className={i % 2 ? styles.floatDelay : undefined} />
+          </motion.div>
+        ))}
         {ui.title.badges.map((b, i) => (
           <motion.span
             key={b}
