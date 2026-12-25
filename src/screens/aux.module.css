@@ -1,7 +1,7 @@
 /* Hisob, «Bilim sinovi» va reyting ekranlari */
 .page {
-  width: min(100%, 1120px);
-  max-width: 1120px;
+  width: min(100%, 70rem);
+  max-width: 70rem;
   margin: 0 auto;
   padding: var(--space-6) clamp(12px, 4vw, var(--space-4)) calc(var(--space-6) * 2);
 }
@@ -23,7 +23,7 @@
   border-radius: 999px;
   background: var(--color-surface-alt);
   border: 1px solid var(--color-border);
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: var(--color-primary-strong);
 }
@@ -64,7 +64,7 @@
   border: 1px solid rgb(251 191 36 / 0.35);
 }
 .bigCta {
-  min-height: 54px;
+  min-height: 3.375rem;
   padding-inline: 1.6rem;
   font-size: 1.02rem;
   margin-left: auto;
@@ -74,7 +74,7 @@
 .authShell {
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  max-width: 1080px;
+  max-width: 67.5rem;
   margin: 0 auto;
   border-radius: 32px;
   border: 1px solid var(--color-border);
@@ -116,7 +116,7 @@
   background: rgb(255 255 255 / 0.08);
   border: 1px solid rgb(255 255 255 / 0.14);
   font-family: var(--font-display);
-  font-size: 0.8rem;
+  font-size: 0.86rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--color-primary-strong);
@@ -159,8 +159,8 @@
 .authBenefitIcon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   flex: none;
   border-radius: 12px;
   background: rgb(255 255 255 / 0.08);
@@ -169,7 +169,7 @@
 .authStage {
   position: relative;
   flex: 1;
-  min-height: 250px;
+  min-height: 15.625rem;
   margin-top: var(--space-5);
   display: flex;
   align-items: flex-end;
@@ -179,14 +179,14 @@
 .authStage > img {
   position: relative;
   z-index: 1;
-  max-height: 400px;
+  max-height: 25rem;
 }
 .authPodium {
   position: absolute;
   left: 50%;
   bottom: -40px;
-  width: 340px;
-  height: 110px;
+  width: 21.25rem;
+  height: 6.875rem;
   transform: translateX(-50%);
   border-radius: 50%;
   background: radial-gradient(closest-side, rgb(61 214 198 / 0.55), rgb(56 189 248 / 0.18) 60%, transparent);
@@ -200,7 +200,7 @@
   background: rgb(10 16 40 / 0.85);
   border: 1px solid rgb(255 255 255 / 0.16);
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
-  font-size: 0.8rem;
+  font-size: 0.86rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -223,7 +223,7 @@
   align-items: center;
   gap: var(--space-2);
   margin: var(--space-2) 0 var(--space-3);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -232,12 +232,12 @@
 .formSection span {
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   border-radius: 50%;
   background: var(--gradient-primary);
   color: var(--color-on-primary);
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   letter-spacing: 0;
 }
 .formSection::after {
@@ -277,7 +277,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  font-size: 0.8rem;
+  font-size: 0.86rem;
   color: var(--color-muted);
 }
 .strengthBars {
@@ -285,7 +285,7 @@
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   flex: 1;
-  max-width: 160px;
+  max-width: 10rem;
 }
 .strengthBars span {
   height: 5px;
@@ -322,7 +322,7 @@
   align-items: center;
   gap: var(--space-3);
   margin: var(--space-5) 0 var(--space-4);
-  font-size: 0.78rem;
+  font-size: 0.86rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -347,7 +347,7 @@
 }
 .tab {
   position: relative;
-  min-height: 42px;
+  min-height: 2.625rem;
   border: none;
   border-radius: 999px;
   background: none;
@@ -383,13 +383,13 @@
 .req {
   color: var(--color-critical);
   font-weight: 600;
-  font-size: 0.78rem;
+  font-size: 0.86rem;
 }
 .field input[type='text'],
 .field input[type='email'],
 .field input[type='password'] {
   width: 100%;
-  min-height: 50px;
+  min-height: 3.125rem;
   padding: 0 var(--space-4);
   border-radius: 14px;
   border: 1px solid var(--color-border-strong);
@@ -422,8 +422,8 @@
   top: 50%;
   right: 6px;
   transform: translateY(-50%);
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   display: grid;
   place-items: center;
   border: 0;
@@ -455,7 +455,7 @@
 }
 .submit {
   width: 100%;
-  min-height: 54px;
+  min-height: 3.375rem;
   font-size: 1.02rem;
 }
 .submit + .submit {
@@ -493,7 +493,7 @@
 }
 .privacy {
   margin: var(--space-3) 0 0;
-  font-size: 0.8rem;
+  font-size: 0.86rem;
   color: var(--color-muted);
 }
 .sent {
@@ -504,8 +504,8 @@
 .envelope {
   display: grid;
   place-items: center;
-  width: 110px;
-  height: 110px;
+  width: 6.875rem;
+  height: 6.875rem;
   margin-bottom: var(--space-4);
   border-radius: 32px;
   font-size: 3.4rem;
@@ -525,7 +525,7 @@
 
 /* ---------- Profil ---------- */
 .profileCard {
-  max-width: 720px;
+  max-width: 45rem;
   margin: 0 auto;
 }
 .profileHead {
@@ -538,8 +538,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 84px;
-  height: 84px;
+  width: 5.25rem;
+  height: 5.25rem;
   border-radius: 28px;
   font-family: var(--font-display);
   font-size: 1.9rem;
@@ -553,7 +553,7 @@
   margin: var(--space-1) 0 0;
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.86rem;
   font-weight: 700;
   background: var(--color-safe-bg);
   color: var(--color-safe);
@@ -578,7 +578,7 @@
   font-size: 1.5rem;
 }
 .statGrid span:last-child {
-  font-size: 0.8rem;
+  font-size: 0.86rem;
   color: var(--color-muted);
 }
 .profileInsights {
@@ -620,7 +620,7 @@
 
 /* ---------- Sinov: kirish ---------- */
 .quizIntro {
-  max-width: 760px;
+  max-width: 47.5rem;
   margin: 0 auto;
   text-align: center;
 }
@@ -633,8 +633,8 @@
 .brain {
   display: inline-grid;
   place-items: center;
-  width: 110px;
-  height: 110px;
+  width: 6.875rem;
+  height: 6.875rem;
   margin-bottom: var(--space-4);
   border-radius: 34px;
   font-size: 3.6rem;
@@ -679,7 +679,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  max-width: 860px;
+  max-width: 53.75rem;
   margin: 0 auto var(--space-4);
 }
 .dots {
@@ -687,8 +687,8 @@
   gap: 6px;
 }
 .dot {
-  width: 26px;
-  height: 8px;
+  width: 1.625rem;
+  height: 0.5rem;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.12);
   transition:
@@ -728,7 +728,7 @@
   border: 1px solid var(--color-border);
 }
 .questionCard {
-  max-width: 860px;
+  max-width: 53.75rem;
   margin: 0 auto;
 }
 .qMeta {
@@ -739,7 +739,7 @@
   margin-bottom: var(--space-4);
 }
 .qCount {
-  font-size: 0.8rem;
+  font-size: 0.86rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -748,7 +748,7 @@
 .topicChip {
   padding: 3px 12px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.86rem;
   font-weight: 800;
   background: rgb(167 139 250 / 0.18);
   color: #c4b5fd;
@@ -770,8 +770,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 3.5rem;
+  height: 3.5rem;
   border-radius: 18px;
   font-size: 1.8rem;
   background: var(--gradient-primary);
@@ -790,7 +790,7 @@
   display: flex;
   gap: var(--space-3);
   align-items: center;
-  min-height: 60px;
+  min-height: 3.75rem;
   padding: var(--space-3) var(--space-4);
   border-radius: 18px;
   border: 1px solid var(--color-border);
@@ -818,8 +818,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 12px;
   font-family: var(--font-display);
   font-weight: 800;
@@ -881,7 +881,7 @@
 }
 .source {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   color: var(--color-muted);
 }
 .qActions {
@@ -894,7 +894,7 @@
 
 /* ---------- Sinov: natija ---------- */
 .quizResult {
-  max-width: 860px;
+  max-width: 53.75rem;
   margin: 0 auto;
   text-align: center;
 }
@@ -904,8 +904,8 @@
 }
 .ringWrap {
   position: relative;
-  width: 180px;
-  height: 180px;
+  width: 11.25rem;
+  height: 11.25rem;
   margin: 0 auto var(--space-3);
 }
 .ring {
@@ -993,7 +993,7 @@
 
 /* ---------- Reyting ---------- */
 .boardCard {
-  max-width: 900px;
+  max-width: 56.25rem;
   margin: 0 auto;
 }
 .podium {
@@ -1040,16 +1040,16 @@
   transform-origin: bottom;
 }
 .place1 .podiumBar {
-  height: 150px;
+  height: 9.375rem;
   background: linear-gradient(180deg, #ffc857, #b7791f);
   box-shadow: 0 0 40px rgb(255 200 87 / 0.35);
 }
 .place2 .podiumBar {
-  height: 115px;
+  height: 7.1875rem;
   background: linear-gradient(180deg, #cbd5e1, #64748b);
 }
 .place3 .podiumBar {
-  height: 90px;
+  height: 5.625rem;
   background: linear-gradient(180deg, #f6ad55, #9c4221);
 }
 .me .podiumName,
@@ -1061,7 +1061,7 @@
   padding: 1px 8px;
   border-radius: 999px;
   font-family: var(--font);
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 800;
   vertical-align: middle;
   background: var(--color-primary);
@@ -1074,7 +1074,7 @@
 }
 .boardList li {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) minmax(80px, 1.2fr) auto;
+  grid-template-columns: 2.5rem minmax(0, 1fr) minmax(5rem, 1.2fr) auto;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
@@ -1098,7 +1098,7 @@
   white-space: nowrap;
 }
 .boardBar {
-  height: 8px;
+  height: 0.5rem;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.08);
   overflow: hidden;
@@ -1178,7 +1178,7 @@
     overflow-wrap: anywhere;
   }
   .boardList li {
-    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
   }
   .boardBar {
     display: none;

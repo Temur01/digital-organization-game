@@ -3,7 +3,7 @@
 A browser game that teaches digital hygiene to employees (MVP). Built with React, TypeScript, and Three.js; package manager — Bun.
 Every attack is simulated: gameplay contains no real malicious files, external links, credential inputs, or network requests (the optional account form is the only exception).
 
-The current version includes 8 missions, a 24-question knowledge quiz, a leaderboard, and optional accounts/profiles.
+The current version includes 14 missions, a 36-question knowledge quiz, a leaderboard, and optional accounts/profiles.
 
 - Architecture and development rules: [`CLAUDE.md`](CLAUDE.md).
 - Original product specification: [`docs/MVP-SPEC.md`](docs/MVP-SPEC.md). Some decisions there (PixiJS, 3 missions, magic link) are outdated; the code and README are authoritative.
@@ -56,7 +56,7 @@ Sign-in flow: register (name, position, email, password) or sign in with email +
 
 ## Knowledge quiz
 
-`src/content/quiz/questions.ts` contains 24 scenario-based questions based on the "Digital hygiene for public servants" (2025) handbook. Each session picks 10 random questions; consecutive correct answers earn a bonus (10 → 18 points), and "50/50" can be used once. Every question shows an explanation and the relevant handbook section.
+`src/content/quiz/questions.ts` contains 36 scenario-based questions: 24 based on the "Digital hygiene for public servants" (2025) handbook and 12 based on missions 9–14. Each session picks 10 random questions; consecutive correct answers earn a bonus (10 → 18 points), and "50/50" can be used once. Every question shows an explanation and its source (handbook section or mission).
 
 ## Organization customization
 
@@ -133,7 +133,7 @@ Original art lives in `src/assets/`; the game uses optimized copies from `src/as
 - Walk sheets are split into frames at runtime (`src/game/three/spriteSheet.ts`): figures are detected, stray specks are cleaned up, and frames are aligned by feet and body. If a new sheet uses the same format (horizontal row, transparent background), replacing the file is enough.
 - `faceX` in `src/content/characters.ts` is the face center for avatars (0–1).
 - Fonts are local (`@fontsource-variable/manrope`, `@fontsource-variable/unbounded`) — nothing is loaded from the internet.
-- 3D rooms, furniture, and textures are generated in code (`src/game/three/builders.ts`, `textures.ts`).
+- 3D rooms, furniture, and textures are generated in code: room shell and side walls (`src/game/three/architecture.ts`), furniture and hotspots (`builders.ts`, `decorExtra.ts`), shared helpers (`kit.ts`), textures (`textures.ts`).
 - Design tokens: `src/styles/tokens.css` (dark theme; simulation windows use a light palette inside `.simLight`).
 
 ## Audio

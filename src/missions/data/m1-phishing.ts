@@ -169,7 +169,7 @@ export const m1Phishing: Mission = {
       choices: [
         {
           id: 'call-email-number',
-          label: 'Xatdagi telefon raqamiga qo‘ng‘iroq qilish',
+          label: 'Xatda ko‘rsatilgan telefon raqamiga qo‘ng‘iroq qilib, qarz haqida so‘rash',
           outcome: 'risky',
           feedbackTitle: 'Raqam hujumchiniki bo‘lishi mumkin',
           feedback: 'Shubhali xatdagi har qanday kontakt ma’lumoti ham soxta bo‘lishi mumkin.',
@@ -177,7 +177,7 @@ export const m1Phishing: Mission = {
         },
         {
           id: 'call-internal',
-          label: 'Buxgalteriyaga ichki ma’lumotnomadagi raqam orqali qo‘ng‘iroq qilish',
+          label: 'Buxgalteriyaga ichki ma’lumotnomadagi raqamdan qo‘ng‘iroq qilish',
           outcome: 'safe',
           feedbackTitle: 'To‘g‘ri!',
           feedback: 'Har doim o‘zingiz bilgan, mustaqil kanal orqali tekshiring.',
@@ -185,7 +185,7 @@ export const m1Phishing: Mission = {
         },
         {
           id: 'ignore',
-          label: 'Hech narsa qilmaslik',
+          label: 'Hech narsa qilmaslik: xat soxta edi, demak, qarz ham yo‘q',
           outcome: 'risky',
           feedbackTitle: 'Masala ochiq qoladi',
           feedback: 'Agar haqiqiy to‘lov masalasi bo‘lsa, u hal bo‘lmay qoladi. Ishonchli kanal orqali tekshirish oson.',

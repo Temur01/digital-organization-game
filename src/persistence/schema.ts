@@ -44,6 +44,7 @@ export const settingsSchema = z.object({
   voice: z.boolean().optional(),
   music: z.boolean().optional(),
   fullscreen: z.boolean().optional(),
+  guideSeen: z.boolean().optional(),
   // Buzilgan audio sozlamalari butun progressni o‘chirib yubormasligi uchun: noto‘g‘ri maydon — standart qiymat,
   // butunlay noto‘g‘ri obyekt — undefined (eski belgilardan hisoblanadi)
   audio: z
@@ -61,7 +62,7 @@ export const settingsSchema = z.object({
 /** missions — qisman: noma’lum yoki yetishmayotgan yozuvlar normalize() da tiklanadi. */
 export const progressSchema = z.object({
   version: z.literal(1),
-  selectedCharacter: z.enum(['bek', 'guli']).nullable(),
+  selectedCharacter: z.enum(['bek', 'guli', 'aziz', 'malika']).nullable(),
   missions: z.record(z.string(), missionProgressSchema),
   settings: settingsSchema,
   quizBest: z.number().min(0).optional(),

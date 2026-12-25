@@ -16,7 +16,8 @@ import { READY, act, run } from './helpers';
 beforeEach(() => {
   localStorage.clear();
   useGameStore.setState({ progress: createDefaultProgress(), screen: 'title', mission: null, lastResult: null, toasts: [] });
-  useAuthStore.setState({ status: 'guest', profile: null });
+  // .env.local bo‘lgan mashinada ham natija bir xil: hisob tugmasi ko‘rsatilmaydi
+  useAuthStore.setState({ status: 'guest', profile: null, configured: false });
 });
 
 describe('ekranlar', () => {

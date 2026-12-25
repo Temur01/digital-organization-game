@@ -24,6 +24,25 @@ describe('missiya kontenti', () => {
     }
   });
 
+  it.each(['m4-coffee-break', 'm7-ransomware', 'm8-remote-cafe', 'm11-stranger', 'm14-lost-phone'] as const)(
+    '%s — qaror oldidan belgilar tekinga berilmaydi, ularni o‘yinchi topadi',
+    (id) => {
+      const m = MISSION_LIST.find((x) => x.id === id)!;
+      const leading = Object.values(m.dialogs).filter((d) => d.thenDecisionId || d.thenView);
+      expect(leading.flatMap((d) => d.effectsOnEnd ?? []).filter((e) => e.type === 'findClue')).toEqual([]);
+      expect(Object.keys(m.sim.inspect ?? {}).length).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it('to‘g‘ri javobni uzunligidan topib bo‘lmaydi: xavfsiz tanlov ko‘pi bilan uchdan bir qarorda eng uzun', () => {
+    const decisions = MISSION_LIST.flatMap((m) => Object.values(m.decisions));
+    const giveaways = decisions.filter((d) => {
+      const longest = Math.max(...d.choices.map((c) => c.label.length));
+      return d.choices.some((c) => c.outcome === 'safe' && c.label.length === longest);
+    });
+    expect(giveaways.length, giveaways.map((d) => d.id).join(', ')).toBeLessThanOrEqual(Math.floor(decisions.length / 3));
+  });
+
   it('maxScore = qarorlar × 10 + belgilar × 5', () => {
     const m1 = MISSION_LIST[0]!;
     expect(maxScore(m1)).toBe(2 * 10 + 5 * 5);

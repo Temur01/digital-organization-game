@@ -157,7 +157,7 @@ export const m2SuspiciousFile: Mission = {
       choices: [
         {
           id: 'open',
-          label: 'Faylni ochish',
+          label: 'Faylni ochib, shartnomani tezroq ko‘rib chiqish',
           outcome: 'critical',
           feedbackTitle: 'Bu hujjat emas, dastur edi',
           feedback: 'Fayl nomi «.pdf» bilan tugagandek ko‘rinsa ham, haqiqiy kengaytmasi «.exe» — ya’ni dastur.',
@@ -166,7 +166,7 @@ export const m2SuspiciousFile: Mission = {
         },
         {
           id: 'antivirus-then-open',
-          label: 'Antivirus bilan tekshirib, keyin ochish',
+          label: 'Avval antivirus bilan tekshirib, toza chiqsa, keyin ochish',
           outcome: 'risky',
           feedbackTitle: 'Antivirus hammasini ushlay olmaydi',
           feedback: 'Yangi zararli dasturlarni antivirus hali tanimasligi mumkin. Kutilmagan dasturni umuman ochmaslik kerak.',
@@ -182,7 +182,7 @@ export const m2SuspiciousFile: Mission = {
         },
         {
           id: 'report',
-          label: 'Ochmasdan IT xavfsizlikka xabar qilish va hamkor bilan rasmiy kanal orqali bog‘lanish',
+          label: 'Ochmasdan IT xavfsizlikka xabar qilish',
           outcome: 'safe',
           feedbackTitle: 'To‘g‘ri!',
           feedback: 'Fayl ochilmadi, IT xavfsizlik xabardor. Hamkor bilan shartnoma bo‘yicha tasdiqlangan kontakt orqali bog‘lanasiz.',

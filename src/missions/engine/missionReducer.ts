@@ -94,7 +94,7 @@ function runAction(state: MissionRuntimeState, action: InteractionAction): Missi
     case 'dialog':
       return { ...state, phase: 'interacting', activeOverlay: { type: 'dialog', dialogId: action.dialogId } };
     case 'openSim':
-      return { ...state, phase: 'interacting', activeOverlay: { type: 'sim', app: action.app } };
+      return { ...state, phase: 'interacting', activeOverlay: { type: 'sim', app: action.app, view: action.view } };
     case 'decision':
       if (isDecisionDone(state, action.decisionId)) return state;
       return {
@@ -203,6 +203,7 @@ export function missionReducer(state: MissionRuntimeState, action: MissionAction
             activeOverlay: { type: 'decision', decisionId: dialog.thenDecisionId, returnTo: null },
           };
         }
+        if (dialog?.thenView) return { ...next, phase: 'interacting', activeOverlay: { type: 'sim', app: 'inspect', view: dialog.thenView } };
         return maybeComplete({ ...next, phase: 'exploring', activeOverlay: null }, mission);
       }
       return maybeComplete({ ...state, phase: 'exploring', activeOverlay: null }, mission);

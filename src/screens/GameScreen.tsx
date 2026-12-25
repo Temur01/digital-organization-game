@@ -6,9 +6,11 @@ import { ui } from '../content/uz/ui';
 import { audioManager } from '../game/audio';
 import { surfaceForFloor } from '../game/audio/audioConfig';
 import { GameBridge } from '../game/bridge';
+import { castHotspots } from '../game/cast';
 import { createScene } from '../game/three/createScene3D';
 import { isHotspotDone, isHotspotEnabled, isHotspotVisible, type MissionAction } from '../missions/engine/missionReducer';
 import { SimEmailClient } from '../sim/SimEmailClient';
+import { SimInspect } from '../sim/SimInspect';
 import { SimItPortal } from '../sim/SimItPortal';
 import { SimPhone } from '../sim/SimPhone';
 import { SimSocial } from '../sim/SimSocial';
@@ -22,15 +24,17 @@ import { HotspotList, HotspotOverlay } from '../ui/HotspotOverlay';
 import { HUD } from '../ui/HUD';
 import { isModalOpen } from '../ui/Modal';
 import { PauseMenu } from '../ui/PauseMenu';
+import { PlayGuide } from '../ui/PlayGuide';
 import type { SimProps } from '../sim/common';
 import styles from './screens.module.css';
 
-const SIMS: Record<SimAppId, (p: SimProps) => JSX.Element | null> = {
+const SIMS: Record<SimAppId, (p: SimProps & { view?: string }) => JSX.Element | null> = {
   email: SimEmailClient,
   workstation: SimWorkstation,
   phone: SimPhone,
   itPortal: SimItPortal,
   social: SimSocial,
+  inspect: SimInspect,
 };
 
 const EMOTES = { safe: '😎', risky: '🤔', critical: '😱' } as const;
@@ -58,6 +62,7 @@ function GameView({ mission, state }: { mission: Mission; state: MissionRuntimeS
   const player = usePlayer();
   const reducedMotion = useReducedMotion(settings.reducedMotion);
 
+  const hotspots = useMemo(() => castHotspots(mission.hotspots, player.art), [mission, player.art]);
   const [bridge] = useState(() => new GameBridge());
   const containerRef = useRef<HTMLDivElement>(null);
   const [rects, setRects] = useState<Record<string, Rect>>({});
@@ -69,6 +74,10 @@ function GameView({ mission, state }: { mission: Mission; state: MissionRuntimeS
   const hotspotStates = useMemo(() => computeStates(mission, state.flags), [mission, flagsKey]);
   const exploring = state.phase === 'exploring';
   const isLoading = state.phase === 'loading';
+  // Faqat birinchi o‘yinda: avval missiya o‘ynagan odamga ko‘rsatilmaydi
+  const updateSettings = useGameStore((s) => s.updateSettings);
+  const firstPlay = useGameStore((s) => Object.values(s.progress.missions).every((m) => m.attempts === 0));
+  const guideOpen = exploring && firstPlay && !settings.guideSeen;
 
   // Hodisa ishlovchilari eng so‘nggi qiymatlarni ref orqali o‘qiydi
   const floor = surfaceForFloor(mission.room.theme.floorStyle);
@@ -151,9 +160,9 @@ function GameView({ mission, state }: { mission: Mission; state: MissionRuntimeS
   // Xona yuklash (start va qayta boshlash)
   useEffect(() => {
     if (isLoading) {
-      bridge.send({ type: 'loadRoom', room: mission.room, hotspots: mission.hotspots, characterId: player.id });
+      bridge.send({ type: 'loadRoom', room: mission.room, hotspots, characterId: player.id });
     }
-  }, [isLoading, bridge, mission, player.id]);
+  }, [isLoading, bridge, mission, hotspots, player.id]);
 
   // Qaror natijasi: sahnaga qaytganda personaj ustida emoji
   const pendingEmote = useRef<string | null>(null);
@@ -171,7 +180,7 @@ function GameView({ mission, state }: { mission: Mission; state: MissionRuntimeS
   }, [exploring, bridge]);
 
   useEffect(() => bridge.send({ type: 'setHotspotStates', states: hotspotStates }), [bridge, hotspotStates]);
-  useEffect(() => bridge.send({ type: 'setPaused', paused: !exploring }), [bridge, exploring]);
+  useEffect(() => bridge.send({ type: 'setPaused', paused: !exploring || guideOpen }), [bridge, exploring, guideOpen]);
   useEffect(() => bridge.send({ type: 'setReducedMotion', value: reducedMotion }), [bridge, reducedMotion]);
 
   // Esc — pauza (modal ochiq bo‘lsa, modal o‘zi ishlaydi)
@@ -194,9 +203,9 @@ function GameView({ mission, state }: { mission: Mission; state: MissionRuntimeS
   const nearHotspot = nearId ? mission.hotspots.find((h) => h.id === nearId) : undefined;
   const npcArt = useMemo(() => {
     const out: Record<string, { art: string; faceX: number; voice?: 'male' | 'female' }> = {};
-    for (const h of mission.hotspots) if (h.npc?.art) out[h.npc.name] = { art: h.npc.art, faceX: h.npc.faceX ?? 0.5, voice: h.npc.voice };
+    for (const h of hotspots) if (h.npc?.art) out[h.npc.name] = { art: h.npc.art, faceX: h.npc.faceX ?? 0.5, voice: h.npc.voice };
     return out;
-  }, [mission]);
+  }, [hotspots]);
 
   const overlay = state.activeOverlay;
   const base: OverlayRef | null = overlay?.type === 'decision' ? overlay.returnTo : overlay;
@@ -229,7 +238,7 @@ function GameView({ mission, state }: { mission: Mission; state: MissionRuntimeS
       {base?.type === 'sim' &&
         (() => {
           const Sim = SIMS[base.app];
-          return <Sim {...simProps} />;
+          return <Sim key={base.view} {...simProps} view={base.view} />;
         })()}
       {overlay?.type === 'decision' && mission.decisions[overlay.decisionId] && (
         <DecisionPanel
@@ -257,6 +266,7 @@ function GameView({ mission, state }: { mission: Mission; state: MissionRuntimeS
           }}
         />
       )}
+      {guideOpen && <PlayGuide onClose={() => updateSettings({ guideSeen: true })} />}
       {state.phase === 'paused' && (
         <PauseMenu onResume={() => dispatch({ type: 'RESUME' })} onRestart={() => dispatch({ type: 'RESTART' })} onExit={exitMission} />
       )}

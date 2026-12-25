@@ -3,6 +3,7 @@
  * shuning uchun o‘yin hech qachon «jim» qolmaydi va tashqi yuklab olishga bog‘liq emas.
  */
 import type { FootstepDef, LoopId, MusicId, SfxId } from './audioTypes';
+import { barSeconds, createRig, playBar } from './music';
 
 export interface Stoppable {
   stop(): void;
@@ -323,87 +324,16 @@ export function synthLoop(id: LoopId, c: BaseAudioContext, dest: AudioNode): Sto
   return { stop: () => parts.forEach((p) => p.stop()) };
 }
 
-// ---------- Fon musiqasi (generativ) ----------
-
-interface Track {
-  /** [bas, [akkord notalari]] (Hz) */
-  chords: [number, number[]][];
-  seconds: number;
-  /** Arpedjio notalari soni bir akkordda (0 — yo‘q) */
-  arp: number;
-  lowpass: number;
-}
-
-const TRACKS: Record<MusicId, Track> = {
-  // Menyu: yorug‘ va sokin (C–Am–F–G)
-  menu: {
-    chords: [
-      [130.81, [261.63, 329.63, 392.0]],
-      [110.0, [220.0, 261.63, 329.63]],
-      [87.31, [174.61, 220.0, 261.63]],
-      [98.0, [196.0, 246.94, 293.66]],
-    ],
-    seconds: 4,
-    arp: 4,
-    lowpass: 2000,
-  },
-  // O‘yin: harakatli arpedjio (Am–F–C–G)
-  gameplay: {
-    chords: [
-      [110.0, [220.0, 261.63, 329.63]],
-      [87.31, [174.61, 220.0, 261.63]],
-      [130.81, [261.63, 329.63, 392.0]],
-      [98.0, [196.0, 246.94, 293.66]],
-    ],
-    seconds: 3.2,
-    arp: 8,
-    lowpass: 1800,
-  },
-  // Tun: qorong‘iroq va sekin (Dm–Bb–F–C)
-  night: {
-    chords: [
-      [73.42, [146.83, 174.61, 220.0]],
-      [58.27, [116.54, 146.83, 174.61]],
-      [87.31, [174.61, 220.0, 261.63]],
-      [65.41, [130.81, 164.81, 196.0]],
-    ],
-    seconds: 4.8,
-    arp: 4,
-    lowpass: 1100,
-  },
-};
-
-function pad(c: BaseAudioContext, dest: AudioNode, freq: number, at: number, dur: number, peak: number, type: OscillatorType) {
-  const osc = c.createOscillator();
-  const g = c.createGain();
-  osc.type = type;
-  osc.frequency.value = freq;
-  g.gain.setValueAtTime(0.0001, at);
-  g.gain.exponentialRampToValueAtTime(peak, at + Math.min(0.4, dur / 3));
-  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  osc.connect(g).connect(dest);
-  osc.start(at);
-  osc.stop(at + dur + 0.05);
-}
+// ---------- Fon musiqasi ----------
 
 export function synthMusic(id: MusicId, c: BaseAudioContext, dest: AudioNode): Stoppable {
-  const track = TRACKS[id];
-  const filter = c.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = track.lowpass;
-  filter.connect(dest);
-  const s = scheduler(c, track.seconds, (at, n) => {
-    const [bass, notes] = track.chords[n % track.chords.length]!;
-    pad(c, filter, bass, at, track.seconds, 0.5, 'sine');
-    for (const f of notes) pad(c, filter, f, at, track.seconds, 0.16, 'triangle');
-    const step = track.seconds / Math.max(1, track.arp);
-    for (let i = 0; i < track.arp; i++) pad(c, filter, notes[[0, 1, 2, 1][i % 4]!]! * 2, at + i * step, step * 1.6, 0.1, 'sine');
-  });
+  const rig = createRig(id, c, dest);
+  const s = scheduler(c, barSeconds(id), (at, n) => playBar(id, n, c, rig, at));
   return {
     stop: () => {
       s.stop();
-      // Rejalashtirilgan notalar so‘nib bo‘lgach, filtrni uzamiz
-      setTimeout(() => filter.disconnect(), (track.seconds + 1) * 1000);
+      // Rejalashtirilgan takt va aks sado so‘nib bo‘lgach uzamiz
+      setTimeout(() => rig.dispose(), (barSeconds(id) + 3) * 1000);
     },
   };
 }

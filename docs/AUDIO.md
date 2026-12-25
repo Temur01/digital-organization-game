@@ -20,7 +20,11 @@ Formats: `.ogg` (Opus/Vorbis) is preferred; `.mp3` works everywhere. Positional 
 |---|---|---|---|
 | `menu` | music | `public/audio/music/menu.ogg` | title, map, briefing, result screens |
 | `gameplay` | music | `public/audio/music/gameplay.ogg` | daytime missions |
-| `night` | music | `public/audio/music/night.ogg` | night mission (room `night: true`) |
+| `night` | music | `public/audio/music/night.ogg` | night rooms without their own mood |
+| `tense` | music | `public/audio/music/tense.ogg` | server room (ransomware) |
+| `cafe` | music | `public/audio/music/cafe.ogg` | coffee corner, café, lounge |
+| `home` | music | `public/audio/music/home.ogg` | home in the evening |
+| `travel` | music | `public/audio/music/travel.ogg` | railway station |
 | `roomToneDay` | ambience | `public/audio/ambience/room-tone-day.ogg` | daytime rooms |
 | `roomToneNight` | ambience | `public/audio/ambience/room-tone-night.ogg` | night room |
 | `computerHum` | world (3D) | `public/audio/ambience/computer-hum.ogg` | at every computer hotspot |
@@ -46,9 +50,18 @@ Formats: `.ogg` (Opus/Vorbis) is preferred; `.mp3` works everywhere. Positional 
 | `missionComplete` / `missionFailed` | sfx | `public/audio/sfx/mission-complete.ogg`, `mission-failed.ogg` | result screen |
 | `correctAnswer` / `incorrectAnswer` | sfx | `public/audio/sfx/quiz-correct.ogg`, `quiz-incorrect.ogg` | quiz answers |
 
+## Generated music
+
+Without files, music comes from a small composer in `src/game/audio/music.ts`:
+
+- `composeBar(id, n)` is a pure function that returns the notes of bar `n`. A cycle has 20 bars: pads, arpeggio, answer with melody, main part with melody, quiet breath. The melody changes every cycle.
+- `playBar` performs those notes: stereo pads, FM electric piano and bells, plucks, bass, and soft doira-style percussion, with a generated room reverb.
+- Rooms map to moods in `musicForRoom` (`audioConfig.ts`). To add a mood, extend `MusicId`, `MUSIC`, and `TRACKS`.
+- Keep rendered peaks below 1.0. Music drops to 60% while a dialog or simulator is open and to 35% on pause.
+
 ## Mixer
 
-`master × category` per bus, clamped to 0–1, then a limiter. User sliders: Master, Music, Effects (sfx + ui + footsteps), Ambience (room tone + 3D world sources). Settings persist in the existing progress object (`settings.audio`, validated by zod; malformed values fall back to defaults). Pausing ducks music and silences the room; an open dialog/simulator ducks world sources; a hidden tab suspends the AudioContext.
+`master × category` per bus, clamped to 0–1, then a limiter. User sliders: Master, Music, Effects (sfx + ui + footsteps), Ambience (room tone + 3D world sources). Settings persist in the existing progress object (`settings.audio`, validated by zod; malformed values fall back to defaults). Pausing ducks music and silences the room; an open dialog/simulator ducks music and world sources; a hidden tab suspends the AudioContext.
 
 ## Triggering sounds from game code
 

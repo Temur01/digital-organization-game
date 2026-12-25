@@ -8,8 +8,10 @@ import { isLowPowerDevice } from '../../app/device';
 import { CHARACTERS } from '../../content/characters';
 import type { HotspotVisualState, InteractiveObject, Point, Rect, RoomDefinition } from '../../types/models';
 import type { GameBridge, SceneCommand } from '../bridge';
-import { buildDecor, buildHotspot, buildShell, type Animator, type BuiltHotspot } from './builders';
+import { buildShell } from './architecture';
+import { buildDecor, buildHotspot, type BuiltHotspot } from './builders';
 import { CharacterRig } from './characterRig';
+import { contactShadow, mergeStatic, type Animator } from './kit';
 import { audioManager } from '../audio';
 import { FOOTSTEP_CADENCE } from '../audio/audioConfig';
 import type { LoopHandle, LoopId } from '../audio/audioTypes';
@@ -236,7 +238,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
     const fill = new THREE.DirectionalLight(night ? 0x6c7cc8 : 0xdde8ff, night ? 0.35 : 0.6);
     fill.position.set(3, 5, 14);
     g.add(fill);
-    renderer.toneMappingExposure = night ? 1.15 : 0.82;
+    renderer.toneMappingExposure = night ? 1.2 : 0.92;
     // Kunduzi faqat haqiqiy yorug‘lik manbalari (chiroq, ekran) porlaydi — oq devorlar emas
     bloom.strength = night ? 0.7 : 0.16;
     bloom.threshold = night ? 0.93 : 0.99;
@@ -276,14 +278,19 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
 
     const shell = buildShell(r);
     floorMesh = shell.getObjectByName('floor') ?? null;
-    roomGroup.add(shell, buildLights(r));
+    // Harakatsiz jihozlar bitta guruhda yig‘ilib, birlashtiriladi
+    const still = new THREE.Group();
+    still.add(shell);
+    roomGroup.add(still, buildLights(r));
 
     r.decor.forEach((item, i) => {
       const built = buildDecor(item, r, i + 1);
       if (!built) return;
-      roomGroup!.add(built.object);
+      (built.animate ? roomGroup! : still).add(built.object);
+      if (item.solid) roomGroup!.add(contactShadow(item.rect, r));
       if (built.animate) animators.push(built.animate);
     });
+    mergeStatic(still);
     const atmosphereGroup = new THREE.Scene();
     atmosphere = buildAtmosphere(r, atmosphereGroup as unknown as THREE.Scene);
     roomGroup.add(...atmosphereGroup.children);
@@ -296,6 +303,12 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
       if (def.kind === 'npc') {
         const b = def.bounds;
         blockers.push({ x: b.x + b.width / 2 - 16, y: b.y + b.height - 14, width: 32, height: 14 });
+      }
+      if (def.kind === 'printer') {
+        const b = def.bounds;
+        const base = { x: b.x + b.width / 2 - 32, y: b.y + b.height - 18, width: 64, height: 36 };
+        blockers.push(base);
+        roomGroup.add(contactShadow(base, r));
       }
       roomGroup.add(built.object);
       if (built.animate) animators.push(built.animate);

@@ -42,8 +42,8 @@ export const m6CeoFraud: Mission = {
       kind: 'computer',
       label: 'Kompyuter',
       ariaLabel: 'Kompyuter — pochtani ochish',
-      bounds: { x: 430, y: 216, width: 60, height: 56 },
-      interactPoint: { x: 460, y: 350 },
+      bounds: { x: 610, y: 218, width: 60, height: 56 },
+      interactPoint: { x: 640, y: 354 },
       doneWhen: { all: ['done:m6-d-mail'] },
       action: { type: 'openSim', app: 'email' },
       actionWhenDone: { type: 'openSim', app: 'email' },
@@ -53,8 +53,8 @@ export const m6CeoFraud: Mission = {
       kind: 'phone',
       label: 'Telefon',
       ariaLabel: 'Telefon — kiruvchi qo‘ng‘iroqqa javob berish',
-      bounds: { x: 536, y: 254, width: 34, height: 26 },
-      interactPoint: { x: 570, y: 350 },
+      bounds: { x: 716, y: 256, width: 34, height: 26 },
+      interactPoint: { x: 745, y: 354 },
       enabledWhen: { all: ['done:m6-d-mail'] },
       disabledHint: 'Avval pochtadagi shoshilinch xatni ko‘rib chiqing.',
       doneWhen: { all: ['done:m6-d-voice'] },
@@ -66,8 +66,8 @@ export const m6CeoFraud: Mission = {
       kind: 'npc',
       label: 'Nilufar',
       ariaLabel: 'Bosh buxgalter Nilufar bilan gaplashish',
-      bounds: { x: 735, y: 300, width: 50, height: 78 },
-      interactPoint: { x: 760, y: 480 },
+      bounds: { x: 235, y: 300, width: 50, height: 78 },
+      interactPoint: { x: 260, y: 480 },
       npc: {
         name: 'Nilufar',
         voice: 'female',
@@ -185,7 +185,7 @@ export const m6CeoFraud: Mission = {
         },
         {
           id: 'ask-sms',
-          label: 'Tasdiqni shu raqamdan SMS orqali yuborishni so‘rash',
+          label: 'Suhbatni davom ettirib, tasdiqni shu raqamdan SMS orqali yuborishni so‘rash',
           outcome: 'risky',
           feedbackTitle: 'Bu o‘sha kanal',
           feedback: 'SMS shu notanish raqamdan keladi va hech narsani isbotlamaydi. Tekshiruv uchun o‘zingiz bilgan kanal kerak.',
@@ -193,7 +193,7 @@ export const m6CeoFraud: Mission = {
         },
         {
           id: 'hangup-verify',
-          label: 'Xushmuomalalik bilan tugatib, direktor kotibasiga ichki raqam orqali qo‘ng‘iroq qilish',
+          label: 'Tugatib, direktor kotibasiga ichki raqamdan qo‘ng‘iroq qilish',
           outcome: 'safe',
           feedbackTitle: 'Aynan shunday!',
           feedback: 'Qo‘ng‘iroqni o‘zingiz bilgan raqamga qayta qilish — eng ishonchli tekshiruv. Haqiqiy rahbar buning uchun xafa bo‘lmaydi.',
@@ -207,7 +207,7 @@ export const m6CeoFraud: Mission = {
       choices: [
         {
           id: 'sign',
-          label: '«Mayli, imzolang — javobgarlikni birga olamiz»',
+          label: '«Mayli, imzolang: direktor kutyapti, javobgarlikni birga olamiz»',
           outcome: 'critical',
           feedbackTitle: 'Himoya o‘z qo‘limiz bilan o‘chirildi',
           feedback: 'Ikki imzo qoidasi aynan shunday bosim uchun yaratilgan. U chetlab o‘tilsa, firibgarni to‘xtatadigan hech narsa qolmaydi.',
@@ -224,7 +224,7 @@ export const m6CeoFraud: Mission = {
         },
         {
           id: 'procedure',
-          label: '«Imzolamang: to‘lov soxta. Birga moliya rahbari va IT xavfsizlikka xabar qilamiz»',
+          label: '«Imzolamang. Moliya rahbari va IT xavfsizlikka aytamiz»',
           outcome: 'safe',
           feedbackTitle: 'Jamoa bo‘lib to‘xtatdingiz!',
           feedback: 'To‘lov to‘xtatildi, rekvizitlar bankka yuborildi, xodimlar ogohlantirildi. Qoida ishladi, chunki unga amal qilindi.',

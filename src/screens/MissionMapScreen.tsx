@@ -9,7 +9,76 @@ import { AccountChip } from '../ui/AccountChip';
 import { Button } from '../ui/Button';
 import { CharacterArt } from '../ui/CharacterArt';
 import { Stars } from '../ui/Stars';
+import { JourneySteps } from '../ui/JourneySteps';
+import type { Mission } from '../types/models';
 import styles from './screens.module.css';
+
+function MissionCard({ mission: m, index }: { mission: Mission; index: number }) {
+  const p = useGameStore((s) => s.progress.missions[m.id]);
+  const openBriefing = useGameStore((s) => s.openBriefing);
+  const locked = p.status === 'locked';
+  const prev = previousMissionTitle(m.id);
+  const statusText = locked ? ui.map.locked : p.status === 'completed' ? ui.map.completed : ui.map.available;
+  return (
+    <motion.li
+      className={styles.roomNodeItem}
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 220, damping: 24, delay: 0.05 + index * 0.05 }}
+    >
+      <motion.button
+        type="button"
+        whileHover={locked ? undefined : { y: -6 }}
+        whileTap={locked ? { x: [0, -6, 6, -4, 4, 0] } : { scale: 0.98 }}
+        className={[styles.roomNode, styles[`room_${p.status}`]].join(' ')}
+        aria-disabled={locked || undefined}
+        aria-describedby={locked ? `hint-${m.id}` : undefined}
+        onClick={() => !locked && openBriefing(m.id)}
+      >
+        <span className={styles.roomTop}>
+          <span className={styles.roomNumber}>{ui.map.missionNumber(m.order)}</span>
+          <span className={[styles.statusChip, styles[`status_${p.status}`]].join(' ')}>
+            {locked && <span aria-hidden="true">🔒 </span>}
+            {statusText}
+          </span>
+        </span>
+        <span className={styles.roomHead}>
+          <span className={styles.roomIcon} aria-hidden="true">
+            {m.icon}
+          </span>
+          <span>
+            <span className={styles.roomTitle}>{m.title}</span>
+            <span className={styles.roomSubtitle}>{m.subtitle}</span>
+          </span>
+        </span>
+        <span className={styles.roomMeta}>
+          <span className={styles.metaChip}>{m.topicLabel}</span>
+        </span>
+        <span className={styles.roomFooter}>
+          <span className={styles.difficulty}>
+            <span className="visually-hidden">{ui.briefing.difficulty}: </span>
+            {[0, 1, 2].map((d) => (
+              <span key={d} aria-hidden="true" className={d <= m.difficulty ? styles.diffOn : styles.diffOff} />
+            ))}
+            <span className={styles.diffLabel}>{ui.difficulty[m.difficulty]}</span>
+          </span>
+          {p.status === 'completed' ? (
+            <span className={styles.roomStars}>
+              <Stars value={p.bestStars} size="md" />
+            </span>
+          ) : (
+            <span className={styles.minutes}>{ui.briefing.duration(m.minutes)}</span>
+          )}
+        </span>
+      </motion.button>
+      {locked && prev && (
+        <p id={`hint-${m.id}`} className="visually-hidden">
+          {ui.map.lockedHint(prev)}
+        </p>
+      )}
+    </motion.li>
+  );
+}
 
 export function MissionMapScreen() {
   const progress = useGameStore((s) => s.progress);
@@ -24,10 +93,12 @@ export function MissionMapScreen() {
   const heading = useScreenHeading<HTMLHeadingElement>();
   const maxStars = MISSION_LIST.length * 3;
   const totalStars = MISSION_LIST.reduce((sum, m) => sum + progress.missions[m.id].bestStars, 0);
+  const nextMission = MISSION_LIST.find((m) => progress.missions[m.id].status === 'available');
   const { current: rank, next: nextRank } = rankFor(totalStars);
 
   return (
     <main className={[styles.page, styles.pageWide].join(' ')}>
+      <JourneySteps current={1} />
       <div className={styles.mapLayout}>
         <section className={styles.mapMain} aria-labelledby="map-heading">
           <header className={styles.pageHeader}>
@@ -41,72 +112,54 @@ export function MissionMapScreen() {
           </header>
           {!storageAvailable && <p className={styles.warning}>{ui.map.storageWarning}</p>}
 
-          <ol className={styles.missionGrid}>
-            {MISSION_LIST.map((m, i) => {
-              const p = progress.missions[m.id];
-              const locked = p.status === 'locked';
-              const prev = previousMissionTitle(m.id);
-              const statusText = locked ? ui.map.locked : p.status === 'completed' ? ui.map.completed : ui.map.available;
-              return (
-                <motion.li
-                  key={m.id}
-                  className={styles.roomNodeItem}
-                  initial={{ opacity: 0, y: 40, scale: 0.94 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 220, damping: 20, delay: 0.1 + i * 0.12 }}
-                >
-                  <motion.button
-                    type="button"
-                    whileHover={locked ? undefined : { y: -8 }}
-                    whileTap={locked ? { x: [0, -6, 6, -4, 4, 0] } : { scale: 0.97 }}
-                    className={[styles.roomNode, styles[`room_${p.status}`]].join(' ')}
-                    aria-disabled={locked || undefined}
-                    aria-describedby={locked ? `hint-${m.id}` : undefined}
-                    onClick={() => !locked && openBriefing(m.id)}
-                  >
-                    <span className={styles.roomTop}>
-                      <span className={styles.roomNumber}>{ui.map.missionNumber(i + 1)}</span>
-                      <span className={[styles.statusChip, styles[`status_${p.status}`]].join(' ')}>{statusText}</span>
-                    </span>
-                    <span className={[styles.roomIcon, p.status === 'available' ? styles.roomIconFloat : ''].join(' ')} aria-hidden="true">
-                      {locked ? '🔒' : m.icon}
-                    </span>
-                    <span className={styles.roomTitle}>{m.title}</span>
-                    <span className={styles.roomSubtitle}>{m.subtitle}</span>
-                    <span className={styles.roomMeta}>
-                      <span className={styles.metaChip}>{m.topicLabel}</span>
-                    </span>
-                    <span className={styles.roomFooter}>
-                      <span className={styles.difficulty}>
-                        <span className="visually-hidden">{ui.briefing.difficulty}: </span>
-                        {[0, 1, 2].map((d) => (
-                          <span key={d} aria-hidden="true" className={d <= m.difficulty ? styles.diffOn : styles.diffOff} />
-                        ))}
-                        <span className={styles.diffLabel}>{ui.difficulty[m.difficulty]}</span>
-                      </span>
-                      <span className={styles.minutes}>⏱ {ui.briefing.duration(m.minutes)}</span>
-                    </span>
-                    {p.status === 'completed' ? (
-                      <span className={styles.roomStars}>
-                        <Stars value={p.bestStars} size="md" pop delay={0.4 + i * 0.12} />
-                      </span>
-                    ) : (
-                      !locked && (
-                        <span className={styles.roomCta} aria-hidden="true">
-                          ▶ {ui.map.play}
-                        </span>
-                      )
-                    )}
-                  </motion.button>
-                  {locked && prev && (
-                    <p id={`hint-${m.id}`} className={styles.lockedHint}>
-                      {ui.map.lockedHint(prev)}
-                    </p>
-                  )}
-                </motion.li>
-              );
-            })}
-          </ol>
+          <section className={styles.nextCard} aria-labelledby="next-heading">
+            <span className={styles.nextIcon} aria-hidden="true">
+              {nextMission ? nextMission.icon : '🏆'}
+            </span>
+            <div className={styles.nextBody}>
+              {nextMission && (
+                <p className={styles.eyebrow}>
+                  {ui.map.next} · {ui.map.missionNumber(nextMission.order)}
+                </p>
+              )}
+              <h2 id="next-heading">{nextMission ? nextMission.title : ui.map.allDone}</h2>
+              <p className={styles.nextText}>{nextMission ? nextMission.subtitle : ui.map.allDoneText}</p>
+              {nextMission && (
+                <div className={styles.roomMeta}>
+                  <span className={styles.metaChip}>{nextMission.topicLabel}</span>
+                  <span className={styles.metaChip}>{ui.briefing.duration(nextMission.minutes)}</span>
+                </div>
+              )}
+            </div>
+            <Button className={styles.ctaBig} onClick={() => (nextMission ? openBriefing(nextMission.id) : openAux('quiz'))}>
+              {nextMission ? ui.map.startNext : account.quiz} <span aria-hidden="true">→</span>
+            </Button>
+          </section>
+
+          {ui.map.chapters.map((chapter, c) => {
+            const from = c === 0 ? 0 : ui.map.chapters[c - 1]!.to;
+            const missions = MISSION_LIST.filter((m) => m.order > from && m.order <= chapter.to);
+            const done = missions.filter((m) => progress.missions[m.id].status === 'completed').length;
+            return (
+              <section key={chapter.title} className={[styles.chapter, styles[`chapter${c}`]].join(' ')} aria-labelledby={`chapter-${c}`}>
+                <header className={styles.chapterHead}>
+                  <span className={styles.chapterNumber} aria-hidden="true">
+                    {c + 1}
+                  </span>
+                  <div>
+                    <h2 id={`chapter-${c}`}>{chapter.title}</h2>
+                    <p>{chapter.text}</p>
+                  </div>
+                  <span className={styles.chapterProgress}>{ui.map.chapterProgress(done, missions.length)}</span>
+                </header>
+                <ol className={styles.missionGrid}>
+                  {missions.map((m, i) => (
+                    <MissionCard key={m.id} mission={m} index={i} />
+                  ))}
+                </ol>
+              </section>
+            );
+          })}
         </section>
 
         <motion.aside
@@ -145,7 +198,7 @@ export function MissionMapScreen() {
           <p className={styles.rankNext}>{nextRank ? ui.map.nextRank(nextRank.min - totalStars, nextRank.name) : ui.map.maxRank}</p>
           <div className={styles.menu}>
             <AccountChip />
-            <Button onClick={() => openAux('quiz')}>
+            <Button variant="secondary" onClick={() => openAux('quiz')}>
               <span aria-hidden="true">🧠</span> {account.quiz}
             </Button>
             <Button variant="secondary" onClick={() => openAux('leaderboard')}>

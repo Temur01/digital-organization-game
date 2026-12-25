@@ -8,7 +8,7 @@
   --color-surface-strong: rgb(18 25 52 / 0.92);
   --color-surface-alt: rgb(255 255 255 / 0.09);
   --color-text: #eef2ff;
-  --color-muted: #a3acc9;
+  --color-muted: #b6bfda;
   --color-border: rgb(255 255 255 / 0.13);
   --color-border-strong: rgb(255 255 255 / 0.26);
   --color-primary: #3dd6c6;
@@ -44,6 +44,8 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
+  /* Ekran kengligi va balandligiga qarab 16–24px */
+  --root-size: clamp(1rem, min(0.5vw + 0.625rem, 1.2vh + 0.44rem), 1.5rem);
   --font: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --font-display: 'Unbounded Variable', 'Manrope Variable', system-ui, sans-serif;
   --transition: 180ms ease;

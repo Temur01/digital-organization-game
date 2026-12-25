@@ -107,7 +107,7 @@ export function buildAtmosphere(room: RoomDefinition, scene: THREE.Scene): (t: n
       new THREE.MeshBasicMaterial({
         color: night ? 0x8fa8ff : 0xfff1d0,
         transparent: true,
-        opacity: night ? 0.035 : 0.09,
+        opacity: night ? 0.03 : 0.04,
         depthWrite: false,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
@@ -164,7 +164,7 @@ export function buildAtmosphere(room: RoomDefinition, scene: THREE.Scene): (t: n
     }
     geo.attributes.position!.needsUpdate = true;
     shafts.forEach((s, i) => {
-      (s.material as THREE.MeshBasicMaterial).opacity = (night ? 0.035 : 0.09) * (0.85 + Math.sin(t * 0.7 + i) * 0.15);
+      (s.material as THREE.MeshBasicMaterial).opacity = (night ? 0.03 : 0.04) * (0.85 + Math.sin(t * 0.7 + i) * 0.15);
     });
   };
 }

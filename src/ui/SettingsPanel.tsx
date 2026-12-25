@@ -8,6 +8,7 @@ import type { Settings } from '../types/models';
 import { AudioControls } from './AudioControls';
 import { Button } from './Button';
 import { ConfirmDialog } from './ConfirmDialog';
+import { PlayGuide } from './PlayGuide';
 import styles from './ui.module.css';
 
 const SCALES: Settings['textScale'][] = [1, 1.25, 1.5];
@@ -20,6 +21,7 @@ export function SettingsPanel({ allowReset = true }: { allowReset?: boolean }) {
   const pushToast = useGameStore((s) => s.pushToast);
   const storageAvailable = useGameStore((s) => s.storageAvailable);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [guide, setGuide] = useState(false);
   const voice = useVoiceLabel();
 
   return (
@@ -73,6 +75,10 @@ export function SettingsPanel({ allowReset = true }: { allowReset?: boolean }) {
           <p className={styles.muted}>{voice ? ui.settings.voiceUsing(voice) : ui.settings.voiceUnavailable}</p>
         </>
       )}
+      <Button variant="secondary" onClick={() => setGuide(true)}>
+        {ui.guide.open}
+      </Button>
+      {guide && <PlayGuide onClose={() => setGuide(false)} />}
       {!storageAvailable && <p className={styles.warning}>{ui.map.storageWarning}</p>}
       {allowReset && (
         <Button variant="danger" onClick={() => setConfirmReset(true)}>

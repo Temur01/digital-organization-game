@@ -93,7 +93,7 @@ export function SimPhone({ mission, state, dispatch, onClose }: SimProps) {
             </dl>
             <div className={styles.phoneActions}>
               {choicesOf(mfa.decisionId, mfa.choiceIds).map((c) => (
-                <Button key={c.id} variant={c.id === 'deny' ? 'primary' : 'secondary'} onClick={() => choose(mfa.decisionId, c.id)}>
+                <Button key={c.id} variant="secondary" onClick={() => choose(mfa.decisionId, c.id)}>
                   {c.shortLabel ?? c.label}
                 </Button>
               ))}

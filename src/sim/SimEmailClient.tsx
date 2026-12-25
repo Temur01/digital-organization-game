@@ -15,18 +15,20 @@ export function SimEmailClient({ mission, state, dispatch, onClose }: SimProps) 
   const [selectedId, setSelectedId] = useState<string | null>(emails[emails.length - 1]?.id ?? null);
   const [markMode, setMarkMode] = useMarkMode();
   const find = useClueFinder(state, dispatch);
-  const selected = emails.find((m) => m.id === selectedId) ?? null;
+  const notices = [...new Set(reported.map((m) => m.doneText ?? ui.sim.email.reported))];
+  // Hal qilingan xat ro‘yxatdan ketgach, keyingisi o‘zi ochiladi
+  const selected = emails.find((m) => m.id === selectedId) ?? emails[emails.length - 1] ?? null;
 
   return (
     <SimFrame title={ui.sim.email.title} icon="✉️" onClose={onClose} toolbar={<MarkModeToggle markMode={markMode} onToggle={() => setMarkMode((m) => !m)} />}>
       <div className={styles.mailLayout}>
         <nav aria-label={ui.sim.email.inbox} className={styles.mailList}>
           <h3 className={styles.paneHeading}>{ui.sim.email.inbox}</h3>
-          {reported.length > 0 && (
-            <motion.p className={styles.notice} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
-              🛡️ {ui.sim.email.reported}
+          {notices.map((text) => (
+            <motion.p key={text} className={styles.notice} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
+              🛡️ {text}
             </motion.p>
-          )}
+          ))}
           {emails.length === 0 ? (
             <p className={styles.muted}>{ui.sim.email.empty}</p>
           ) : (
@@ -42,8 +44,8 @@ export function SimEmailClient({ mission, state, dispatch, onClose }: SimProps) 
                   >
                     <button
                       type="button"
-                      className={[styles.mailItem, m.id === selectedId ? styles.mailItemActive : ''].join(' ')}
-                      aria-current={m.id === selectedId || undefined}
+                      className={[styles.mailItem, m.id === selected?.id ? styles.mailItemActive : ''].join(' ')}
+                      aria-current={m.id === selected?.id || undefined}
                       onClick={() => setSelectedId(m.id)}
                     >
                       <span className={styles.mailFrom}>{m.fromName}</span>
@@ -95,7 +97,7 @@ function EmailView({ email, markMode, find, mission, state, dispatch }: EmailVie
             const c = decision?.choices.find((x) => x.id === id);
             if (!c) return null;
             return (
-              <Button key={id} variant={c.id === 'report' ? 'primary' : 'secondary'} onClick={() => choose(c.id)}>
+              <Button key={id} variant="secondary" onClick={() => choose(c.id)}>
                 {c.shortLabel ?? c.label}
               </Button>
             );

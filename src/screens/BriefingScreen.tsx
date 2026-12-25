@@ -8,6 +8,7 @@ import { ui } from '../content/uz/ui';
 import { MISSIONS } from '../missions/data';
 import { Button } from '../ui/Button';
 import { CharacterArt } from '../ui/CharacterArt';
+import { JourneySteps } from '../ui/JourneySteps';
 import styles from './screens.module.css';
 
 export function BriefingScreen() {
@@ -22,11 +23,11 @@ export function BriefingScreen() {
   useEffect(() => void loadGameScreen().catch(() => undefined), []);
   if (!mission) return null;
   const fact = mission.facts[Math.floor(Date.now() / 60000) % mission.facts.length];
-  const storyDelay = (i: number) => 0.25 + i * 0.3;
-  const afterStory = storyDelay(mission.briefing.length);
+  const storyDelay = (i: number) => 0.15 + i * 0.12;
 
   return (
-    <main className={styles.page}>
+    <main className={[styles.page, styles.pageWide].join(' ')}>
+      <JourneySteps current={2} />
       <div className={styles.briefingLayout}>
         <article className={styles.briefing}>
           <div className={styles.briefingHead}>
@@ -58,57 +59,57 @@ export function BriefingScreen() {
             <li className={styles.metaChip}>⏱ {ui.briefing.duration(mission.minutes)}</li>
           </ul>
 
-          <div className={styles.story}>
-            {mission.briefing.map((t, i) => (
-              <motion.p key={t} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: storyDelay(i) }}>
-                {t}
-              </motion.p>
-            ))}
-          </div>
-
-          <h2>{ui.briefing.objectives}</h2>
-          <ul className={styles.objectives}>
-            {mission.objectives.map((o, i) => (
-              <motion.li
-                key={o.id}
-                className={o.optional ? styles.objectiveBonus : undefined}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: afterStory + i * 0.08 }}
-              >
-                <span aria-hidden="true" className={styles.objectiveBullet}>
-                  {o.optional ? '⭐' : '🎯'}
+          <div className={styles.briefingGroups}>
+            <section aria-labelledby="b-story">
+              <h2 id="b-story">{ui.briefing.story}</h2>
+              <div className={styles.story}>
+                {mission.briefing.map((t, i) => (
+                  <motion.p key={t} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: storyDelay(i) }}>
+                    {t}
+                  </motion.p>
+                ))}
+              </div>
+              <aside className={styles.factCard}>
+                <span className={styles.factIcon} aria-hidden="true">
+                  💡
                 </span>
-                <span>{o.label}</span>
-                {o.optional && <span className={styles.bonusChip}>{ui.briefing.optional}</span>}
-              </motion.li>
-            ))}
-          </ul>
+                <span>
+                  <strong>{ui.briefing.didYouKnow}</strong> {fact}
+                </span>
+              </aside>
+            </section>
 
-          <motion.aside
-            className={styles.factCard}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: afterStory + 0.3 }}
-          >
-            <span className={styles.factIcon} aria-hidden="true">
-              💡
-            </span>
-            <span>
-              <strong>{ui.briefing.didYouKnow}</strong> {fact}
-            </span>
-          </motion.aside>
-
-          <div className={styles.controls}>
-            <span className={styles.controlsTitle}>{ui.briefing.controlsTitle}</span>
-            {ui.briefing.controls.map(([key, label]) => (
-              <span key={key} className={styles.control}>
-                <kbd>{key}</kbd> {label}
-              </span>
-            ))}
+            <section aria-labelledby="b-objectives">
+              <h2 id="b-objectives">{ui.briefing.objectives}</h2>
+              <ul className={styles.objectives}>
+                {mission.objectives.map((o, i) => (
+                  <motion.li
+                    key={o.id}
+                    className={o.optional ? styles.objectiveBonus : undefined}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.2 + i * 0.06 }}
+                  >
+                    <span aria-hidden="true" className={styles.objectiveBullet}>
+                      {o.optional ? '⭐' : '🎯'}
+                    </span>
+                    <span>{o.label}</span>
+                    {o.optional && <span className={styles.bonusChip}>{ui.briefing.optional}</span>}
+                  </motion.li>
+                ))}
+              </ul>
+              <h2>{ui.briefing.controlsTitle}</h2>
+              <div className={styles.controls}>
+                {ui.briefing.controls.map(([key, label]) => (
+                  <span key={key} className={styles.control}>
+                    <kbd>{key}</kbd> {label}
+                  </span>
+                ))}
+              </div>
+            </section>
           </div>
           <p className={styles.simNote}>🔒 {ui.common.simulationNote}</p>
-          <div className={styles.actions}>
+          <div className={[styles.actions, styles.briefingActions].join(' ')}>
             <Button variant="ghost" onClick={() => goTo('map')}>
               ← {ui.briefing.backToMap}
             </Button>
@@ -134,9 +135,9 @@ export function BriefingScreen() {
         >
           <motion.p
             className={styles.speech}
-            initial={{ opacity: 0, scale: 0.6, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ delay: 0.7, type: 'spring', stiffness: 300, damping: 14 }}
+            initial={{ opacity: 0, scale: 0.6, x: '-50%', y: 10 }}
+            animate={{ opacity: 1, scale: 1, x: '-50%', y: 0 }}
+            transition={{ delay: 0.4, type: 'spring', stiffness: 300, damping: 14 }}
           >
             {player.quote}
           </motion.p>

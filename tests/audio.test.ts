@@ -79,6 +79,12 @@ class FakeContext {
   createBiquadFilter() {
     return Object.assign(new FakeNode(), { type: 'lowpass', frequency: new FakeParam(), Q: new FakeParam() });
   }
+  createConvolver() {
+    return Object.assign(new FakeNode(), { buffer: null });
+  }
+  createStereoPanner() {
+    return Object.assign(new FakeNode(), { pan: new FakeParam() });
+  }
   createDynamicsCompressor() {
     return Object.assign(new FakeNode(), { threshold: new FakeParam(), knee: new FakeParam(), ratio: new FakeParam() });
   }

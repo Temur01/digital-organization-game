@@ -24,9 +24,13 @@ export function validateMission(mission: Mission): string[] {
   const errors: string[] = [];
   const err = (msg: string) => errors.push(`[${mission.id}] ${msg}`);
 
+  const checkView = (id: string | undefined, where: string) => {
+    if (!id || !mission.sim.inspect?.[id]) err(`${where}: dalil «${id}» topilmadi`);
+  };
   const checkAction = (a: InteractionAction | undefined, where: string) => {
     if (!a) return;
     if (a.type === 'dialog' && !mission.dialogs[a.dialogId]) err(`${where}: dialog «${a.dialogId}» topilmadi`);
+    if (a.type === 'openSim' && a.app === 'inspect') checkView(a.view, where);
     if (a.type === 'decision' && !mission.decisions[a.decisionId]) err(`${where}: qaror «${a.decisionId}» topilmadi`);
   };
   const checkClue = (id: string | undefined, where: string) => {
@@ -68,6 +72,7 @@ export function validateMission(mission: Mission): string[] {
   // Dialoglar
   for (const dlg of Object.values(mission.dialogs)) {
     checkDecision(dlg.thenDecisionId, `dialog «${dlg.id}»`);
+    if (dlg.thenView) checkView(dlg.thenView, `dialog «${dlg.id}»`);
     for (const e of dlg.effectsOnEnd ?? []) if (e.type === 'findClue') checkClue(e.clueId, `dialog «${dlg.id}»`);
   }
 
@@ -86,6 +91,13 @@ export function validateMission(mission: Mission): string[] {
     for (const id of choiceIds) {
       if (!decision?.choices.some((c) => c.id === id)) err(`xat «${mail.id}»: tanlov «${id}» topilmadi`);
     }
+  }
+  for (const [id, view] of Object.entries(sim.inspect ?? {})) {
+    checkDecision(view.decisionId, `dalil «${id}»`);
+    const texts = view.blocks.flatMap((b) => (b.kind === 'table' ? b.rows : b.lines).flat());
+    texts.forEach((t) => checkClue(t.clueId, `dalil «${id}»`));
+    if (!texts.some((t) => t.clueId)) err(`dalil «${id}»: xavf belgisi yo‘q`);
+    if (!texts.some((t) => !t.clueId)) err(`dalil «${id}»: faqat belgilardan iborat, qidirishga hojat yo‘q`);
   }
   if (sim.messenger) {
     checkClue(sim.messenger.contactClueId, 'messenjer');

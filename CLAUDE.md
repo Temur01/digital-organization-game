@@ -7,7 +7,7 @@ Context and working rules for Claude Code (and other coding agents) in this repo
 **Raqamli Qalqon** is a browser-based cybersecurity hygiene training game for employees of an organization. All attacks are simulations: there are no real malicious files, external links, credential forms in gameplay, or network requests during a mission.
 
 - Language of the product and all UI/mission content: **Uzbek Latin**.
-- Current content: **8 missions** (`m1`–`m8`), a 24-question quiz, leaderboard, optional accounts/profile.
+- Current content: **14 missions** (`m1`–`m14`, grouped into four map chapters in `ui.map.chapters`), a 36-question quiz, leaderboard, optional accounts/profile.
 - Stack: Vite 8, React 18, TypeScript (strict), Zustand, Three.js, Zod, Vitest + React Testing Library, ESLint.
 - Package manager/runtime for scripts: **Bun** (`packageManager: bun@1.4.3`).
 - Backend is optional. Without `.env.local` the game runs fully in guest mode and sends nothing over the network.
@@ -95,7 +95,7 @@ Key rules:
 | `src/sim/` | Safe simulation apps: email, workstation/files, phone, IT portal |
 | `src/game/` | Typed React/Three bridge and scene code (`three/` builders, rig, textures, fx) |
 | `src/missions/engine/` | Pure reducer, conditions, scoring, content validator |
-| `src/missions/data/` | Eight mission definitions and registry |
+| `src/missions/data/` | Fourteen mission definitions and registry |
 | `src/missions/rooms/` | Room geometry/themes in logical 960x540 coordinates |
 | `src/content/` | Characters, Uzbek UI text, quiz questions |
 | `src/persistence/` | localStorage schema (Zod), migration, load/save/apply-result |
@@ -129,6 +129,10 @@ These are product requirements, not preferences:
 - Use existing primitives (`Button`, `Modal`, `SimFrame`, panels) before creating new ones. Styling is CSS Modules plus tokens from `src/styles/tokens.css`.
 - Movement is velocity-based and pathfinds around solid decor (`src/game/three/locomotion.ts`). Every hotspot must be reachable from `room.spawn`; `tests/locomotion.test.ts` checks this for each mission.
 - Rendering adapts to the device (`src/game/three/quality.ts`): the scene runs at about 10 FPS behind open panels, and sustained slow frames turn off bloom and then lower resolution. The shadow map redraws only when the room changes, so set `renderer.shadowMap.needsUpdate` if you add a change that affects shadows.
+- Rooms: the shell, soffit sign, and side walls live in `src/game/three/architecture.ts` (`sign`, `sides`, and `theme` in the room definition); furniture in `builders.ts` and `decorExtra.ts`. Keep pendants away from screens and posters.
+- `createScene3D.ts` merges decor without an `animate` function (`mergeStatic` in `kit.ts`); return `animate` only for furniture that really moves. `src/game/cast.ts` swaps NPC art that matches the player's hero.
+- Do not style the safe choice differently from the others, and avoid making it the longest answer.
+- The root font size grows with the viewport (`--root-size`), so size UI in `rem`, not `px`.
 - Keep the logical scene coordinate system at 960x540. Hotspot bounds/interact points must stay inside the room walkable area.
 - Existing code comments are sparse and in Uzbek; match the surrounding style. Do not add narration comments unnecessarily.
 
@@ -140,14 +144,19 @@ These are product requirements, not preferences:
 2. Create/edit a `Mission` in `src/missions/data/`, add a room in `src/missions/rooms/` if needed, and register it in `src/missions/data/index.ts`.
 3. Satisfy the content contract: 3–5 hotspots, 4–5 clues, 2–4 decisions, at least one `safe` choice per decision, a consequence for every `critical` choice, 3–5 lessons, and `.example` domains only.
 4. Add an ideal action script for the new mission to `SAFE_SCRIPTS` in `tests/helpers.ts`.
-5. Run `bun run test`; `validateMission` and the content tests must pass.
-6. Older saves are normalized automatically by `normalize()` in `src/persistence/storage.ts`.
+5. Extend `ui.map.chapters` in `src/content/uz/ui.ts` so the mission appears on the map.
+6. Run `bun run test`; `validateMission` and the content tests must pass.
+7. Older saves are normalized automatically by `normalize()` in `src/persistence/storage.ts`.
 
 ### Add UI text, a screen, or a route
 
 - Add text to `src/content/uz/ui.ts` (or `extra.ts`) instead of inline strings.
 - For a new screen: extend `AppScreen` in `src/types/models.ts`, add the component under `src/screens/`, register it in `SCREENS` in `src/app/App.tsx`, and extend `Route`/`STATIC`/`applyRoute` in `src/app/router.ts`.
 - Add or update router tests when changing navigation.
+
+### Add evidence to a mission
+
+- Prefer letting players find clues over giving them away in dialogs. Add a view to `sim.inspect` (`SimInspectView`) that mixes clues with ordinary details, and open it with `{ type: 'openSim', app: 'inspect', view }` or a dialog's `thenView`. `validateMission` rejects views with no clue or with nothing but clues.
 
 ### Add a simulation app
 
@@ -177,7 +186,7 @@ These are product requirements, not preferences:
 
 ## Known gotchas
 
-- `docs/MVP-SPEC.md` is a historical design document. It mentions PixiJS, three missions, and magic-link auth; current code uses Three.js, eight missions, and email/password auth.
+- `docs/MVP-SPEC.md` is a historical design document. It mentions PixiJS, three missions, and magic-link auth; current code uses Three.js, fourteen missions, and email/password auth.
 - Both `bun.lock` and `package-lock.json`/`bun.lockb` may exist. Use Bun and do not hand-edit lockfiles.
 - `npm` is not the project package manager.
 - On Node 22.14, Vitest 5 can fail to start workers with an `undici` `createZstdDecompress.bind` error. Use Node 24 (`nvm use 24`) or a newer runtime if `bun run test` fails this way.

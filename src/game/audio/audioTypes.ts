@@ -33,7 +33,7 @@ export type SfxId =
 /** Takrorlanuvchi (loop) tovushlar: qo‘ng‘iroq, xona shovqini, 3D manbalar */
 export type LoopId = 'phoneRing' | 'roomToneDay' | 'roomToneNight' | 'computerHum' | 'phoneBuzz' | 'coffeeMachine' | 'waterCooler' | 'clockTick';
 
-export type MusicId = 'menu' | 'gameplay' | 'night';
+export type MusicId = 'menu' | 'gameplay' | 'night' | 'tense' | 'cafe' | 'home' | 'travel';
 
 export type Surface = 'wood' | 'stone' | 'carpet';
 

@@ -6,6 +6,7 @@ import type { Mission, MissionRuntimeState } from '../types/models';
 import { fullscreenSupported, useFullscreen } from '../app/fullscreen';
 import { useCountUp } from './anim';
 import { Button } from './Button';
+import { JourneySteps } from './JourneySteps';
 import styles from './ui.module.css';
 
 /** Qiymat o‘zgarganda «sakraydigan» son */
@@ -37,7 +38,10 @@ export function HUD({ mission, state, onPause }: { mission: Mission; state: Miss
         <span aria-hidden="true" className={styles.hudIcon}>
           {mission.icon}
         </span>{' '}
-        <h1 className={styles.hudHeading}>{mission.title}</h1>
+        <div>
+          <h1 className={styles.hudHeading}>{mission.title}</h1>
+          <JourneySteps current={3} compact />
+        </div>
       </div>
       <div className={styles.hudObjective}>
         <AnimatePresence mode="wait" initial={false}>

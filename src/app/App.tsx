@@ -17,6 +17,7 @@ import { isLowPowerDevice } from './device';
 import { GameScreen, ScreenBoundary, ScreenFallback } from './lazyScreens';
 import { useAuthStore } from './auth';
 import { audioManager, installAudioLifecycle } from '../game/audio';
+import { musicForRoom } from '../game/audio/audioConfig';
 import { playGameAudio } from '../game/audio/audioEvents';
 import { useBackgroundMusic } from '../game/audio/hooks/useBackgroundMusic';
 import type { MusicId } from '../game/audio/audioTypes';
@@ -56,7 +57,7 @@ export function App() {
 
   // Fon musiqasi ekranga qarab: missiya ichida — xonaga mos (tun/kun), qolgan joyda — menyu
   const missionId = useGameStore((s) => s.mission?.missionId ?? null);
-  const music: MusicId = screen === 'playing' && missionId ? (MISSIONS[missionId].room.theme.night ? 'night' : 'gameplay') : 'menu';
+  const music: MusicId = screen === 'playing' && missionId ? musicForRoom(MISSIONS[missionId].room) : 'menu';
   useBackgroundMusic(music);
 
   // Tugma, tab va tanlov kartalarini bosganda yumshoq «tik» (sozlamalarda tovush o‘chirilsa — jim)
@@ -71,7 +72,8 @@ export function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.style.fontSize = `${settings.textScale * 100}%`;
+    // Katta ekranda interfeys ham kattalashadi (--root-size), foydalanuvchi tanlagan o‘lcham uning ustiga qo‘shiladi
+    root.style.fontSize = `calc(var(--root-size) * ${settings.textScale})`;
     root.dataset.contrast = settings.highContrast ? 'high' : 'normal';
     root.dataset.reducedMotion = reducedMotion ? 'true' : 'false';
     root.dataset.performance = isLowPowerDevice() ? 'low' : 'normal';

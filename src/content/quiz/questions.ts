@@ -1,6 +1,7 @@
 /**
  * «Bilim sinovi» savollari — «Davlat xizmatchisining raqamli gigiyenasi» qo‘llanmasi asosida
  * (Boshqaruv samaradorligi agentligi va «Kiberxavfsizlik markazi», Toshkent, 2025).
+ * Oxirgi o‘n ikkita savol 9–14-missiyalar asosida (`source` da ko‘rsatilgan).
  * Har bir savol — real hayotiy vaziyat; birinchi variant har doim to‘g‘ri javob (sessiyada aralashtiriladi).
  */
 
@@ -448,5 +449,209 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     explanation:
       'Qo‘llanmadagi normativ hujjatlar: O‘RQ-547 — «Shaxsga doir ma’lumotlar to‘g‘risida», O‘RQ-764 — «Kiberxavfsizlik to‘g‘risida», O‘RQ-788 — «Davlat fuqarolik xizmati to‘g‘risida».',
     source: 'Normativ-huquqiy hujjatlar',
+  },
+  {
+    id: 'vote-link',
+    topic: 'social',
+    icon: '🗳️',
+    scenario: 'Do‘stingiz messenjerda «Jiyanimga ovoz ber» deb havola yubordi. Sahifa telefon raqamingiz va kelgan kodni so‘rayapti.',
+    prompt: 'Eng to‘g‘ri qadam qaysi?',
+    options: [
+      { id: 'a', text: 'Kod kiritmay, do‘stimga qo‘ng‘iroq qilib tekshiraman' },
+      { id: 'b', text: 'Kodni kiritaman: do‘stim-ku' },
+      { id: 'c', text: 'Shu yozishmada «Bu senmisan?» deb so‘rayman' },
+      { id: 'd', text: 'Havolani guruhga yuboraman' },
+    ],
+    correct: 'a',
+    explanation:
+      'Kirish kodi hisobingiz kaliti. Do‘stingizning hisobi o‘g‘irlangan bo‘lishi mumkin, shuning uchun boshqa kanal orqali tekshiring.',
+    source: 'O‘yin · 9-missiya «Menga ovoz bering»',
+  },
+  {
+    id: 'stolen-session',
+    topic: 'password',
+    icon: '🔐',
+    scenario: 'Messenjer sozlamalarida siz tanimaydigan qurilma ochiq seans sifatida ko‘rinib turibdi.',
+    prompt: 'Birinchi navbatda nima qilasiz?',
+    options: [
+      { id: 'a', text: 'Seansni yakunlab, ikki bosqichli himoyani yoqaman' },
+      { id: 'b', text: 'Ilovani telefondan o‘chirib tashlayman' },
+      { id: 'c', text: 'Profil suratimni almashtiraman' },
+      { id: 'd', text: 'Seans o‘zi yopilishini kutaman' },
+    ],
+    correct: 'a',
+    explanation:
+      'Begona seansni yakunlash o‘g‘rini hisobdan chiqaradi, ikki bosqichli himoya esa qayta kirishiga to‘sqinlik qiladi.',
+    source: 'O‘yin · 9-missiya «Menga ovoz bering»',
+  },
+  {
+    id: 'public-link',
+    topic: 'data',
+    icon: '🔗',
+    scenario: 'Hamkor tashkilotga jadval yuborishingiz kerak. Bulut xizmati «havolasi bor har kim» sozlamasini taklif qilyapti.',
+    prompt: 'Qaysi yo‘l xavfsizroq?',
+    options: [
+      { id: 'a', text: 'Aniq odamga, muddatli ruxsat bilan ochish' },
+      { id: 'b', text: 'Ochiq havola yaratib, xatda yuborish' },
+      { id: 'c', text: 'Ochiq havolani messenjerda yuborish' },
+      { id: 'd', text: 'Parolni havola bilan bitta xatda yuborish' },
+    ],
+    correct: 'a',
+    explanation:
+      'Ochiq havola qayta yuborilsa, faylni kim ko‘rganini bilib bo‘lmaydi. Nomma-nom va muddatli ruxsat nazoratni sizda qoldiradi.',
+    source: 'O‘yin · 10-missiya «Hammaga ochiq havola»',
+  },
+  {
+    id: 'wrong-recipient',
+    topic: 'data',
+    icon: '📨',
+    scenario: 'Mijozlar jadvalini adashib notanish manzilga yuborib qo‘ydingiz.',
+    prompt: 'Nima qilish kerak?',
+    options: [
+      { id: 'a', text: 'Darhol IT xavfsizlikka xabar berish' },
+      { id: 'b', text: 'Yuborilgan xatni o‘zimda o‘chirib qo‘yish' },
+      { id: 'c', text: 'Hech kim sezmaguncha kutish' },
+      { id: 'd', text: 'Qabul qiluvchidan o‘chirishni so‘rab, shu bilan tugatish' },
+    ],
+    correct: 'a',
+    explanation:
+      'O‘zingizdagi xatni o‘chirish boshqa nusxalarni o‘chirmaydi. Tez xabar berilsa, kirishni yopish va zararni kamaytirish mumkin.',
+    source: 'O‘yin · 10-missiya «Hammaga ochiq havola»',
+  },
+  {
+    id: 'tailgating',
+    topic: 'social',
+    icon: '🚪',
+    scenario: 'Qo‘li band notanish odam kartangiz bilan eshikni ochib yuborishingizni so‘rayapti. Ruxsatnomasi yo‘q.',
+    prompt: 'Qanday yo‘l tutasiz?',
+    options: [
+      { id: 'a', text: 'Xushmuomalalik bilan qabulxonaga yo‘naltiraman' },
+      { id: 'b', text: 'Eshikni ochib beraman: yordam berish — odob' },
+      { id: 'c', text: 'Ichkariga kiritib, uzoqdan kuzataman' },
+      { id: 'd', text: 'Kartamni berib turaman' },
+    ],
+    correct: 'a',
+    explanation:
+      'Birovning ortidan yoki birovning kartasi bilan kirish keng tarqalgan usul. Har bir mehmon avval ro‘yxatdan o‘tishi kerak.',
+    source: 'O‘yin · 11-missiya «Begona mehmon»',
+  },
+  {
+    id: 'old-disk',
+    topic: 'data',
+    icon: '💽',
+    scenario: 'Buxgalteriyaning eski disklari «tashlab yuborilsin» degan yozuv bilan qutida turibdi.',
+    prompt: 'Ular bilan nima qilish kerak?',
+    options: [
+      { id: 'a', text: 'IT bo‘limiga topshirish: ma’lumot kafolatli yo‘q qilinadi' },
+      { id: 'b', text: 'Axlat konteyneriga tashlash' },
+      { id: 'c', text: 'Formatlab, hamkasbga berish' },
+      { id: 'd', text: 'Uyga olib ketish' },
+    ],
+    correct: 'a',
+    explanation:
+      'Oddiy formatlashdan keyin ham ma’lumotni tiklash mumkin. Disklar maxsus usulda tozalanadi yoki yo‘q qilinadi.',
+    source: 'O‘yin · 11-missiya «Begona mehmon»',
+  },
+  {
+    id: 'bank-safe-account',
+    topic: 'social',
+    icon: '🏦',
+    scenario: '«Bank xodimi» pulingizni o‘g‘rilardan saqlash uchun uni «himoyalangan hisob»ga o‘tkazishni so‘rayapti.',
+    prompt: 'Nima qilasiz?',
+    options: [
+      { id: 'a', text: 'Go‘shakni qo‘yib, karta orqasidagi raqamga teraman' },
+      { id: 'b', text: 'Pulni o‘tkazaman, keyin bankka boraman' },
+      { id: 'c', text: 'Xodimning ismini so‘rab, keyin o‘tkazaman' },
+      { id: 'd', text: 'Pulning yarmini o‘tkazib ko‘raman' },
+    ],
+    correct: 'a',
+    explanation:
+      'Bank pulni saqlash uchun uni boshqa hisobga o‘tkazishni so‘ramaydi. Raqamni o‘zingiz tersangiz, haqiqiy bank bilan gaplashasiz.',
+    source: 'O‘yin · 12-missiya «Bankdan qo‘ng‘iroq»',
+  },
+  {
+    id: 'receive-money',
+    topic: 'data',
+    icon: '💳',
+    scenario: 'Xaridor sizga pul o‘tkazmoqchi va karta ma’lumotlaringizni so‘rayapti.',
+    prompt: 'Pul qabul qilish uchun nima yetarli?',
+    options: [
+      { id: 'a', text: 'Faqat karta raqami' },
+      { id: 'b', text: 'Karta raqami va CVV kodi' },
+      { id: 'c', text: 'Karta raqami va amal muddati' },
+      { id: 'd', text: 'Karta raqami va SMS kod' },
+    ],
+    correct: 'a',
+    explanation:
+      'Pul qabul qilish uchun karta raqamining o‘zi yetadi. CVV, amal muddati va SMS kod pul yechish uchun ishlatiladi.',
+    source: 'O‘yin · 12-missiya «Bankdan qo‘ng‘iroq»',
+  },
+  {
+    id: 'ai-hallucination',
+    topic: 'deepfake',
+    icon: '🤖',
+    scenario: 'AI-yordamchi hisobotga hech kim eslay olmaydigan buyruq raqamini yozib qo‘ydi.',
+    prompt: 'Hisobotni yuborishdan oldin nima qilasiz?',
+    options: [
+      { id: 'a', text: 'Buyruqni asl hujjatlar orasidan tekshiraman' },
+      { id: 'b', text: 'AI’dan «Bu to‘g‘rimi?» deb so‘rayman' },
+      { id: 'c', text: 'Matn ishonchli yozilgan, yuboraman' },
+      { id: 'd', text: 'Boshqa AI’dan matnni chiroyliroq yozishni so‘rayman' },
+    ],
+    correct: 'a',
+    explanation:
+      'AI mavjud bo‘lmagan manbani ham ishonch bilan yozishi mumkin. Raqam va manbalar faqat asl hujjat orqali tekshiriladi.',
+    source: 'O‘yin · 13-missiya «Aqlli yordamchi»',
+  },
+  {
+    id: 'ai-hidden-command',
+    topic: 'deepfake',
+    icon: '📄',
+    scenario: 'AI-yordamchi begona faylni o‘qib, siz so‘ramagan xatni tashqi manzilga yuborishga ruxsat so‘radi.',
+    prompt: 'Bu nimani anglatishi mumkin?',
+    options: [
+      { id: 'a', text: 'Fayl ichida AI uchun yashirin buyruq bor' },
+      { id: 'b', text: 'Yordamchi ishni tezlashtirmoqchi' },
+      { id: 'c', text: 'Dasturni yangilash vaqti kelgan' },
+      { id: 'd', text: 'Internet sekin ishlayapti' },
+    ],
+    correct: 'a',
+    explanation:
+      'Bunday hujum «prompt injection» deyiladi: buyruq fayl matniga yashiriladi. So‘rovni rad etib, faylni IT xavfsizlikka yuboring.',
+    source: 'O‘yin · 13-missiya «Aqlli yordamchi»',
+  },
+  {
+    id: 'phone-found-sms',
+    topic: 'phishing',
+    icon: '📱',
+    scenario: 'Telefoningiz yo‘qolganidan ikki soat o‘tib SMS keldi: «Telefoningiz topildi, joylashuvini ko‘rish uchun hisobingizga kiring».',
+    prompt: 'Bu xabarga qanday munosabatda bo‘lasiz?',
+    options: [
+      { id: 'a', text: 'Havolani ochmay, IT xavfsizlikka ko‘rsataman' },
+      { id: 'b', text: 'Hisobimga kirib, joylashuvni ko‘raman' },
+      { id: 'c', text: 'SMSga mukofot va’da qilib javob yozaman' },
+      { id: 'd', text: 'Havolani boshqa telefondan ochib ko‘raman' },
+    ],
+    correct: 'a',
+    explanation:
+      'O‘g‘riga qulflangan telefonni ochish uchun hisob paroli kerak, shuning uchun soxta «topildi» xabarlari yuboriladi. Haqiqiy joylashuvni faqat rasmiy xizmat yoki IT ko‘rsatadi.',
+    source: 'O‘yin · 14-missiya «Yo‘qolgan telefon»',
+  },
+  {
+    id: 'public-computer',
+    topic: 'password',
+    icon: '🖥️',
+    scenario: 'Vokzaldagi umumiy kompyuterdan ish pochtangizga kirmoqchisiz.',
+    prompt: 'Qaysi fikr to‘g‘ri?',
+    options: [
+      { id: 'a', text: 'Yashirin rejimda ham kirmaslik kerak' },
+      { id: 'b', text: 'Yashirin rejimda kirsa, xavfsiz' },
+      { id: 'c', text: 'Oxirida hisobdan chiqsa, yetarli' },
+      { id: 'd', text: 'Parolni sekin tersa, bilinmaydi' },
+    ],
+    correct: 'a',
+    explanation:
+      'Umumiy kompyuterda terilgan tugmalarni yozib oluvchi dastur bo‘lishi mumkin. Yashirin rejim undan himoya qilmaydi.',
+    source: 'O‘yin · 14-missiya «Yo‘qolgan telefon»',
   },
 ];

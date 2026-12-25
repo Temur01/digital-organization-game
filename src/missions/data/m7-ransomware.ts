@@ -35,10 +35,10 @@ export const m7Ransomware: Mission = {
       kind: 'computer',
       label: 'Kompyuter',
       ariaLabel: 'Kompyuter — qizil ekranni ko‘rish',
-      bounds: { x: 430, y: 216, width: 60, height: 56 },
-      interactPoint: { x: 460, y: 350 },
+      bounds: { x: 430, y: 226, width: 60, height: 56 },
+      interactPoint: { x: 460, y: 362 },
       doneWhen: { all: ['done:m7-d-first'] },
-      action: { type: 'dialog', dialogId: 'm7-dlg-screen' },
+      action: { type: 'openSim', app: 'inspect', view: 'screen' },
       actionWhenDone: { type: 'dialog', dialogId: 'm7-dlg-screen-done' },
     },
     {
@@ -46,8 +46,8 @@ export const m7Ransomware: Mission = {
       kind: 'phone',
       label: 'Telefon',
       ariaLabel: 'Telefon — kiruvchi qo‘ng‘iroqqa javob berish',
-      bounds: { x: 536, y: 254, width: 34, height: 26 },
-      interactPoint: { x: 570, y: 350 },
+      bounds: { x: 536, y: 264, width: 34, height: 26 },
+      interactPoint: { x: 570, y: 362 },
       enabledWhen: { all: ['done:m7-d-first'] },
       disabledHint: 'Hozir eng muhimi — kompyuter. Avval unga qarang.',
       doneWhen: { all: ['done:m7-d-call'] },
@@ -84,7 +84,7 @@ export const m7Ransomware: Mission = {
       enabledWhen: { all: ['done:m7-d-spread'] },
       disabledHint: 'Zaxira nusxa muhim. Lekin avval hamkasbingizga yordam bering.',
       doneWhen: { all: ['done:m7-d-backup'] },
-      action: { type: 'dialog', dialogId: 'm7-dlg-backup' },
+      action: { type: 'openSim', app: 'inspect', view: 'backup' },
       actionWhenDone: { type: 'dialog', dialogId: 'm7-dlg-backup-done' },
     },
     {
@@ -105,18 +105,6 @@ export const m7Ransomware: Mission = {
         { speaker: 'Plakat', text: 'To‘lamang, tiklashga urinmang va zaxira diskni hech qayerga ulamang.' },
       ],
     },
-    'm7-dlg-screen': {
-      id: 'm7-dlg-screen',
-      lines: [
-        { speaker: 'Ekran', text: '«FAYLLARINGIZ SHIFRLANDI. Kalitni olish uchun 48 soat ichida kriptovalyutada to‘lang. Vaqt tugasa, kalit o‘chiriladi!»' },
-        { speaker: 'player', text: 'Papkada «hisobot.xlsx.qulf», «shartnoma.docx.qulf»… Birorta fayl ochilmayapti. Tarmoq chirog‘i esa tinimsiz miltillayapti.' },
-      ],
-      effectsOnEnd: [
-        { type: 'findClue', clueId: 'm7-c-note' },
-        { type: 'findClue', clueId: 'm7-c-ext' },
-      ],
-      thenDecisionId: 'm7-d-first',
-    },
     'm7-dlg-screen-done': {
       id: 'm7-dlg-screen-done',
       lines: [{ speaker: 'player', text: 'Kompyuter tarmoqdan uzilgan va yoqiq turibdi. IT xavfsizlik uni tekshiradi.' }],
@@ -124,11 +112,10 @@ export const m7Ransomware: Mission = {
     'm7-dlg-call': {
       id: 'm7-dlg-call',
       lines: [
-        { speaker: 'Noma’lum raqam', text: 'Salom! Biz ma’lumotlarni tiklash xizmatimiz. Muammoingizdan xabarimiz bor. Masofaviy kirish dasturini o‘rnating, bir soatda fayllarni qaytaramiz.' },
-        { speaker: 'player', text: 'Men hech kimga xabar bermagan edim. Ular qayerdan bilishadi?' },
+        { speaker: 'Noma’lum raqam', text: 'Salom! Kompyuteringizda muammo borga o‘xshaydi. Xavotir olmang, biz yordam beramiz.' },
+        { speaker: 'player', text: 'Suhbat matnini diqqat bilan ko‘rib chiqay.' },
       ],
-      effectsOnEnd: [{ type: 'findClue', clueId: 'm7-c-rescue' }],
-      thenDecisionId: 'm7-d-call',
+      thenView: 'call',
     },
     'm7-dlg-call-done': {
       id: 'm7-dlg-call-done',
@@ -137,24 +124,14 @@ export const m7Ransomware: Mission = {
     'm7-dlg-colleague': {
       id: 'm7-dlg-colleague',
       lines: [
-        { speaker: 'Jasur', text: 'Mening kompyuterimda ham fayllar sekin ochilyapti, ba’zilari «.qulf» bo‘lib qoldi!' },
-        { speaker: 'Jasur', text: 'Yaxshisi, hali butun fayllarni umumiy papkaga ko‘chirib olaymi? Yoki hammani ogohlantirish uchun skrinshotni tashqi guruhga tashlaymi?' },
+        { speaker: 'Jasur', text: 'Kompyuterim g‘alati ishlayapti! Hali butun fayllarni umumiy papkaga ko‘chirib olaymi? Yoki skrinshotni tashqi guruhga tashlab, hammani ogohlantiraymi?' },
+        { speaker: 'player', text: 'Shoshmang, avval ekraningizni ko‘raylik.' },
       ],
-      effectsOnEnd: [{ type: 'findClue', clueId: 'm7-c-spread' }],
-      thenDecisionId: 'm7-d-spread',
+      thenView: 'jasur',
     },
     'm7-dlg-colleague-done': {
       id: 'm7-dlg-colleague-done',
       lines: [{ speaker: 'Jasur', text: 'Kompyuterni tarmoqdan uzdim va IT xavfsizlikka aytdim. Endi kutyapman.' }],
-    },
-    'm7-dlg-backup': {
-      id: 'm7-dlg-backup',
-      lines: [
-        { speaker: 'player', text: 'Qutida kechagi zaxira disk turibdi. U tarmoqqa ulanmagan, demak, fayllar unda butun.' },
-        { speaker: 'player', text: 'Hozir bu disk kompaniyadagi eng qimmatli narsa.' },
-      ],
-      effectsOnEnd: [{ type: 'findClue', clueId: 'm7-c-backup' }],
-      thenDecisionId: 'm7-d-backup',
     },
     'm7-dlg-backup-done': {
       id: 'm7-dlg-backup-done',
@@ -185,7 +162,7 @@ export const m7Ransomware: Mission = {
         },
         {
           id: 'hide',
-          label: 'Ekranni yopib, ertalabgacha kutish',
+          label: 'Ekranni yopib, ertalab mutaxassislar kelguncha hech narsaga tegmay kutish',
           outcome: 'risky',
           feedbackTitle: 'Tun bo‘yi tarqaladi',
           feedback: 'Zararli dastur tarmoq orqali boshqa kompyuterlarga o‘tishda davom etadi. Har bir daqiqa muhim.',
@@ -216,7 +193,7 @@ export const m7Ransomware: Mission = {
         },
         {
           id: 'give-info',
-          label: 'Dastur o‘rnatmay, faqat nima bo‘lganini aytib berish',
+          label: 'Dastur o‘rnatmay, faqat nima bo‘lgani va qaysi fayllar ochilmayotganini aytish',
           outcome: 'risky',
           feedbackTitle: 'Ma’lumot ham qurol',
           feedback: 'Siz aytgan har bir tafsilot hujumchiga keyingi aldovni tayyorlashda yordam beradi.',
@@ -224,7 +201,7 @@ export const m7Ransomware: Mission = {
         },
         {
           id: 'hangup-report',
-          label: `Qo‘ng‘iroqni tugatib, IT xavfsizlikka ${c.itPhone} raqami orqali xabar qilish`,
+          label: `Tugatib, IT xavfsizlikka ${c.itPhone} raqami orqali xabar qilish`,
           outcome: 'safe',
           feedbackTitle: 'Aldovga uchmadingiz!',
           feedback: 'Yordam faqat o‘zingiz bilgan rasmiy raqam orqali so‘raladi. IT xavfsizlik bu qo‘ng‘iroq haqida ham bilib oldi.',
@@ -247,7 +224,7 @@ export const m7Ransomware: Mission = {
         },
         {
           id: 'group-chat',
-          label: '«Skrinshotni tashqi guruhga tashla, hamma bilsin»',
+          label: '«Skrinshotni tashqi guruhga tashla, boshqa bo‘limlar ham ehtiyot bo‘lsin»',
           outcome: 'risky',
           feedbackTitle: 'Hodisa tashqariga chiqdi',
           feedback: 'Tashqi guruhdagi skrinshot ichki ma’lumotni oshkor qiladi va hujumchi ham buni ko‘rishi mumkin. Rasmiy kanaldan foydalaning.',
@@ -255,7 +232,7 @@ export const m7Ransomware: Mission = {
         },
         {
           id: 'isolate-too',
-          label: '«Sen ham tarmoqdan uzil, kompyuterni o‘chirma va IT xavfsizlikka qo‘ng‘iroq qil»',
+          label: '«Tarmoqdan uzil, o‘chirma va IT xavfsizlikka qo‘ng‘iroq qil»',
           outcome: 'safe',
           feedbackTitle: 'Tarqalish to‘xtadi!',
           feedback: 'Ikkinchi kompyuter ham ajratildi. Xodimlarni ogohlantirishni esa IT xavfsizlik rasmiy kanal orqali qiladi.',
@@ -344,7 +321,78 @@ export const m7Ransomware: Mission = {
       prevention: 'Zaxira diskni tizim to‘liq tozalanmaguncha ulamang. Uni IT xavfsizlikka topshiring.',
     },
   },
-  sim: {},
+  sim: {
+    inspect: {
+        screen: {
+          title: 'Zararlangan kompyuter',
+          icon: '🖥️',
+          decisionId: 'm7-d-first',
+          doneText: 'Kompyuter tarmoqdan uzildi va yoqiq qoldirildi.',
+          blocks: [
+            { kind: 'alert', heading: 'Ekrandagi xabar', lines: [
+              [{ text: 'FAYLLARINGIZ SHIFRLANDI.', clueId: 'm7-c-note' }],
+              [{ text: '48 soat ichida kriptovalyutada to‘lang. Vaqt tugasa, kalit o‘chiriladi!', clueId: 'm7-c-note' }],
+              [{ text: 'Qolgan vaqt: 47:52:10', clueId: 'm7-c-note' }],
+            ] },
+            { kind: 'table', heading: 'Hujjatlar papkasi', head: ['Fayl', 'O‘zgargan vaqti', 'Hajmi'], rows: [
+              [{ text: 'ta’til_jadvali.pdf' }, { text: 'Dushanba, 10:12' }, { text: '210 KB' }],
+              [{ text: 'hisobot.xlsx.qulf', clueId: 'm7-c-ext' }, { text: 'Bugun, 19:09' }, { text: '84 KB' }],
+              [{ text: 'logotip.png' }, { text: 'O‘tgan oy' }, { text: '56 KB' }],
+            ] },
+          ],
+        },
+        call: {
+          title: 'Qo‘ng‘iroq matni',
+          icon: '📞',
+          decisionId: 'm7-d-call',
+          doneText: 'Suhbat tugatildi, IT xavfsizlik rasmiy raqam orqali xabardor.',
+          blocks: [
+            { kind: 'chat', heading: 'Noma’lum raqam', lines: [
+              [{ text: 'Biz ma’lumotlarni tiklash xizmatimiz, 24 soat ishlaymiz.' }],
+              [{ text: 'Fayllaringiz shifrlanganidan xabarimiz bor.', clueId: 'm7-c-rescue' }],
+              [{ text: 'Masofaviy kirish dasturini o‘rnating, bir soatda hammasini qaytaramiz.', clueId: 'm7-c-rescue' }],
+            ] },
+            { kind: 'note', heading: 'Sizning qaydlaringiz', lines: [
+              [{ text: '19:15 — qizil ekranni ko‘rdim.' }],
+              [{ text: '19:18 — tarmoq kabelini uzdim.' }],
+              [{ text: 'Hozircha hech kimga xabar bermadim.', clueId: 'm7-c-rescue' }],
+            ] },
+          ],
+        },
+        jasur: {
+          title: 'Jasurning kompyuteri',
+          icon: '💻',
+          decisionId: 'm7-d-spread',
+          doneText: 'Ikkinchi kompyuter ham tarmoqdan uzildi.',
+          blocks: [
+            { kind: 'table', heading: 'Fayllar', head: ['Fayl', 'O‘zgargan vaqti'], rows: [
+              [{ text: 'rejalar.docx' }, { text: 'Kecha, 17:40' }],
+              [{ text: 'mijozlar.xlsx.qulf', clueId: 'm7-c-spread' }, { text: 'Bugun, 19:21' }],
+              [{ text: 'tabrik.jpg' }, { text: 'Seshanba, 09:05' }],
+            ] },
+            { kind: 'note', heading: 'Holat', lines: [
+              [{ text: 'Internet: ulangan', clueId: 'm7-c-spread' }],
+              [{ text: 'Batareya: 82 foiz' }],
+              [{ text: 'Printer: tayyor' }],
+            ] },
+          ],
+        },
+        backup: {
+          title: 'Zaxira disk yorlig‘i',
+          icon: '💽',
+          decisionId: 'm7-d-backup',
+          doneText: 'Disk ulanmasdan IT xavfsizlikka topshirildi.',
+          blocks: [
+            { kind: 'table', heading: 'Yorliq', head: ['Maydon', 'Qiymat'], rows: [
+              [{ text: 'Oxirgi nusxa' }, { text: 'Kecha, 23:00' }],
+              [{ text: 'Hajmi' }, { text: '2 TB' }],
+              [{ text: 'Ulanishi' }, { text: 'Tarmoqqa ulanmagan, alohida saqlanadi', clueId: 'm7-c-backup' }],
+              [{ text: 'Rangi' }, { text: 'Qora' }],
+            ] },
+          ],
+        },
+    },
+  },
   completeWhen: { all: ['done:m7-d-first', 'done:m7-d-call', 'done:m7-d-spread', 'done:m7-d-backup'] },
   lessons: [
     'Ransomware belgisini ko‘rsangiz, darhol tarmoqdan uzing, lekin kompyuterni o‘chirmang.',

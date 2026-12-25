@@ -40,7 +40,7 @@ export const m4CoffeeBreak: Mission = {
       bounds: { x: 200, y: 236, width: 60, height: 56 },
       interactPoint: { x: 230, y: 378 },
       doneWhen: { all: ['done:m4-d-lock'] },
-      action: { type: 'dialog', dialogId: 'm4-dlg-desk' },
+      action: { type: 'openSim', app: 'inspect', view: 'desk' },
       actionWhenDone: { type: 'dialog', dialogId: 'm4-dlg-desk-done' },
     },
     {
@@ -53,7 +53,7 @@ export const m4CoffeeBreak: Mission = {
       enabledWhen: { all: ['done:m4-d-lock'] },
       disabledHint: 'Bir daqiqa… kompyuteringiz ochiq qolmadimi? Avval ish joyingizga qayting.',
       doneWhen: { all: ['done:m4-d-qr'] },
-      action: { type: 'dialog', dialogId: 'm4-dlg-qr' },
+      action: { type: 'openSim', app: 'inspect', view: 'sticker' },
       actionWhenDone: { type: 'dialog', dialogId: 'm4-dlg-qr-done' },
     },
     {
@@ -91,32 +91,9 @@ export const m4CoffeeBreak: Mission = {
     },
   ],
   dialogs: {
-    'm4-dlg-desk': {
-      id: 'm4-dlg-desk',
-      lines: [
-        { speaker: 'player', text: 'Ekranda choraklik moliyaviy hisobot, pochta va ichki portal ochiq turibdi.' },
-        { speaker: 'player', text: 'Kofega ikki daqiqaga borib kelaman… Qo‘shni stollar yonidan esa bugun kuryer va yangi stajyorlar o‘tib turibdi.' },
-      ],
-      effectsOnEnd: [{ type: 'findClue', clueId: 'm4-c-unlocked' }],
-      thenDecisionId: 'm4-d-lock',
-    },
     'm4-dlg-desk-done': {
       id: 'm4-dlg-desk-done',
       lines: [{ speaker: 'player', text: 'Ekran qulflangan 🔒 Qaytganimda parol bilan ochaman.' }],
-    },
-    'm4-dlg-qr': {
-      id: 'm4-dlg-qr',
-      lines: [
-        { speaker: 'Stiker', text: '«☕ BEPUL KOFE! QR kodni skanerlang va ish hisobingiz bilan kiring 👉»' },
-        { speaker: 'player', text: `Pastida mayda harflar bilan manzil: «${qrDomain}». Bizning domen esa «${c.domain}»…` },
-        { speaker: 'player', text: 'Stiker mashina brendi ustidan qiyshiq yopishtirilgan. Ofis ma’muriyati bunday e’lon bermagan edi.' },
-      ],
-      effectsOnEnd: [
-        { type: 'findClue', clueId: 'm4-c-free' },
-        { type: 'findClue', clueId: 'm4-c-domain' },
-        { type: 'findClue', clueId: 'm4-c-sticker' },
-      ],
-      thenDecisionId: 'm4-d-qr',
     },
     'm4-dlg-qr-done': {
       id: 'm4-dlg-qr-done',
@@ -137,11 +114,10 @@ export const m4CoffeeBreak: Mission = {
     'm4-dlg-colleague': {
       id: 'm4-dlg-colleague',
       lines: [
-        { speaker: 'Sardor', text: 'Oo, kofe! Yaxshi vaqtda keldingiz. Menga bir yordam kerak.' },
-        { speaker: 'Sardor', text: 'Hamkor kompaniyadan mehmonim keldi, noutbukida taqdimot bor. Ichki Wi-Fi parolini aytib yuboring, tez ulanib olsin!' },
+        { speaker: 'Sardor', text: 'Oo, kofe! Yaxshi vaqtda keldingiz. Menga bir yordam kerak, messenjerga ham yozib qo‘ydim.' },
+        { speaker: 'player', text: 'Hozir o‘qiyman.' },
       ],
-      effectsOnEnd: [{ type: 'findClue', clueId: 'm4-c-ask' }],
-      thenDecisionId: 'm4-d-wifi',
+      thenView: 'request',
     },
     'm4-dlg-colleague-done': {
       id: 'm4-dlg-colleague-done',
@@ -233,7 +209,7 @@ export const m4CoffeeBreak: Mission = {
       choices: [
         {
           id: 'tell',
-          label: 'Ichki Wi-Fi parolini aytib yuborish',
+          label: 'Ichki Wi-Fi parolini aytib yuborish: mehmon bir soatga kelgan, xolos',
           outcome: 'critical',
           feedbackTitle: 'Begona qurilma ichki tarmoqda',
           feedback: 'Mehmon noutbukini hech kim tekshirmagan. Ichki tarmoq parolini faqat kompaniya qurilmalari bilishi kerak.',
@@ -321,7 +297,61 @@ export const m4CoffeeBreak: Mission = {
       prevention: 'Ichki Wi-Fi parolini hech kimga bermang. Mehmonlarni «Mehmon Wi-Fi» tarmog‘iga yo‘naltiring.',
     },
   },
-  sim: {},
+  sim: {
+    inspect: {
+        desk: {
+          title: 'Ish joyingiz',
+          icon: '🖥️',
+          decisionId: 'm4-d-lock',
+          doneText: 'Ekran qulflandi.',
+          blocks: [
+            { kind: 'table', heading: 'Kompyuter', head: ['Oyna', 'Holati'], rows: [
+              [{ text: 'Musiqa' }, { text: 'Pauzada' }],
+              [{ text: 'Choraklik moliyaviy hisobot' }, { text: 'Ochiq, ekran qulflanmagan', clueId: 'm4-c-unlocked' }],
+              [{ text: 'Kalendar' }, { text: 'Yig‘ilgan' }],
+            ] },
+            { kind: 'note', heading: 'Atrofda', lines: [
+              [{ text: 'Bugun ofisda kuryer va yangi stajyorlar bor.', clueId: 'm4-c-unlocked' }],
+              [{ text: 'Kofe burchagi ikki daqiqalik yo‘l.' }],
+            ] },
+          ],
+        },
+        sticker: {
+          title: 'Kofe mashinasidagi stiker',
+          icon: '☕',
+          decisionId: 'm4-d-qr',
+          doneText: 'Stiker skanerlanmadi, IT xavfsizlik xabardor.',
+          blocks: [
+            { kind: 'note', heading: 'Stikerdagi yozuv', lines: [
+              [{ text: 'BEPUL KOFE! Buning uchun ish hisobingiz bilan kiring.', clueId: 'm4-c-free' }],
+              [{ text: 'Manzil: ' }, { text: `${qrDomain}`, clueId: 'm4-c-domain' }],
+              [{ text: 'Aksiya hafta oxirigacha.' }],
+            ] },
+            { kind: 'table', heading: 'Mashina ko‘rinishi', head: ['Qism', 'Holati'], rows: [
+              [{ text: 'Suv idishi' }, { text: 'To‘la' }],
+              [{ text: 'Stiker' }, { text: 'Brend yozuvi ustidan qiyshiq yopishtirilgan', clueId: 'm4-c-sticker' }],
+              [{ text: 'Finjonlar' }, { text: 'Yuvilgan' }],
+            ] },
+            { kind: 'note', heading: 'Eslatma', lines: [
+              [{ text: `Kompaniyaning rasmiy domeni: ${c.domain}` }],
+            ] },
+          ],
+        },
+        request: {
+          title: 'Sardorning xabari',
+          icon: '💬',
+          decisionId: 'm4-d-wifi',
+          doneText: 'Mehmon alohida «Mehmon Wi-Fi» tarmog‘iga ulandi.',
+          blocks: [
+            { kind: 'chat', heading: 'Sardor', lines: [
+              [{ text: 'Hamkor kompaniyadan mehmonim keldi, taqdimoti bor.' }],
+              [{ text: 'Ichki Wi-Fi parolini yozib yuboring, noutbukini ulab olsin.', clueId: 'm4-c-ask' }],
+              [{ text: 'Kofe uchun oldindan rahmat!' }],
+            ] },
+          ],
+        },
+    },
+  },
   completeWhen: { all: ['done:m4-d-lock', 'done:m4-d-qr', 'coffeeMade', 'done:m4-d-wifi'] },
   lessons: [
     'Joyingizdan ketayotganda ekranni qulflang: Win + L yoki Ctrl + Cmd + Q.',

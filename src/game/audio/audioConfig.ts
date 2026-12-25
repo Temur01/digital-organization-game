@@ -1,4 +1,4 @@
-import type { RoomTheme } from '../../types/models';
+import type { RoomDefinition, RoomTheme } from '../../types/models';
 import type { AudioSettings, FootstepDef, LoopDef, LoopId, MusicDef, MusicId, SfxDef, SfxId, SpatialOptions, Surface } from './audioTypes';
 
 /**
@@ -44,7 +44,25 @@ export const MUSIC: Record<MusicId, MusicDef> = {
   menu: { volume: 0.55 },
   gameplay: { volume: 0.45 },
   night: { volume: 0.5 },
+  tense: { volume: 0.45 },
+  cafe: { volume: 0.45 },
+  home: { volume: 0.5 },
+  travel: { volume: 0.45 },
 };
+
+/** O‘z kayfiyatiga ega xonalar; qolganlari — kunduzgi yoki tungi umumiy trek */
+const ROOM_MUSIC: Record<string, MusicId> = {
+  coffee: 'cafe',
+  cafe: 'cafe',
+  lounge: 'cafe',
+  server: 'tense',
+  home: 'home',
+  station: 'travel',
+};
+
+export function musicForRoom(room: Pick<RoomDefinition, 'id' | 'theme'>): MusicId {
+  return ROOM_MUSIC[room.id] ?? (room.theme.night ? 'night' : 'gameplay');
+}
 
 /** 3D manbalar uchun standart masofalar (metr). Xona ~12 m keng. */
 export const SPATIAL_DEFAULTS: SpatialOptions = { refDistance: 1.2, maxDistance: 14, rolloff: 1.2 };
@@ -57,7 +75,7 @@ export const FOOTSTEPS: Record<Surface, FootstepDef> = {
 
 /** Pol materiali → qadam ovozi (yangi pol turi qo‘shilsa, shu yerga) */
 export function surfaceForFloor(style: RoomTheme['floorStyle']): Surface {
-  return style === 'carpet' ? 'carpet' : style === 'stone' || style === 'terrazzo' ? 'stone' : 'wood';
+  return style === 'carpet' ? 'carpet' : style === 'stone' || style === 'terrazzo' || style === 'raised' ? 'stone' : 'wood';
 }
 
 /** Qadam ritmi: animatsiyadagi oyoq tegish kadrlari (8 kadrli yurish varag‘i) yoki vaqt bo‘yicha zaxira */
@@ -81,5 +99,8 @@ export const PAUSE_MUSIC_DUCK = 0.35;
 
 /** Oyna (dialog, simulyatsiya) ochiq bo‘lganda xona tovushlari shu darajagacha pasayadi */
 export const OVERLAY_WORLD_DUCK = 0.35;
+
+/** Matn o‘qilayotganda musiqa ham biroz chekinadi */
+export const OVERLAY_MUSIC_DUCK = 0.6;
 
 export const DEFAULT_AUDIO_SETTINGS: AudioSettings = { master: 0.8, music: 0.45, sfx: 0.8, ambience: 0.5, muted: false };

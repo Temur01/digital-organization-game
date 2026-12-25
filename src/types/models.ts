@@ -1,7 +1,7 @@
 import type { AudioSettings } from '../game/audio/audioTypes';
 
 // ---------- Personaj ----------
-export type CharacterId = 'bek' | 'guli';
+export type CharacterId = 'bek' | 'guli' | 'aziz' | 'malika';
 export type Direction = 'down' | 'up' | 'left' | 'right';
 
 /** Faqat ko‘rinish. Mexanikaga ta’sir qiluvchi maydon (tezlik, bonus) bu yerda bo‘lmasligi shart. */
@@ -72,7 +72,23 @@ export type DecorKind =
   | 'tv'
   | 'balloons'
   | 'meetingTable'
-  | 'glassWall';
+  | 'glassWall'
+  | 'brick'
+  | 'panelWall'
+  | 'mossWall'
+  | 'floatingShelf'
+  | 'corkBoard'
+  | 'serverRack'
+  | 'bookcase'
+  | 'archiveShelf'
+  | 'floorLamp'
+  | 'armchair'
+  | 'coffeeTable'
+  | 'planter'
+  | 'turnstile'
+  | 'olive'
+  | 'benchRow'
+  | 'suitcase';
 
 export interface DecorItem {
   kind: DecorKind;
@@ -88,7 +104,13 @@ export interface RoomTheme {
   window: number;
   night?: boolean;
   /** Pol materiali (standart: yog‘och) */
-  floorStyle?: 'oak' | 'stone' | 'carpet' | 'terrazzo';
+  floorStyle?: 'oak' | 'walnut' | 'stone' | 'carpet' | 'terrazzo' | 'raised';
+  /** Gilam plitkalari rangi (CSS), faqat floorStyle: 'carpet' uchun */
+  carpetColor?: string;
+  /** Kichik gilam uslubi (standart: atlas naqshi) */
+  rug?: 'ikat' | 'stripe' | 'round';
+  /** Stol yuzasi */
+  desk?: 'oak' | 'walnut' | 'white' | 'black';
   /** Devor rangi (CSS) */
   wallColor?: string;
   /** Aksent rangi: shift chizig‘i, logotip */
@@ -101,8 +123,19 @@ export interface RoomTheme {
   envIntensity?: number;
 }
 
+/** Yon devordagi bezak: `z` — orqa devordan markazgacha masofa (m), `width` — kengligi (m) */
+export interface SideFeature {
+  side: 'left' | 'right';
+  kind: 'window' | 'slats' | 'shelves' | 'corkBoard' | 'panels' | 'brick' | 'glass' | 'art' | 'lightBars';
+  z: number;
+  width: number;
+}
+
 export interface RoomDefinition {
   id: string;
+  /** Shift ostidagi peshtaxtaga yoziladigan xona nomi */
+  sign?: string;
+  sides?: SideFeature[];
   theme: RoomTheme;
   wallHeight: number;
   walkable: Rect;
@@ -123,11 +156,11 @@ export interface Condition {
 export type Effect = { type: 'setFlag'; flag: Flag } | { type: 'findClue'; clueId: string };
 
 // ---------- Interaktiv obyekt ----------
-export type HotspotKind = 'computer' | 'phone' | 'device' | 'npc' | 'poster' | 'note' | 'door' | 'box' | 'coffee' | 'qr';
+export type HotspotKind = 'computer' | 'phone' | 'device' | 'npc' | 'poster' | 'note' | 'door' | 'box' | 'coffee' | 'qr' | 'printer';
 export type HotspotVisualState = 'idle' | 'disabled' | 'done' | 'hidden';
-export type SimAppId = 'email' | 'workstation' | 'phone' | 'itPortal' | 'social';
+export type SimAppId = 'email' | 'workstation' | 'phone' | 'itPortal' | 'social' | 'inspect';
 
-export type InteractionAction = { type: 'dialog'; dialogId: string } | { type: 'openSim'; app: SimAppId } | { type: 'decision'; decisionId: string };
+export type InteractionAction = { type: 'dialog'; dialogId: string } | { type: 'openSim'; app: SimAppId; /** Faqat `inspect`: qaysi dalil */ view?: string } | { type: 'decision'; decisionId: string };
 
 export interface NpcLook {
   name: string;
@@ -171,6 +204,8 @@ export interface Dialog {
   effectsOnEnd?: Effect[];
   /** Dialog tugagach ochiladigan qaror */
   thenDecisionId?: string;
+  /** Dialog tugagach ochiladigan dalillar oynasi (`sim.inspect` kaliti) */
+  thenView?: string;
 }
 
 // ---------- Belgi ----------
@@ -233,6 +268,8 @@ export interface SimEmail {
   attachment?: { fileName: string; clueId?: string };
   clues?: { from?: string; subject?: string; greeting?: string };
   decisionId?: string;
+  /** Qarordan keyingi xabar (standart: «xavfsizlik jamoasiga yuborildi») */
+  doneText?: string;
   /** Pochta asboblar panelidagi tanlovlar (decision choice id’lari) */
   toolbarChoiceIds?: string[];
 }
@@ -342,7 +379,27 @@ export interface SimSocial {
   doneText: string;
 }
 
+/** Dalildagi matn bo‘lagi; `clueId` bo‘lsa — xavf belgisi */
+export interface InspectText {
+  text: string;
+  clueId?: string;
+}
+
+export type InspectBlock =
+  | { kind: 'alert' | 'note' | 'chat'; heading?: string; lines: InspectText[][] }
+  | { kind: 'table'; heading?: string; head: string[]; rows: InspectText[][] };
+
+/** Ko‘zdan kechiriladigan dalil: oddiy tafsilotlar orasida xavf belgilari yashiringan */
+export interface SimInspectView {
+  title: string;
+  icon: string;
+  blocks: InspectBlock[];
+  decisionId: string;
+  doneText: string;
+}
+
 export interface SimContent {
+  inspect?: Record<string, SimInspectView>;
   emails?: SimEmail[];
   messenger?: SimMessenger;
   extraFiles?: SimFile[];
@@ -352,7 +409,7 @@ export interface SimContent {
 }
 
 // ---------- Missiya ----------
-export type MissionId = 'm1-phishing' | 'm2-suspicious-file' | 'm3-mfa-incident' | 'm4-coffee-break' | 'm5-social-media' | 'm6-ceo-fraud' | 'm7-ransomware' | 'm8-remote-cafe';
+export type MissionId = 'm1-phishing' | 'm2-suspicious-file' | 'm3-mfa-incident' | 'm4-coffee-break' | 'm5-social-media' | 'm6-ceo-fraud' | 'm7-ransomware' | 'm8-remote-cafe' | 'm9-messenger-vote' | 'm10-open-link' | 'm11-stranger' | 'm12-bank-call' | 'm13-ai-helper' | 'm14-lost-phone';
 export type MissionTopic = 'phishing' | 'malware' | 'mfa' | 'password' | 'incident' | 'physical' | 'privacy';
 
 export interface Objective {
@@ -394,7 +451,7 @@ export interface Mission {
 export type MissionPhase = 'loading' | 'exploring' | 'interacting' | 'deciding' | 'feedback' | 'consequence' | 'paused' | 'completed' | 'failed';
 
 export type OverlayRef =
-  { type: 'dialog'; dialogId: string } | { type: 'sim'; app: SimAppId } | { type: 'decision'; decisionId: string; returnTo: OverlayRef | null };
+  { type: 'dialog'; dialogId: string } | { type: 'sim'; app: SimAppId; view?: string } | { type: 'decision'; decisionId: string; returnTo: OverlayRef | null };
 
 export interface DecisionLogEntry {
   decisionId: string;
@@ -453,6 +510,8 @@ export interface Settings {
   music?: boolean;
   /** Missiyani to‘liq ekranda boshlash (standart: yoqilgan) */
   fullscreen?: boolean;
+  /** Birinchi o‘yin qo‘llanmasi ko‘rsatilgan */
+  guideSeen?: boolean;
   /** Ovoz balandliklari. Bo‘lmasa — eski `sound`/`music` belgilaridan hisoblanadi (resolveAudioSettings). */
   audio?: AudioSettings;
 }

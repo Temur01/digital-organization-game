@@ -5,6 +5,7 @@ import {
   MAX_SFX_VOICES,
   MUSIC,
   MUSIC_FADE_SECONDS,
+  OVERLAY_MUSIC_DUCK,
   OVERLAY_WORLD_DUCK,
   PAUSE_MUSIC_DUCK,
   SFX,
@@ -159,7 +160,7 @@ export class AudioManager {
 
   private targetGain(bus: AudioBus): number {
     let v = busVolume(this.settings, bus);
-    if (bus === 'music' && this.gamePaused) v *= PAUSE_MUSIC_DUCK;
+    if (bus === 'music') v *= this.gamePaused ? PAUSE_MUSIC_DUCK : this.overlay ? OVERLAY_MUSIC_DUCK : 1;
     if ((bus === 'world' || bus === 'ambience' || bus === 'footsteps') && this.gamePaused) v = 0;
     if (bus === 'world' && this.overlay) v *= OVERLAY_WORLD_DUCK;
     return v;

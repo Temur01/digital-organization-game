@@ -37,7 +37,7 @@ export const m8RemoteCafe: Mission = {
       bounds: { x: 190, y: 246, width: 60, height: 56 },
       interactPoint: { x: 220, y: 376 },
       doneWhen: { all: ['done:m8-d-wifi'] },
-      action: { type: 'dialog', dialogId: 'm8-dlg-wifi' },
+      action: { type: 'openSim', app: 'inspect', view: 'wifi' },
       actionWhenDone: { type: 'dialog', dialogId: 'm8-dlg-wifi-done' },
     },
     {
@@ -85,18 +85,6 @@ export const m8RemoteCafe: Mission = {
     },
   ],
   dialogs: {
-    'm8-dlg-wifi': {
-      id: 'm8-dlg-wifi',
-      lines: [
-        { speaker: 'Noutbuk', text: 'Tarmoqlar: «Kafe_Mehmon» (parolli), «Kafe_Bepul_WiFi_TEZ» (ochiq, signal juda kuchli).' },
-        { speaker: 'player', text: 'Ochiq tarmoq darhol sahifa ochdi: «Internetga kirish uchun ish pochtangiz va parolingizni kiriting». Kafe buni nima qiladi?' },
-      ],
-      effectsOnEnd: [
-        { type: 'findClue', clueId: 'm8-c-twin' },
-        { type: 'findClue', clueId: 'm8-c-portal' },
-      ],
-      thenDecisionId: 'm8-d-wifi',
-    },
     'm8-dlg-wifi-done': {
       id: 'm8-dlg-wifi-done',
       lines: [{ speaker: 'player', text: 'Ulanish xavfsiz: tarmoq nomi tekshirildi, korporativ VPN yoqiq.' }],
@@ -113,10 +101,9 @@ export const m8RemoteCafe: Mission = {
       id: 'm8-dlg-coffee',
       lines: [
         { speaker: 'Zarina', text: 'Buyurtmangiz tayyor! Peshtaxtadan olib keting, iltimos.' },
-        { speaker: 'player', text: 'Peshtaxta kafening narigi burchagida. Noutbukda mijoz hujjatlari ochiq, qo‘shni stolda esa notanish odam o‘tiribdi.' },
+        { speaker: 'player', text: 'Peshtaxta kafening narigi burchagida. Ketishdan oldin stolimga bir qarab olay.' },
       ],
-      effectsOnEnd: [{ type: 'findClue', clueId: 'm8-c-unattended' }],
-      thenDecisionId: 'm8-d-leave',
+      thenView: 'desk',
     },
     'm8-dlg-coffee-done': {
       id: 'm8-dlg-coffee-done',
@@ -125,11 +112,10 @@ export const m8RemoteCafe: Mission = {
     'm8-dlg-ai': {
       id: 'm8-dlg-ai',
       lines: [
-        { speaker: 'Dilshod', text: 'Yordam ber! Mijoz bilan tuzilgan shartnomani bir soatda qisqartirish kerak. To‘liq matnini bepul AI-chatbotga tashlab yuboraver, tez chiqadi!' },
-        { speaker: 'player', text: 'Shartnomada mijoz nomi, narxlar va hisob raqamlari bor. Bu bepul xizmatni kompaniya tasdiqlaganmi?' },
+        { speaker: 'Dilshod', text: 'Yordam ber! Mijoz bilan shartnomani bir soatda qisqartirish kerak. Matnini bepul AI-chatbotga tashlab yuboraver, tez chiqadi!' },
+        { speaker: 'player', text: 'Avval shartnomada nima yozilganini ko‘ray.' },
       ],
-      effectsOnEnd: [{ type: 'findClue', clueId: 'm8-c-ai' }],
-      thenDecisionId: 'm8-d-ai',
+      thenView: 'contract',
     },
     'm8-dlg-ai-done': {
       id: 'm8-dlg-ai-done',
@@ -152,7 +138,7 @@ export const m8RemoteCafe: Mission = {
         },
         {
           id: 'open-no-vpn',
-          label: 'Ochiq tarmoqqa parol kiritmay ulanib, VPN’siz ishlash',
+          label: 'Ochiq tarmoqqa parol kiritmay ulanib, qisqa vaqt VPN’siz ishlab turish',
           outcome: 'risky',
           feedbackTitle: 'Trafik ko‘rinib turadi',
           feedback: 'Tarmoq egasi kim ekani noma’lum. U ulanishlaringizni kuzatishi yoki soxta sahifalarga yo‘naltirishi mumkin.',
@@ -160,7 +146,7 @@ export const m8RemoteCafe: Mission = {
         },
         {
           id: 'verified-vpn',
-          label: 'Rasmiy tarmoq nomini xodimdan aniqlab, korporativ VPN bilan ishlash',
+          label: 'Tarmoq nomini xodimdan so‘rab, korporativ VPN bilan ishlash',
           outcome: 'safe',
           feedbackTitle: 'Ikki qavatli himoya!',
           feedback: 'Tarmoq nomi tasdiqlandi, VPN esa trafikni shifrlaydi. Telefon orqali hotspot ham yaxshi muqobil.',
@@ -222,7 +208,7 @@ export const m8RemoteCafe: Mission = {
         },
         {
           id: 'rename',
-          label: 'Mijoz nomini o‘zgartirib, qolganini joylash',
+          label: 'Mijoz nomini o‘zgartirib, qolgan matnni chatbotga joylash',
           outcome: 'risky',
           feedbackTitle: 'Yarim himoya',
           feedback: 'Narxlar, hisob raqamlari va shartlar baribir maxfiy. Matndan mijozni boshqa belgilar orqali ham aniqlash mumkin.',
@@ -230,10 +216,10 @@ export const m8RemoteCafe: Mission = {
         },
         {
           id: 'approved',
-          label: 'Faqat kompaniya tasdiqlagan vositadan foydalanib, Dilshodga ham shuni tushuntirish',
+          label: 'Faqat kompaniya tasdiqlagan vositadan foydalanish',
           outcome: 'safe',
           feedbackTitle: 'Tezlik ham, xavfsizlik ham!',
-          feedback: 'Qaysi vosita ruxsat etilganini bilmasangiz, IT xavfsizlikdan so‘rang. Maxfiy matn faqat tasdiqlangan xizmatlarga kiritiladi.',
+          feedback: 'Maxfiy matn faqat tasdiqlangan xizmatlarga kiritiladi: Dilshodga ham shuni tushuntirdingiz. Qaysi vosita ruxsat etilganini bilmasangiz, IT xavfsizlikdan so‘rang.',
           points: 10,
         },
       ],
@@ -278,7 +264,62 @@ export const m8RemoteCafe: Mission = {
       prevention: 'Mijoz ma’lumotini faqat kompaniya tasdiqlagan AI-vositalarga kiriting. Bilmasangiz, IT xavfsizlikdan so‘rang.',
     },
   },
-  sim: {},
+  sim: {
+    inspect: {
+        wifi: {
+          title: 'Wi-Fi tarmoqlari',
+          icon: '📶',
+          decisionId: 'm8-d-wifi',
+          doneText: 'Tarmoq nomi tekshirildi, korporativ VPN yoqiq.',
+          blocks: [
+            { kind: 'table', heading: 'Yaqin atrofdagi tarmoqlar', head: ['Nomi', 'Himoya', 'Signal'], rows: [
+              [{ text: 'Kafe_Mehmon' }, { text: 'Parolli' }, { text: 'O‘rtacha' }],
+              [{ text: 'Dorixona_12' }, { text: 'Parolli' }, { text: 'Past' }],
+              [{ text: 'Kafe_Bepul_WiFi_TEZ', clueId: 'm8-c-twin' }, { text: 'Ochiq' }, { text: 'Juda kuchli' }],
+            ] },
+            { kind: 'note', heading: 'Ochiq tarmoqning kirish sahifasi', lines: [
+              [{ text: 'Xush kelibsiz! Internet tezligi 100 Mbit/s.' }],
+              [{ text: 'Davom etish uchun ish pochtangiz va parolingizni kiriting.', clueId: 'm8-c-portal' }],
+              [{ text: 'Yoqimli ishtaha tilaymiz!' }],
+            ] },
+          ],
+        },
+        desk: {
+          title: 'Stolingiz',
+          icon: '💻',
+          decisionId: 'm8-d-leave',
+          doneText: 'Noutbuk qulflandi va siz bilan birga.',
+          blocks: [
+            { kind: 'table', heading: 'Stol ustida', head: ['Narsa', 'Holati'], rows: [
+              [{ text: 'Kofe cheki' }, { text: 'Wi-Fi paroli yozilgan' }],
+              [{ text: 'Noutbuk' }, { text: 'Ekran ochiq, mijoz hujjatlari ko‘rinib turibdi', clueId: 'm8-c-unattended' }],
+              [{ text: 'Zaryadlovchi' }, { text: 'Rozetkaga ulangan' }],
+            ] },
+            { kind: 'note', heading: 'Atrofda', lines: [
+              [{ text: 'Qo‘shni stolda notanish odam o‘tiribdi.', clueId: 'm8-c-unattended' }],
+              [{ text: 'Deraza yonida oila nonushta qilyapti.' }],
+            ] },
+          ],
+        },
+        contract: {
+          title: 'Shartnoma matni',
+          icon: '📄',
+          decisionId: 'm8-d-ai',
+          doneText: 'Matn faqat kompaniya tasdiqlagan vositada qisqartirildi.',
+          blocks: [
+            { kind: 'note', heading: 'Shartnomadan parcha', lines: [
+              [{ text: '1. Tomonlar xizmat ko‘rsatish bo‘yicha kelishdilar.' }],
+              [{ text: '2. Buyurtmachi: «Baraka Savdo», hisob raqami va kelishilgan narxlar ilovada.', clueId: 'm8-c-ai' }],
+              [{ text: '3. Shartnoma ikki nusxada tuzildi.' }],
+            ] },
+            { kind: 'note', heading: 'Bepul chatbot sharti', lines: [
+              [{ text: 'Xizmat 24 soat ishlaydi.' }],
+              [{ text: 'Kiritilgan matnlar xizmatni yaxshilash uchun saqlanishi mumkin.', clueId: 'm8-c-ai' }],
+            ] },
+          ],
+        },
+    },
+  },
   completeWhen: { all: ['done:m8-d-wifi', 'done:m8-d-leave', 'done:m8-d-ai'] },
   lessons: [
     'Jamoat joyida Wi-Fi nomini xodimdan aniqlang va korporativ VPN yoqing.',
@@ -286,5 +327,5 @@ export const m8RemoteCafe: Mission = {
     'Noutbukni jamoat joyida qarovsiz qoldirmang, hatto bir daqiqaga ham.',
     'Mijoz ma’lumotini tasdiqlanmagan AI-chatbotlarga kiritmang.',
   ],
-  unlocks: [],
+  unlocks: ['m9-messenger-vote'],
 };

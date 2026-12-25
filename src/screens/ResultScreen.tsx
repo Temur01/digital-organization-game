@@ -10,6 +10,7 @@ import { celebrate, useCountUp } from '../ui/anim';
 import { Button } from '../ui/Button';
 import { CharacterArt } from '../ui/CharacterArt';
 import { Stars } from '../ui/Stars';
+import { JourneySteps } from '../ui/JourneySteps';
 import { fillName } from '../ui/text';
 import styles from './screens.module.css';
 
@@ -55,6 +56,7 @@ export function ResultScreen() {
 
   return (
     <main className={styles.page}>
+      <JourneySteps current={4} />
       <article className={styles.result}>
         <section className={[styles.resultHero, passed ? styles.heroPassed : styles.heroFailed].join(' ')}>
           <div className={styles.resultHeroText}>

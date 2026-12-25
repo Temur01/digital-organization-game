@@ -15,6 +15,10 @@ export const ui = {
     score: 'Ball',
     stars: (n: number, max = 3) => `${n} / ${max} yulduz`,
   },
+  journey: {
+    label: 'O‘yin bosqichlari',
+    steps: ['Missiyani tanlang', 'Tayyorgarlik', 'Amalda sinang', 'Xulosa oling'],
+  },
   title: {
     eyebrow: 'Kiberxavfsizlik sarguzashti',
     tagline: 'Fishing xatlar, sirli fleshkalar, tungi «IT yordam» qo‘ng‘iroqlari va «bepul» kofe — ofisingizni xakerlardan himoya qiling!',
@@ -38,7 +42,7 @@ export const ui = {
   characterSelect: {
     eyebrow: '1-qadam',
     heading: 'Qahramoningizni tanlang',
-    note: 'Ikkalasining imkoniyatlari bir xil — farq faqat ko‘rinishda. Kim bilan ofisni himoya qilasiz?',
+    note: 'Barcha qahramonlarning imkoniyati bir xil — farq faqat ko‘rinish va xarakterida. Kim bilan ofisni himoya qilasiz?',
     groupLabel: 'Qahramon',
     selected: 'Tanlandi',
     confirm: 'Shu qahramon bilan boshlash',
@@ -50,6 +54,18 @@ export const ui = {
     lead: 'Har bir xonada sizni yangi tahdid kutmoqda. Missiyalarni ketma-ket bajaring va unvoningizni oshiring.',
     totalStars: (n: number, max: number) => `${n} / ${max}`,
     starsLabel: 'yulduz',
+    next: 'Keyingi missiya',
+    startNext: 'Shu missiyani boshlash',
+    allDone: 'Barcha missiyalar bajarildi!',
+    allDoneText: 'Endi bilimingizni sinab ko‘ring yoki yulduzlari kam missiyani qayta o‘ynang.',
+    chapterProgress: (done: number, total: number) => `${done} / ${total} bajarildi`,
+    /** `to` — bobdagi oxirgi missiya tartib raqami */
+    chapters: [
+      { title: 'Ofis asoslari', text: 'Pochta, qurilma, parol va ish joyi — har kuni kerak bo‘ladigan odatlar.', to: 4 },
+      { title: 'Aldov ustalari', text: 'Soxta ovozlar, bosim va shoshilinch vaziyatlar.', to: 8 },
+      { title: 'Ma’lumot qo‘riqchilari', text: 'Hisoblar, shaxsiy ma’lumotlar va bino eshigi sizning nazoratingizda.', to: 11 },
+      { title: 'Kundalik himoya', text: 'Uyda, safarda va AI bilan ishlaganda: xavfsizlik ish kuni bilan tugamaydi.', to: 14 },
+    ],
     changeCharacter: 'Qahramonni almashtirish',
     mainMenu: 'Bosh menyu',
     locked: 'Yopiq',
@@ -71,11 +87,14 @@ export const ui = {
     { min: 10, name: 'Xavf ovchisi', icon: '🕵️' },
     { min: 15, name: 'Kiber-qo‘riqchi', icon: '🛡️' },
     { min: 20, name: 'Raqamli Qalqon', icon: '🏆' },
+    { min: 27, name: 'Qalqon sardori', icon: '👑' },
+    { min: 34, name: 'Kiber-ustoz', icon: '🌟' },
   ],
   difficulty: ['Oson', 'O‘rta', 'Qiyin'] as const,
   briefing: {
     eyebrow: 'Missiya brifingi',
-    objectives: 'Vazifalar',
+    story: 'Nima bo‘ldi?',
+    objectives: 'Vazifalaringiz',
     optional: 'bonus',
     difficulty: 'Qiyinlik',
     duration: (m: number) => `~${m} daqiqa`,
@@ -112,6 +131,18 @@ export const ui = {
     disabledDefault: 'Hozircha bu obyekt bilan ishlab bo‘lmaydi.',
     sceneLabel: 'O‘yin sahnasi. Obyektlar quyidagi tugmalar orqali ham mavjud.',
     sceneError: 'Grafik sahnani ishga tushirib bo‘lmadi. O‘yinni obyektlar ro‘yxati orqali davom ettiring.',
+  },
+  guide: {
+    heading: 'Qanday o‘ynaladi?',
+    steps: [
+      { icon: '👣', title: 'Yuring', text: 'W A S D yoki strelkalar. Sichqoncha yoki barmoq bilan polni bossangiz ham bo‘ladi.' },
+      { icon: '❗', title: 'Tekshiring', text: '«!» belgisi bor obyektga yaqinlashib, E tugmasini yoki obyektning o‘zini bosing.' },
+      { icon: '🔍', title: 'Belgilarni toping', text: 'Xat va xabarlarda «Belgilash rejimi»ni yoqib, shubhali joylarni bosing.' },
+      { icon: '⚡', title: 'Qaror qiling', text: 'Vaqt cheklanmagan. Birinchi urinishdagi xavfsiz qaror eng ko‘p ball beradi.' },
+    ],
+    again: 'Bu qo‘llanmani sozlamalardan istalgan payt qayta ochish mumkin.',
+    start: 'Tushunarli, boshladik',
+    open: 'O‘yin qo‘llanmasi',
   },
   pause: {
     heading: 'Pauza',
@@ -256,6 +287,10 @@ export const ui = {
       choose: 'Tanlash',
       allDone: 'Hodisa xabar qilindi va parol almashtirildi. IT xavfsizlik jamoasi siz bilan bog‘lanadi.',
       locked: 'Avval telefondagi vaziyatni hal qiling.',
+    },
+    inspect: {
+      found: (n: number, total: number) => `Bu yerda topilgan belgilar: ${n} / ${total}`,
+      decide: 'Ko‘rib chiqdim, qaror qilaman',
     },
     social: {
       title: 'Lenta',

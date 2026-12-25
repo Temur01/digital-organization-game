@@ -24,7 +24,7 @@ export function CharacterSelectScreen() {
     if (locked) selectCharacter(locked);
   }, [locked, selectCharacter]);
 
-  // Kirgan foydalanuvchi (jinsi ko‘rsatilmagan) — qahramon uning ismi va kasbini oladi; mehmonga — Bek/Guli
+  // Kirgan foydalanuvchi (jinsi ko‘rsatilmagan) — qahramon uning ismi va kasbini oladi; mehmon tanlangan qahramon nomidan o‘ynaydi.
   const nameOf = (id: CharacterId) => (player.fromProfile ? player.first : CHARACTERS[id].name);
   const roleOf = (id: CharacterId) => (player.fromProfile ? player.position : CHARACTERS[id].role);
 

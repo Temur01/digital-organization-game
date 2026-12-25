@@ -95,12 +95,12 @@ export const profile = {
 export const quiz = {
   eyebrow: 'Bilim sinovi',
   heading: 'Raqamli gigiyena: ssenariylar',
-  lead: '«Davlat xizmatchisining raqamli gigiyenasi» qo‘llanmasi asosida real hayotiy vaziyatlar. Har birida to‘g‘ri yo‘lni tanlang!',
+  lead: '«Davlat xizmatchisining raqamli gigiyenasi» qo‘llanmasi va o‘yin missiyalari asosida real hayotiy vaziyatlar. Har birida to‘g‘ri yo‘lni tanlang!',
   rules: [
     { icon: '🎯', text: '10 ta tasodifiy vaziyat' },
     { icon: '🔥', text: 'Ketma-ket to‘g‘ri javob — bonus ball' },
     { icon: '✂️', text: '«50/50» yordami — bir marta' },
-    { icon: '📘', text: 'Har javobdan keyin qo‘llanmadan izoh' },
+    { icon: '📘', text: 'Har javobdan keyin izoh va manba' },
   ],
   best: (n: number) => `Rekordingiz: ${n} ball`,
   start: 'Sinovni boshlash',
