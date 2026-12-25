@@ -49,6 +49,7 @@ export const m9MessengerVote: Mission = {
       interactPoint: { x: 830, y: 430 },
       npc: {
         name: 'Dilnoza',
+        pace: 34,
         voice: 'female',
         art: NPC_ART.woman.art,
         faceX: NPC_ART.woman.faceX,

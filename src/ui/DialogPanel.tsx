@@ -6,7 +6,8 @@ import { speak, stopSpeaking, type VoiceKind } from '../app/voice';
 import { CHARACTER_VOICE, SPEAKER_VOICE } from '../content/characters';
 import { ui } from '../content/uz/ui';
 import type { Character, Dialog } from '../types/models';
-import { CharacterAvatar } from './CharacterArt';
+import type { Portrait } from '../game/wardrobe';
+import { CharacterAvatar, LivePortrait } from './CharacterArt';
 import { prefersReducedMotion } from './anim';
 import { Button } from './Button';
 import { Modal } from './Modal';
@@ -39,10 +40,14 @@ interface DialogPanelProps {
   player: Character;
   /** Rasmli NPC’lar: ism → illyustratsiya */
   npcs?: Record<string, { art: string; faceX: number; voice?: 'male' | 'female' }>;
+  /** Tayyor bo‘lgan portretlar: ism yoki 'player' */
+  portraits?: Record<string, Portrait>;
+  /** Hozir kim gapiryapti — sahnadagi hamkasb shunga qarab jonlanadi */
+  onSpeak?(speaker: string | null): void;
   onClose(): void;
 }
 
-export function DialogPanel({ dialog, player, npcs, onClose }: DialogPanelProps) {
+export function DialogPanel({ dialog, player, npcs, portraits, onSpeak, onClose }: DialogPanelProps) {
   const playerName = player.name;
   const [index, setIndex] = useState(0);
   const line = dialog.lines[index];
@@ -61,7 +66,12 @@ export function DialogPanel({ dialog, player, npcs, onClose }: DialogPanelProps)
     return () => stopSpeaking();
   }, [lineText, voiceKind, voiceOn, canSpeak]);
 
+  const speaking = typing.done ? null : lineSpeaker;
+  useEffect(() => onSpeak?.(speaking), [speaking, onSpeak]);
+  useEffect(() => () => onSpeak?.(null), [onSpeak]);
+
   if (!line) return null;
+  const portrait = portraits?.[line.speaker];
   const isPlayer = line.speaker === 'player';
   const speaker = isPlayer ? playerName : line.speaker;
   const last = index === dialog.lines.length - 1;
@@ -80,10 +90,12 @@ export function DialogPanel({ dialog, player, npcs, onClose }: DialogPanelProps)
           key={speaker}
           aria-hidden="true"
           initial={{ scale: 0.4, rotate: -15 }}
-          animate={{ scale: 1, rotate: 0, y: typing.done ? 0 : [0, -3, 0] }}
-          transition={{ y: { repeat: typing.done ? 0 : Infinity, duration: 0.35 }, default: { type: 'spring', stiffness: 400, damping: 14 } }}
+          animate={{ scale: 1, rotate: 0, y: 0 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
         >
-          {isPlayer ? (
+          {portrait ? (
+            <LivePortrait portrait={portrait} talking={!typing.done} npc={!isPlayer} />
+          ) : isPlayer ? (
             <CharacterAvatar character={player} />
           ) : npcs?.[speaker] ? (
             <CharacterAvatar character={npcs[speaker]!} className={styles.avatarNpc} />

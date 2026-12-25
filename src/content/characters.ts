@@ -6,7 +6,7 @@ import azizWalk from '../assets/characters/aziz-walk.png';
 import guliArt from '../assets/characters/guli.png';
 import guliWalk from '../assets/characters/guli-walk.png';
 import malikaWalk from '../assets/characters/malika-walk.png';
-import type { Character, CharacterId } from '../types/models';
+import type { Character, CharacterId, Outfit } from '../types/models';
 
 export const CHARACTERS: Record<CharacterId, Character> = {
   bek: {
@@ -112,6 +112,19 @@ export const NPC_ART = {
   man: { art: colleagueMan, faceX: 0.62 },
   woman: { art: colleagueWoman, faceX: 0.42 },
 } as const;
+
+/** Hamkasblar har missiyada o‘sha kiyimda: Sardor doim Sardorga o‘xshaydi */
+export const COLLEAGUES: Record<string, { base: CharacterId; outfit: Outfit }> = {
+  Dilnoza: { base: 'malika', outfit: { top: '#bfa6dc', bottom: '#3b4263', hair: '#33211a' } },
+  Zarina: { base: 'malika', outfit: { top: '#f4eee4', bottom: '#33302c', hair: '#5a3320', apron: '#8f4f30' } },
+  Nodira: { base: 'malika', outfit: { top: '#e39a7b', bottom: '#5d4a5c', hair: '#7a4128' } },
+  Nilufar: { base: 'guli', outfit: { top: '#8c3450', inner: '#f6ece2', bottom: '#2f3444', hair: '#2a1b16', glasses: '#2b2130' } },
+  Navbatchi: { base: 'guli', outfit: { top: '#274b86', inner: '#ffffff', bottom: '#22304d', hair: '#4a2c1c', badge: '#e0a83a' } },
+  Sardor: { base: 'aziz', outfit: { top: '#6f4c36', inner: '#f3e8d6', bottom: '#454e60', hair: '#231a17' } },
+  Usta: { base: 'aziz', outfit: { top: '#f0802a', inner: '#7f8b99', bottom: '#39435a', hair: '#3a2a20', hiVis: true } },
+  Javlon: { base: 'bek', outfit: { top: '#b4cde8', inner: '#8a2f3c', bottom: '#565c68', hair: '#1c1717', glasses: '#1f2937' } },
+  Jasur: { base: 'bek', outfit: { top: '#86a892', inner: '#2f4438', bottom: '#b59b74', hair: '#4b3020' } },
+};
 
 export const CHARACTER_IDS: CharacterId[] = ['bek', 'guli', 'aziz', 'malika'];
 

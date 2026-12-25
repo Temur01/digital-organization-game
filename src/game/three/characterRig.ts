@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Character, Direction } from '../../types/models';
+import { applyFigure, disposeFigure, figureMaterial, figureTextures, floorShadow, type FigureTextures } from './figure';
 import { cleanSingle, extractFrames, loadImage, type Frame } from './spriteSheet';
 import { strideRate, WALK_SPEED } from './locomotion';
 import * as tex from './textures';
@@ -44,17 +45,6 @@ function loadArt(character: Character): Promise<RigArt> {
 
 const damp = (current: number, target: number, rate: number, dt: number) => current + (target - current) * (1 - Math.exp(-rate * dt));
 
-function canvasTexture(c: HTMLCanvasElement): THREE.CanvasTexture {
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-}
-
-function spriteMaterial(map: THREE.Texture, tint: number) {
-  return new THREE.MeshBasicMaterial({ map, color: tint, alphaTest: 0.08, alphaToCoverage: true, side: THREE.DoubleSide });
-}
-
 /**
  * Illyustratsiyali qahramon (billboard):
  * - turganda — old ko‘rinishdagi rasm (src/assets/characters/{bek,guli}.png), yengil nafas olish bilan;
@@ -63,12 +53,15 @@ function spriteMaterial(map: THREE.Texture, tint: number) {
 export class CharacterRig {
   readonly root = new THREE.Group();
   private readonly figure = new THREE.Group();
-  private readonly idle: THREE.Mesh;
-  private readonly walk: THREE.Mesh | null;
-  private readonly walkTextures: THREE.Texture[];
+  private readonly idle: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  private readonly walk: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null;
+  private readonly idleTextures: FigureTextures;
+  private readonly walkTextures: FigureTextures[];
+  /** Polga tushgan soya: turish va yurish shakli */
+  private readonly cast: { idle: ReturnType<typeof floorShadow>; walk: ReturnType<typeof floorShadow> | null };
   private readonly shadow: THREE.Mesh;
   private readonly emote: THREE.Sprite;
-  private readonly materials: THREE.MeshBasicMaterial[] = [];
+  private readonly materials: THREE.Material[] = [];
   private walkPhase = 0;
   private frameIndex = -1;
   private walkBlend = 0;
@@ -84,20 +77,24 @@ export class CharacterRig {
 
   private constructor(idleCanvas: HTMLCanvasElement, frames: Frame[], tint: number) {
     // Turish holati
-    const idleMat = spriteMaterial(canvasTexture(idleCanvas), tint);
+    const night = tint !== 0xffffff;
+    this.idleTextures = figureTextures(idleCanvas);
+    const idleMat = figureMaterial(night);
+    applyFigure(idleMat, this.idleTextures);
     this.materials.push(idleMat);
     const idleW = (HEIGHT_M * idleCanvas.width) / idleCanvas.height;
     this.idle = new THREE.Mesh(new THREE.PlaneGeometry(idleW, HEIGHT_M), idleMat);
     this.idle.geometry.translate(0, HEIGHT_M / 2, 0);
 
     // Yurish holati: barcha kadrlar bir xil katakda, masshtab — figuraning o‘rtacha balandligi bo‘yicha
-    this.walkTextures = frames.map((f) => canvasTexture(f.canvas));
+    this.walkTextures = frames.map((f) => figureTextures(f.canvas));
     if (frames.length > 0) {
       const heights = frames.map((f) => f.contentHeight).sort((a, b) => a - b);
       const median = heights[Math.floor(heights.length / 2)]!;
       const k = HEIGHT_M / median;
       const cell = frames[0]!.canvas;
-      const walkMat = spriteMaterial(this.walkTextures[0]!, tint);
+      const walkMat = figureMaterial(night);
+      applyFigure(walkMat, this.walkTextures[0]!);
       this.materials.push(walkMat);
       this.walk = new THREE.Mesh(new THREE.PlaneGeometry(cell.width * k, cell.height * k), walkMat);
       this.walk.geometry.translate(0, (cell.height * k) / 2, 0);
@@ -107,6 +104,14 @@ export class CharacterRig {
       this.walk = null;
     }
     this.figure.add(this.idle);
+    this.cast = { idle: floorShadow(this.idle.geometry, night), walk: this.walk && floorShadow(this.walk.geometry, night) };
+    this.cast.idle.material.map = this.idleTextures.shadow;
+    this.root.add(this.cast.idle);
+    if (this.cast.walk) {
+      this.cast.walk.material.map = this.walkTextures[0]!.shadow;
+      this.cast.walk.visible = false;
+      this.root.add(this.cast.walk);
+    }
 
     this.shadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.34, 28),
@@ -131,7 +136,10 @@ export class CharacterRig {
 
   /** Teksturalarni oldindan GPU ga yuklaydi — birinchi qadamda «qotish» bo‘lmaydi */
   uploadTextures(renderer: THREE.WebGLRenderer): void {
-    this.walkTextures.forEach((t) => renderer.initTexture(t));
+    for (const t of this.walkTextures) {
+      renderer.initTexture(t.albedo);
+      renderer.initTexture(t.normal);
+    }
   }
 
   setDirection(dir: Direction): void {
@@ -182,6 +190,8 @@ export class CharacterRig {
     this.wasWalking = walking;
     this.idle.visible = !walking;
     if (this.walk) this.walk.visible = walking;
+    this.cast.idle.visible = !walking;
+    if (this.cast.walk) this.cast.walk.visible = walking;
 
     let bob = 0;
     if (walking && this.walk) {
@@ -191,13 +201,16 @@ export class CharacterRig {
         this.frameIndex = index;
         // To‘xtash paytidagi «so‘nish» (walkBlend) qadamlari sanalmaydi — faqat haqiqiy harakat
         stepped = moving && contactFrames.includes(index);
-        (this.walk.material as THREE.MeshBasicMaterial).map = this.walkTextures[index]!;
+        applyFigure(this.walk.material, this.walkTextures[index]!);
+        this.cast.walk!.material.map = this.walkTextures[index]!.shadow;
       }
       // Burilish: chapdan o‘ngga bir lahzada emas, qisqa «aylanish» bilan
       this.facing = reducedMotion ? this.flip : damp(this.facing, this.flip, 16, dt);
       this.walk.scale.x = Math.abs(this.facing) < 0.14 ? 0.14 * this.flip : this.facing;
       // Oyoq tegish kadrlarida (0 va 4) gavda eng pastda, oralig‘ida eng yuqorida
       if (!reducedMotion) bob = Math.abs(Math.sin((this.walkPhase / STRIDE_FRAMES) * Math.PI * 2)) * BOB_M * pace;
+      // Soya ham figura bilan birga ko‘zgulanadi
+      this.cast.walk!.matrix.elements[0] = this.walk.scale.x;
       this.walk.scale.y = reducedMotion ? 1 : 1 + (bob / BOB_M) * 0.012;
       this.idle.scale.set(1, 1, 1);
       this.idle.rotation.z = 0;
@@ -239,8 +252,9 @@ export class CharacterRig {
   }
 
   dispose(): void {
-    this.walkTextures.forEach((t) => t.dispose());
-    (this.idle.material as THREE.MeshBasicMaterial).map?.dispose();
+    [this.idleTextures, ...this.walkTextures].forEach(disposeFigure);
+    this.cast.idle.material.dispose();
+    this.cast.walk?.material.dispose();
     this.materials.forEach((m) => m.dispose());
     this.root.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
   }

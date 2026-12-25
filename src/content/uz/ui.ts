@@ -17,6 +17,8 @@ export const ui = {
   },
   journey: {
     label: 'O‘yin bosqichlari',
+    done: 'bajarilgan',
+    position: (n: number, total: number) => `${n} / ${total}`,
     steps: ['Missiyani tanlang', 'Tayyorgarlik', 'Amalda sinang', 'Xulosa oling'],
   },
   title: {

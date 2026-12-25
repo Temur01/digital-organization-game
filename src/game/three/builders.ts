@@ -3,7 +3,7 @@ import type { DecorItem, HotspotVisualState, InteractiveObject, RoomDefinition }
 import { buildExtraDecor } from './decorExtra';
 import { box, cssHex, cyl, footprint, M, mergeStatic, mug, onWall, shadowed, std, type Animator, type Built } from './kit';
 import { toX, toZ, WALL_HEIGHT_M } from './space';
-import { cleanSingle, loadImage } from './spriteSheet';
+import { NpcRig } from './npcRig';
 import * as tex from './textures';
 
 // ---------- Jihozlar ----------
@@ -790,6 +790,7 @@ export interface BuiltHotspot extends Built {
   top: THREE.Vector3;
   /** Holat o‘zgarganda chaqiriladi (telefon titrashini to‘xtatish, kofe qaynatish va h.k.) */
   setState?(state: HotspotVisualState): void;
+  npc?: NpcRig;
 }
 
 /** Stol/peshtaxta ustidagi obyekt uchun sirt balandligi va chuqurligi */
@@ -911,6 +912,8 @@ export function buildHotspot(def: InteractiveObject, room: RoomDefinition, decor
   const g = new THREE.Group();
   let animate: Animator | undefined;
   let setState: ((state: HotspotVisualState) => void) | undefined;
+  let npc: NpcRig | undefined;
+  let lastState: HotspotVisualState | null = null;
 
   switch (def.kind) {
     case 'computer':
@@ -1177,52 +1180,25 @@ export function buildHotspot(def: InteractiveObject, room: RoomDefinition, decor
         const f = footprint(d.rect, room);
         if (cx > f.x0 && cx < f.x1 && z > f.z0 - 0.1 && z < f.z1) z = f.z0 - 0.3;
       }
-      const height = 1.66;
-      const mat = new THREE.MeshBasicMaterial({ map: npcTexture ?? null, color: tint, alphaToCoverage: true, alphaTest: 0.08, side: THREE.DoubleSide });
-      const plane = new THREE.Mesh(new THREE.PlaneGeometry(height * 0.42, height), mat);
-      plane.position.y = height / 2;
-      const art = def.npc?.art;
-      if (art) {
-        // Illyustratsiya: qo‘shni figuralardan qolgan bo‘laklarni tozalab, o‘lchamini rasmga moslaymiz
-        mat.visible = false;
-        void loadImage(art)
-          .then((img) => {
-            const canvas = cleanSingle(img);
-            const t = new THREE.CanvasTexture(canvas);
-            t.colorSpace = THREE.SRGBColorSpace;
-            t.anisotropy = 8;
-            mat.map = t;
-            mat.visible = true;
-            mat.needsUpdate = true;
-            plane.geometry.dispose();
-            plane.geometry = new THREE.PlaneGeometry((height * canvas.width) / canvas.height, height);
-          })
-          .catch(() => {
-            mat.map = npcTexture ?? null;
-            mat.visible = true;
-            mat.needsUpdate = true;
-          });
-      }
-      const shadow = new THREE.Mesh(
-        new THREE.CircleGeometry(0.3, 24),
-        new THREE.MeshBasicMaterial({ map: tex.radialGlow('0,0,0'), transparent: true, opacity: 0.45, depthWrite: false }),
-      );
-      shadow.rotation.x = -Math.PI / 2;
-      shadow.position.y = 0.01;
-      shadow.scale.set(1, 0.6, 1);
-      const body = new THREE.Group();
-      body.add(plane);
-      g.add(shadow, body);
+      npc = new NpcRig(def, npcTexture, tint);
+      g.add(npc.root);
       g.position.set(cx, 0, z);
-      animate = (t, _dt, rm) => {
-        body.scale.y = rm ? 1 : 1 + Math.sin(t * 2.1 + z) * 0.008;
-        body.rotation.z = rm ? 0 : Math.sin(t * 0.8 + z) * 0.012;
+      const rig = npc;
+      animate = (t, dt, rm) => rig.animate(t, dt, rm);
+      setState = (state) => {
+        // Suhbat yaxshi yakunlandi — hamkasb xursand
+        if (state === 'done' && lastState !== null && lastState !== 'done') rig.greet(1.8);
+        lastState = state;
       };
       break;
     }
   }
 
   const bbox = new THREE.Box3().setFromObject(g);
+  if (npc) {
+    // Rasm yuklanguncha ham balandlik ma’lum
+    bbox.max.y = Math.max(bbox.max.y, npc.height);
+  }
   const top = new THREE.Vector3((bbox.min.x + bbox.max.x) / 2, bbox.max.y + 0.32, (bbox.min.z + bbox.max.z) / 2);
-  return { object: g, animate, top, setState };
+  return { object: g, animate, top, setState, npc };
 }

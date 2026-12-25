@@ -128,9 +128,11 @@ Original art lives in `src/assets/`; the game uses optimized copies from `src/as
 |---|---|---|
 | `bek.png`, `guli.png` | `heros.png` | Idle pose (UI and scene) |
 | `bek-walk.png`, `guli-walk.png` | `download.png`, `qiz.png` | Walk cycle: 8 frames, facing right |
-| `colleague-man.png`, `colleague-woman.png` | `collegue.png` | NPCs (Javlon, Sardor, Dilnoza) |
+| `aziz-walk.png`, `malika-walk.png` | — | Walk cycles for Aziz and Malika |
+| `colleague-man.png`, `colleague-woman.png` | `collegue.png` | Idle pose of Aziz and Malika; base figures for colleagues |
 
 - Walk sheets are split into frames at runtime (`src/game/three/spriteSheet.ts`): figures are detected, stray specks are cleaned up, and frames are aligned by feet and body. If a new sheet uses the same format (horizontal row, transparent background), replacing the file is enough.
+- Colleagues are the four base figures recoloured at runtime with their own outfits and accessories (`src/game/wardrobe.ts`); source images are never modified.
 - `faceX` in `src/content/characters.ts` is the face center for avatars (0–1).
 - Fonts are local (`@fontsource-variable/manrope`, `@fontsource-variable/unbounded`) — nothing is loaded from the internet.
 - 3D rooms, furniture, and textures are generated in code: room shell and side walls (`src/game/three/architecture.ts`), furniture and hotspots (`builders.ts`, `decorExtra.ts`), shared helpers (`kit.ts`), textures (`textures.ts`).

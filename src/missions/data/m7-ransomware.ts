@@ -63,6 +63,7 @@ export const m7Ransomware: Mission = {
       interactPoint: { x: 250, y: 410 },
       npc: {
         name: 'Jasur',
+        pace: 44,
         voice: 'male',
         art: NPC_ART.man.art,
         faceX: NPC_ART.man.faceX,

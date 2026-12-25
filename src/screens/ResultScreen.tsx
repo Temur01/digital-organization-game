@@ -56,7 +56,9 @@ export function ResultScreen() {
 
   return (
     <main className={styles.page}>
-      <JourneySteps current={4} />
+      <div className={[styles.resultSteps, styles.noPrint].join(' ')}>
+        <JourneySteps current={4} onStep={{ 1: () => goTo('map'), 2: () => openBriefing(mission.id) }} />
+      </div>
       <article className={styles.result}>
         <section className={[styles.resultHero, passed ? styles.heroPassed : styles.heroFailed].join(' ')}>
           <div className={styles.resultHeroText}>

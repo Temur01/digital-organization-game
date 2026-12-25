@@ -7,6 +7,7 @@ import { audioManager } from '../game/audio';
 import { surfaceForFloor } from '../game/audio/audioConfig';
 import { GameBridge } from '../game/bridge';
 import { castHotspots } from '../game/cast';
+import { portrait, type Portrait } from '../game/wardrobe';
 import { createScene } from '../game/three/createScene3D';
 import { isHotspotDone, isHotspotEnabled, isHotspotVisible, type MissionAction } from '../missions/engine/missionReducer';
 import { SimEmailClient } from '../sim/SimEmailClient';
@@ -207,6 +208,18 @@ function GameView({ mission, state }: { mission: Mission; state: MissionRuntimeS
     return out;
   }, [hotspots]);
 
+  // Dialog portretlari fonda tayyorlanadi; tayyor bo‘lguncha oddiy avatar ko‘rinadi
+  const [portraits, setPortraits] = useState<Record<string, Portrait>>({});
+  useEffect(() => {
+    let active = true;
+    const add = (name: string, p: Promise<Portrait>) =>
+      p.then((value) => active && setPortraits((all) => ({ ...all, [name]: value }))).catch((err: unknown) => console.warn('[dialog] portret tayyorlanmadi', err));
+    void add('player', portrait(player.id));
+    for (const { npc } of hotspots) if (npc?.base) void add(npc.name, portrait(npc.base, npc.outfit));
+    return () => void (active = false);
+  }, [hotspots, player.id]);
+  const onSpeak = useCallback((speaker: string | null) => bridge.send({ type: 'talk', speaker }), [bridge]);
+
   const overlay = state.activeOverlay;
   const base: OverlayRef | null = overlay?.type === 'decision' ? overlay.returnTo : overlay;
   const pending = state.pendingFeedback;
@@ -233,7 +246,7 @@ function GameView({ mission, state }: { mission: Mission; state: MissionRuntimeS
       <HotspotList hotspots={mission.hotspots} states={hotspotStates} onActivate={activate} forceVisible={settings.listMode || sceneError} />
 
       {base?.type === 'dialog' && mission.dialogs[base.dialogId] && (
-        <DialogPanel key={base.dialogId} dialog={mission.dialogs[base.dialogId]!} player={player} npcs={npcArt} onClose={closeOverlay} />
+        <DialogPanel key={base.dialogId} dialog={mission.dialogs[base.dialogId]!} player={player} npcs={npcArt} portraits={portraits} onSpeak={onSpeak} onClose={closeOverlay} />
       )}
       {base?.type === 'sim' &&
         (() => {

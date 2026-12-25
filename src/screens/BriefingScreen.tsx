@@ -27,7 +27,7 @@ export function BriefingScreen() {
 
   return (
     <main className={[styles.page, styles.pageWide].join(' ')}>
-      <JourneySteps current={2} />
+      <JourneySteps current={2} onStep={{ 1: () => goTo('map') }} />
       <div className={styles.briefingLayout}>
         <article className={styles.briefing}>
           <div className={styles.briefingHead}>

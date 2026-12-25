@@ -162,6 +162,22 @@ export type SimAppId = 'email' | 'workstation' | 'phone' | 'itPortal' | 'social'
 
 export type InteractionAction = { type: 'dialog'; dialogId: string } | { type: 'openSim'; app: SimAppId; /** Faqat `inspect`: qaysi dalil */ view?: string } | { type: 'decision'; decisionId: string };
 
+/** Hamkasb kiyimi: ranglar #rrggbb, ko‘rsatilmagan qism asl rangida qoladi */
+export interface Outfit {
+  top?: string;
+  /** Pidjak ostidagi ko‘ylak yoki galstuk */
+  inner?: string;
+  bottom?: string;
+  hair?: string;
+  /** Ko‘zoynak gardishi rangi */
+  glasses?: string;
+  /** Ko‘krak nishoni rangi */
+  badge?: string;
+  apron?: string;
+  /** Yorug‘lik qaytaruvchi yo‘llar (usta kiyimi) */
+  hiVis?: boolean;
+}
+
 export interface NpcLook {
   name: string;
   look: CharacterLook;
@@ -171,6 +187,11 @@ export interface NpcLook {
   faceX?: number;
   /** Dialogni ovozli o‘qishda ovoz turi */
   voice?: 'male' | 'female';
+  /** Asosiy rasm va kiyim — castHotspots() ism bo‘yicha to‘ldiradi */
+  base?: CharacterId;
+  outfit?: Outfit;
+  /** Yolg‘iz qolganda ikki tomonga yuradigan masofa, px */
+  pace?: number;
 }
 
 export interface InteractiveObject {

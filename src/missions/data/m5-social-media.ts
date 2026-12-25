@@ -52,6 +52,7 @@ export const m5SocialMedia: Mission = {
       interactPoint: { x: 760, y: 480 },
       npc: {
         name: 'Sardor',
+        pace: 42,
         voice: 'male',
         art: NPC_ART.man.art,
         faceX: NPC_ART.man.faceX,

@@ -1,90 +1,116 @@
 /* ================= Tugmalar ================= */
 .journey {
   width: 100%;
-  max-width: 57.5rem;
-  margin: 0 auto var(--space-5);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: 18px;
-  background: linear-gradient(110deg, rgb(61 214 198 / 0.07), rgb(167 139 250 / 0.06));
+  margin: 0 0 var(--space-5);
 }
 .journeyList {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.journeyStep {
-  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-2);
-  min-height: 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Har bir bosqich = belgi + undan keyingi chiziq; chiziq qolgan joyni egallaydi va matnga tegmaydi */
+.journeyStep {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--color-muted);
-  font-size: 0.86rem;
-  font-weight: 700;
-  text-align: center;
+}
+.journeyStep:not(:last-child) {
+  flex: 1 1 auto;
 }
 .journeyStep:not(:last-child)::after {
   content: '';
-  position: absolute;
-  left: calc(50% + 52px);
-  right: calc(-50% + 52px);
-  top: 50%;
-  height: 1px;
-  background: var(--color-border-strong);
+  flex: 1;
+  min-width: 0.75rem;
+  height: 3px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.12);
+}
+.journeyDone:not(:last-child)::after {
+  background: var(--color-primary);
+}
+.journeyItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.9rem 0.25rem 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  background: none;
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+button.journeyItem {
+  cursor: pointer;
+  transition: background var(--transition);
+}
+button.journeyItem:hover {
+  background: var(--color-surface-alt);
 }
 .journeyNumber {
-  z-index: 1;
   display: grid;
   flex: none;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 1px solid var(--color-border-strong);
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--color-border-strong);
   border-radius: 50%;
-  background: var(--color-bg-2);
+  font-family: var(--font-display);
   font-size: 0.86rem;
+  font-weight: 800;
 }
-.journeyCurrent { color: var(--color-text); }
+.journeyDone {
+  color: var(--color-text);
+}
+.journeyDone .journeyNumber {
+  border-color: var(--color-primary);
+  color: var(--color-primary-strong);
+  background: rgb(61 214 198 / 0.16);
+}
+.journeyCurrent .journeyItem {
+  border-color: rgb(61 214 198 / 0.5);
+  color: var(--color-text);
+  background: rgb(61 214 198 / 0.12);
+}
 .journeyCurrent .journeyNumber {
-  color: var(--color-on-primary);
   border-color: transparent;
+  color: var(--color-on-primary);
   background: var(--gradient-primary);
-  box-shadow: 0 0 0 4px rgb(61 214 198 / 0.12);
 }
 .journeyCompact {
-  margin-top: 0.3rem;
-}
-.journeyDots {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 0.55rem;
+  margin-top: 0.3rem;
 }
-.journeyDot {
-  position: relative;
-  width: 1.1rem;
-  height: 0.3rem;
+.journeySegments {
+  display: flex;
+  gap: 0.2rem;
+}
+.stepBar,
+.stepBarDone,
+.stepBarCurrent {
+  width: 1.15rem;
+  height: 0.32rem;
   border-radius: 99px;
-  background: var(--color-border-strong);
+  background: rgb(255 255 255 / 0.18);
 }
-.journeyDot.journeyDone {
+.stepBarDone {
+  background: var(--color-primary);
+  opacity: 0.55;
+}
+.stepBarCurrent {
   background: var(--color-primary);
 }
-.journeyDot.journeyCurrent {
-  width: auto;
-  height: auto;
-  padding: 0.05rem 0.6rem;
-  font-size: 0.8rem;
-  font-weight: 800;
-  color: var(--color-on-primary);
-  background: var(--color-primary);
+.journeyCompactLabel {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-muted);
 }
 .guideList {
   display: grid;
@@ -109,12 +135,58 @@
   display: block;
   color: var(--color-muted);
 }
-.journeyDone { color: var(--color-primary-strong); }
-.journeyDone .journeyNumber { color: var(--color-on-primary); background: var(--color-primary); border-color: transparent; }
-@media (max-width: 600px) {
-  .journey { padding: var(--space-2); }
-  .journeyStep { flex-direction: column; gap: 4px; font-size: 0.68rem; line-height: 1.15; }
-  .journeyStep:not(:last-child)::after { left: calc(50% + 20px); right: calc(-50% + 20px); top: 14px; }
+/* Tor ekran: raqamlar qoladi, matn faqat joriy bosqichda */
+@media (max-width: 899px) {
+  .journeyStep:not(.journeyCurrent) .journeyLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .journeyStep:not(.journeyCurrent) .journeyItem {
+    justify-content: center;
+    min-width: 2.75rem;
+    padding: 0.25rem;
+  }
+}
+@media (max-width: 599px) {
+  .journeyList,
+  .journeyStep {
+    gap: 0.3rem;
+  }
+  .journeyStep:not(:last-child)::after {
+    min-width: 0.3rem;
+  }
+  .journeyNumber {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .journeyItem {
+    gap: 0.4rem;
+    padding-right: 0.7rem;
+    font-size: 0.88rem;
+  }
+  .journeyStep:not(.journeyCurrent) .journeyItem {
+    position: relative;
+    min-width: 0;
+    padding: 0;
+  }
+  /* Ko‘rinishi kichik, bosiladigan maydoni 44px */
+  button.journeyItem::before {
+    content: '';
+    position: absolute;
+    inset: 0 -0.5rem;
+  }
+  /* Matn 150% ga kattalashtirilsa ham qator sig‘adi */
+  .journeyCurrent,
+  .journeyCurrent .journeyItem {
+    min-width: 0;
+  }
+  .journeyCurrent .journeyLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .button {
@@ -340,6 +412,75 @@
 }
 .avatarNpc {
   background: linear-gradient(135deg, #7c3aed, #f472b6);
+}
+.portrait {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 8rem;
+  height: 8rem;
+  overflow: hidden;
+  border-radius: 1.6rem;
+  border: 2px solid rgb(255 255 255 / 0.25);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
+}
+.portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 90%;
+  animation: portraitBreathe 3.6s ease-in-out infinite;
+}
+.portraitTalking img {
+  animation: portraitTalk 0.9s ease-in-out infinite;
+}
+/* Ko‘z yumish: ustki rasm bir lahza ko‘rinadi */
+.portrait .portraitBlink {
+  opacity: 0;
+  animation-name: portraitBreathe, portraitBlink;
+  animation-duration: 3.6s, 4.3s;
+  animation-timing-function: ease-in-out, steps(1);
+  animation-iteration-count: infinite;
+}
+.portraitTalking .portraitBlink {
+  animation-name: portraitTalk, portraitBlink;
+  animation-duration: 0.9s, 4.3s;
+}
+@keyframes portraitBreathe {
+  50% {
+    transform: translateY(1.5px) scale(1.008);
+  }
+}
+@keyframes portraitTalk {
+  0%,
+  100% {
+    transform: rotate(-1.6deg);
+  }
+  35% {
+    transform: translateY(-2px) rotate(1.4deg);
+  }
+  70% {
+    transform: translateY(1px) rotate(0.2deg);
+  }
+}
+@keyframes portraitBlink {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  62% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0;
+  }
+}
+@media (max-width: 599px) {
+  .portrait {
+    width: 5.5rem;
+    height: 5.5rem;
+  }
 }
 .avatarImg {
   position: absolute;
@@ -1488,4 +1629,10 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
+}
+
+/* Suhbat paytida sahna ko‘rinib turadi: gapirayotgan hamkasb jonli harakat qiladi */
+.backdrop:has(.dialogModal) {
+  background: rgb(3 6 18 / 0.34);
+  backdrop-filter: none;
 }

@@ -18,7 +18,7 @@ import type { LoopHandle, LoopId } from '../audio/audioTypes';
 import { buildAtmosphere, Bursts } from './fx';
 import { ACCELERATION, approach, brakingSpeed, DECELERATION, findPath, WALK_SPEED } from './locomotion';
 import { FrameGovernor, qualityLadder, shouldRenderFrame } from './quality';
-import { clampToWalkable, faceFrom, footRect, fromX, fromZ, intersects, toX, toZ } from './space';
+import { clampToWalkable, faceFrom, footRect, fromX, fromZ, intersects, PX_PER_M, toX, toZ } from './space';
 import * as tex from './textures';
 
 const INTERACT_RADIUS = 56;
@@ -258,6 +258,7 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
       player.dispose();
       player = null;
     }
+    hotspots.forEach((h) => h.built.npc?.dispose());
     hotspots.clear();
     animators = [];
     emitters.forEach((e) => e.stop());
@@ -332,6 +333,8 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
 
       built.object.updateWorldMatrix(true, true);
       const box = new THREE.Box3().setFromObject(built.object);
+      // Sayr qiladigan hamkasbni butun yo‘li bo‘ylab bosish mumkin
+      if (def.npc?.pace) box.expandByVector(new THREE.Vector3(def.npc.pace / PX_PER_M, 0, 0));
       if (box.isEmpty()) box.setFromCenterAndSize(built.top, new THREE.Vector3(0.4, 0.4, 0.4));
       hotspots.set(def.id, { def, built, marker, badge, ring, box, state: 'idle', visited: false, badgeAge: 1, hop: 0, seed: seed++ });
     }
@@ -472,6 +475,9 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
       case 'emote':
         player?.showEmote(cmd.symbol);
         break;
+      case 'talk':
+        for (const [, h] of hotspots) h.built.npc?.setTalking(cmd.speaker !== null && h.def.npc?.name === cmd.speaker);
+        break;
     }
   });
 
@@ -499,7 +505,9 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
     if (!room) return;
 
     // Oyna ochiq: sahna xiralashgan fon xolos — sekundiga ~10 kadr yetarli
-    const idle = paused && introLeft <= 0 && !bursts.active;
+    // Gapirayotgan hamkasb silliq harakatlansin (kuchsiz qurilmada tejamkor rejim qoladi)
+    const talking = !lowPower && !reducedMotion && [...hotspots.values()].some((h) => h.built.npc?.isTalking);
+    const idle = paused && introLeft <= 0 && !bursts.active && !talking;
     if (!forceRender && !shouldRenderFrame({ idle, sinceLastRender: sinceRender })) return;
     const dt = Math.min(idle ? sinceRender : rawDt, idle ? 0.12 : 0.05);
     sinceRender = 0;
@@ -590,7 +598,10 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
       if (best !== nearId) {
         nearId = best;
         const h = best ? hotspots.get(best) : undefined;
-        if (h?.def.kind === 'npc') h.hop = 0.45;
+        if (h?.def.kind === 'npc') {
+          h.hop = 0.45;
+          h.built.npc?.greet();
+        }
         bridge.emit({ type: 'nearHotspotChanged', hotspotId: best });
       }
     }
@@ -624,6 +635,10 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
     // Hotspotlar: «!» belgisi, yaqinlik halqasi, bajarilgan nishoni, NPC salomi
     for (const [id, h] of hotspots) {
       const near = id === nearId && !paused;
+      if (h.built.npc) {
+        h.built.npc.sense(toX(pos.x), Math.hypot(h.def.interactPoint.x - pos.x, h.def.interactPoint.y - pos.y), paused);
+        h.marker.position.x = h.badge.position.x = h.built.top.x + h.built.npc.offsetX;
+      }
       const markerOn = h.state === 'idle' && !h.visited;
       h.marker.visible = markerOn;
       if (markerOn) {

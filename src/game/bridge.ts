@@ -10,7 +10,9 @@ export type SceneCommand =
   | { type: 'setHotspotStates'; states: Record<string, HotspotVisualState> }
   | { type: 'setReducedMotion'; value: boolean }
   /** Personaj ustida emoji pufakchasi (masalan, qaror natijasidan keyin) */
-  | { type: 'emote'; symbol: string };
+  | { type: 'emote'; symbol: string }
+  /** Dialogda hozir kim gapiryapti (matn yozilayotganda); null — hech kim */
+  | { type: 'talk'; speaker: string | null };
 
 export type SceneEvent =
   | { type: 'ready' }

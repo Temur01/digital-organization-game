@@ -59,6 +59,7 @@ export const m12BankCall: Mission = {
       interactPoint: { x: 425, y: 440 },
       npc: {
         name: 'Nodira',
+        pace: 30,
         voice: 'female',
         art: NPC_ART.woman.art,
         faceX: NPC_ART.woman.faceX,

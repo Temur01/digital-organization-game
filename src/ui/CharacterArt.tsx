@@ -1,3 +1,4 @@
+import type { Portrait } from '../game/wardrobe';
 import type { Character } from '../types/models';
 import styles from './ui.module.css';
 
@@ -29,6 +30,16 @@ export function CharacterAvatar({ character, className }: { character: Pick<Char
   return (
     <span className={[styles.avatar, styles.avatarPlayer, className].filter(Boolean).join(' ')} aria-hidden="true">
       <img src={character.art} alt="" className={styles.avatarImg} style={{ transform: `translateX(-${character.faceX * 100}%)` }} draggable={false} />
+    </span>
+  );
+}
+
+/** Dialogdagi jonli portret: ko‘z yumadi, gapirganda boshi qimirlaydi */
+export function LivePortrait({ portrait, talking, npc }: { portrait: Portrait; talking: boolean; npc: boolean }) {
+  return (
+    <span className={[styles.portrait, npc ? styles.avatarNpc : styles.avatarPlayer, talking ? styles.portraitTalking : ''].filter(Boolean).join(' ')} aria-hidden="true">
+      <img src={portrait.open} alt="" draggable={false} />
+      <img src={portrait.closed} alt="" className={styles.portraitBlink} draggable={false} />
     </span>
   );
 }
