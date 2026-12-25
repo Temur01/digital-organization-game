@@ -9,7 +9,7 @@ import { quiz, range as t } from '../content/uz/extra';
 import { playGameAudio } from '../game/audio/audioEvents';
 import { SPECIES, type Species } from '../game/three/creatures';
 import { createRange, type Range, type RangeEvents, type RangeTarget } from '../game/three/shootingRange';
-import { answerQuestion, buildQuizResult, createQuizSession, currentQuestion, nextQuestion, type QuizResult } from '../quiz/engine';
+import { answerQuestion, buildQuizResult, createQuizSession, currentQuestion, nextQuestion, pointsFor, type QuizResult } from '../quiz/engine';
 import { buildHuntResult, createHunt, HUNT_ID, huntMistakes, judge, startWave, WAVE_PACE, type HuntState } from '../quiz/hunt';
 import { celebrate } from '../ui/anim';
 import { Button } from '../ui/Button';
@@ -74,11 +74,16 @@ function RangeIntro({ onStart }: { onStart(mode: ModeId): void }) {
   return (
     <main className={shared.page}>
       <section className={shared.card}>
-        <span className={shared.pill}>🎯 {t.eyebrow}</span>
-        <h1 ref={heading} tabIndex={-1} className={shared.heroHeading}>
-          {t.heading}
-        </h1>
-        <p className={shared.lead}>{t.lead}</p>
+        <div className={styles.banner}>
+          <RangeBanner />
+          <div className={styles.bannerText}>
+            <span className={shared.pill}>🎯 {t.eyebrow}</span>
+            <h1 ref={heading} tabIndex={-1} className={shared.heroHeading}>
+              {t.heading}
+            </h1>
+            <p>{t.lead}</p>
+          </div>
+        </div>
         <h2 id="modes-heading" className={shared.packsHeading}>
           {t.choose}
         </h2>
@@ -117,6 +122,18 @@ function RangeIntro({ onStart }: { onStart(mode: ModeId): void }) {
       </section>
     </main>
   );
+}
+
+/** Kirish sahifasidagi jonli manzara: bezak, shuning uchun WebGL bo‘lmasa shunchaki ko‘rinmaydi */
+function RangeBanner() {
+  const host = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion(useGameStore((s) => s.progress.settings.reducedMotion));
+  useEffect(() => {
+    if (!host.current) return;
+    const scene = createRange(host.current, { onHit: () => {}, onPass: () => {}, onShot: () => {} }, reducedMotion, true);
+    return () => scene?.dispose();
+  }, [reducedMotion]);
+  return <div ref={host} className={styles.bannerScene} aria-hidden="true" />;
 }
 
 /** Sahnani bir marta yaratadi; hodisalar doim oxirgi ishlovchiga boradi */
@@ -171,11 +188,17 @@ function useListMode(): [boolean, (v: boolean) => void] {
   return useState<boolean>(setting);
 }
 
+type Pip = 'ok' | 'bad' | 'open';
+
 interface FrameProps {
   title: string;
   progress: string;
   score: number;
   streak: number;
+  /** Har nishon yoki savol natijasi, tartib bilan */
+  pips: Pip[];
+  /** Oxirgi xato kaliti: o‘zgarsa, ekran cheti qizil chaqnaydi */
+  miss: string | null;
   list: boolean;
   onList(v: boolean): void;
   paused: boolean;
@@ -186,7 +209,7 @@ interface FrameProps {
   children?: ReactNode;
 }
 
-function RangeFrame({ title, progress, score, streak, list, onList, paused, onPause, onExit, host, header, children }: FrameProps) {
+function RangeFrame({ title, progress, score, streak, pips, miss, list, onList, paused, onPause, onExit, host, header, children }: FrameProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !paused) onPause(true);
@@ -222,9 +245,16 @@ function RangeFrame({ title, progress, score, streak, list, onList, paused, onPa
           <span aria-hidden="true">⏸</span> <span className={styles.barLabel}>{t.pause}</span>
         </Button>
       </div>
+      <div className={styles.pips} role="img" aria-label={t.stageProgress(pips.filter((p) => p === 'ok').length, pips.filter((p) => p === 'bad').length)}>
+        {pips.map((p, i) => (
+          <span key={i} className={styles[`pip_${p}`]} />
+        ))}
+      </div>
       {header}
       <div className={styles.stage}>
         {!list && <div ref={host} className={styles.canvas} />}
+        {!list && <Combo streak={streak} />}
+        {!list && miss && <div key={miss} className={styles.miss} aria-hidden="true" />}
         {children}
       </div>
       {paused && (
@@ -240,6 +270,26 @@ function RangeFrame({ title, progress, score, streak, list, onList, paused, onPa
         </Modal>
       )}
     </main>
+  );
+}
+
+/** Kombo ko‘rsatkichi: keyingi to‘g‘ri zarba necha ball berishi. Ekran o‘qigich uchun seriya yuqori panelda aytiladi */
+function Combo({ streak }: { streak: number }) {
+  return (
+    <div className={[styles.combo, streak >= 3 ? styles.comboHot : ''].join(' ')} aria-hidden="true">
+      <span className={styles.comboCount} key={streak}>
+        ×{streak}
+      </span>
+      <span className={styles.comboBody}>
+        <b>{t.combo}</b>
+        <span className={styles.comboBar}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <i key={n} className={streak >= n ? styles.comboOn : undefined} />
+          ))}
+        </span>
+        <small>{t.nextPoints(pointsFor(streak + 1))}</small>
+      </span>
+    </div>
   );
 }
 
@@ -266,7 +316,7 @@ function HuntPlay({ onFinish, onExit }: PlayProps) {
     if (shot || !correct) playGameAudio({ type: 'quizAnswer', correct });
     const target = wave.find((i) => i.id === id)!;
     // Jonzot faqat qarordan keyin ko‘rinadi: nishonlar oldindan bir xil
-    range?.feedback(id, correct, target.threat ? CREATURE_OF[target.kind] : undefined);
+    range?.feedback(id, correct, { points: next.verdicts[id]!.points, hidden: target.threat ? CREATURE_OF[target.kind] : undefined });
     setLastId(id);
     setState(next);
   };
@@ -276,6 +326,7 @@ function HuntPlay({ onFinish, onExit }: PlayProps) {
   useEffect(() => {
     if (!range || !playing) return;
     const targets = live.current.waves[state.wave]!.filter((i) => !live.current.verdicts[i.id]);
+    range.setTheme(state.wave);
     range.launchWave(
       targets.map((i): RangeTarget => ({ id: i.id, text: i.text, tag: `${THREAT_KINDS[i.kind].icon} ${THREAT_KINDS[i.kind].label}` })),
       WAVE_PACE[state.wave]!,
@@ -299,6 +350,8 @@ function HuntPlay({ onFinish, onExit }: PlayProps) {
   const verdict = last && state.verdicts[last.id];
   const pending = wave.find((i) => !state.verdicts[i.id]);
   const waveMistakes = huntMistakes(state, wave);
+  const results = Object.entries(state.verdicts).filter(([id]) => wave.some((i) => i.id === id));
+  const pips = wave.map((_, i): Pip => (results[i] ? (results[i][1].correct ? 'ok' : 'bad') : 'open'));
 
   return (
     <RangeFrame
@@ -306,6 +359,8 @@ function HuntPlay({ onFinish, onExit }: PlayProps) {
       progress={`${t.wave(state.wave + 1, state.waves.length)} · ${judged} / ${wave.length}`}
       score={state.score}
       streak={state.streak}
+      pips={pips}
+      miss={playing && verdict && !verdict.correct ? lastId : null}
       list={list}
       onList={setList}
       paused={paused}
@@ -313,6 +368,11 @@ function HuntPlay({ onFinish, onExit }: PlayProps) {
       onExit={onExit}
       host={host}
     >
+      {playing && !list && (
+        <div key={state.wave} className={styles.waveBanner} aria-hidden="true">
+          {t.waveTitle(state.wave + 1)}
+        </div>
+      )}
       {!playing ? (
         <WaveCard
           key={state.phase + state.wave}
@@ -406,6 +466,9 @@ function QuestionPlay({ mode, onFinish, onExit }: PlayProps & { mode: 'answers' 
   }, []);
   const { host, range } = useRange(!list, paused, { onHit: choose, onPass: () => {} }, () => setList(true));
 
+  // Rejimning o‘z rangi: javoblar — firuza, afsonalar — binafsha
+  useEffect(() => range?.setTheme(mode === 'myths' ? 1 : 0), [range, mode]);
+
   useEffect(() => {
     range?.showBoard(sq.options.map((o) => ({ id: o.id, text: o.text })));
     range?.setRival(SPECIES[state.index % SPECIES.length]!);
@@ -414,7 +477,7 @@ function QuestionPlay({ mode, onFinish, onExit }: PlayProps & { mode: 'answers' 
   useEffect(() => {
     if (!range || !answer) return;
     for (const o of sq.options) range.mark(o.id, o.id === q.correct ? 'good' : o.id === answer.choice ? 'bad' : 'dim');
-    range.feedback(answer.choice, answer.correct);
+    range.feedback(answer.choice, answer.correct, { points: answer.points });
     range.rivalReact(answer.correct);
   }, [range, answer, sq.options, q.correct]);
 
@@ -444,6 +507,8 @@ function QuestionPlay({ mode, onFinish, onExit }: PlayProps & { mode: 'answers' 
       progress={quiz.question(state.index + 1, state.questions.length)}
       score={state.score}
       streak={state.streak}
+      pips={state.questions.map((x): Pip => (state.answers[x.question.id] ? (state.answers[x.question.id]!.correct ? 'ok' : 'bad') : 'open'))}
+      miss={answer && !answer.correct ? q.id : null}
       list={list}
       onList={setList}
       paused={paused}

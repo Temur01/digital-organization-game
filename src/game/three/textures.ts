@@ -21,6 +21,8 @@ function make(key: string, w: number, h: number, draw: (g: CanvasRenderingContex
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeat[0], repeat[1]);
   }
+  // Umumiy tekstura: alohida obyekt bilan birga yo‘q qilinmasin (disposeTextures tozalaydi)
+  t.userData.cached = true;
   cache.set(key, t);
   return t;
 }
