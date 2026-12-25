@@ -49,7 +49,7 @@ export interface GameStore {
   showStoredResult(id: MissionId): boolean;
   dispatchMission(action: MissionAction): void;
   exitMission(): void;
-  openAux(screen: 'auth' | 'profile' | 'quiz' | 'leaderboard'): void;
+  openAux(screen: 'auth' | 'profile' | 'quiz' | 'shooting' | 'leaderboard'): void;
   closeAux(): void;
   finishQuiz(result: QuizResult, practice?: boolean): void;
   mergeServerProgress(best: ServerBest): void;
@@ -192,7 +192,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
 
     openAux: (screen) =>
       set((s) => {
-        const aux: AppScreen[] = ['auth', 'profile', 'quiz', 'leaderboard'];
+        const aux: AppScreen[] = ['auth', 'profile', 'quiz', 'shooting', 'leaderboard'];
         return { auxReturnTo: aux.includes(s.screen) ? s.auxReturnTo : s.screen, screen };
       }),
     closeAux: () => set((s) => ({ screen: s.auxReturnTo })),

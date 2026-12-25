@@ -556,4 +556,4 @@ export interface LocalProgress {
   updatedAt: string;
 }
 
-export type AppScreen = 'title' | 'characterSelect' | 'map' | 'briefing' | 'playing' | 'result' | 'settings' | 'auth' | 'profile' | 'quiz' | 'leaderboard';
+export type AppScreen = 'title' | 'characterSelect' | 'map' | 'briefing' | 'playing' | 'result' | 'settings' | 'auth' | 'profile' | 'quiz' | 'shooting' | 'leaderboard';

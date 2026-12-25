@@ -4,7 +4,7 @@ import { useGameStore } from '../app/store';
 import { previousMissionTitle } from '../app/transitions';
 import { rankFor, ui } from '../content/uz/ui';
 import { MISSION_LIST } from '../missions/data';
-import { account } from '../content/uz/extra';
+import { account, range } from '../content/uz/extra';
 import { AccountChip } from '../ui/AccountChip';
 import { prefersReducedMotion, SHAKE } from '../ui/anim';
 import { Button } from '../ui/Button';
@@ -237,6 +237,9 @@ export function MissionMapScreen() {
             <AccountChip />
             <Button variant="secondary" onClick={() => openAux('quiz')}>
               <span aria-hidden="true">🧠</span> {account.quiz}
+            </Button>
+            <Button variant="secondary" onClick={() => openAux('shooting')}>
+              <span aria-hidden="true">🎯</span> {range.heading}
             </Button>
             <Button variant="secondary" onClick={() => openAux('leaderboard')}>
               <span aria-hidden="true">🏆</span> {account.leaderboard}

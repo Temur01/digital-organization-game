@@ -61,6 +61,10 @@ Sign-in flow: register (name, position, email, password) or sign in with email +
 
 `src/content/quiz/questions.ts` contains 65 scenario-based questions: 24 based on the "Digital hygiene for public servants" (2025) handbook, 12 based on missions 9–14, and 29 additional practice scenarios. `packs.ts` groups them into five quizzes: mixed, three themed ones, and the true/false practice (`myths.ts`), which does not count toward the leaderboard. Each session picks 10 random questions; consecutive correct answers earn a bonus (10 → 18 points), and "50/50" can be used once. Every question shows an explanation and its source.
 
+### 3D target range
+
+`#/nishon` (opened from the quiz page or the map) is a 3D practice hall with three modes: **Tahdid ovi** (shoot incoming threats, let safe items pass; 3 waves of 8), **To‘g‘ri javobni ur** (shoot the panel with the right answer), and **Haqiqat yoki afsona**. Mouse, touch, and number keys work; "Ro‘yxat rejimi" plays the same content without 3D or time pressure and is used automatically when WebGL is unavailable. Results are practice only and never reach the leaderboard. Hunt items live in `src/content/quiz/threats.ts`.
+
 ## Organization customization
 
 `src/app/config.ts` — game title, organization name, domains (`.example` zone only), internal IT phone number, report button text, default player, and the list of positions.
@@ -111,6 +115,7 @@ Every screen has its own URL — refreshing keeps you on that screen, and the br
 | `#/missiya/<id>` | Briefing (for example, `#/missiya/m1-phishing`) |
 | `#/missiya/<id>/oyin` | Gameplay |
 | `#/natija/<id>` | Result |
+| `#/nishon` | 3D target range |
 | `#/sinov` · `#/reyting` · `#/kirish` · `#/profil` · `#/sozlamalar` | Quiz, leaderboard, sign-in, profile, settings |
 
 - Hash routing was chosen because the build uses relative paths (`base: './'`) — it works on any static host with no server configuration.

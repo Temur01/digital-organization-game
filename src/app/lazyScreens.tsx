@@ -12,6 +12,7 @@ export const GameScreen = lazy(() => loadGameScreen().then((m) => ({ default: m.
 export const AuthScreen = lazy(() => import('../screens/AuthScreen').then((m) => ({ default: m.AuthScreen })));
 export const ProfileScreen = lazy(() => import('../screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen })));
 export const QuizScreen = lazy(() => import('../screens/QuizScreen').then((m) => ({ default: m.QuizScreen })));
+export const ShootingScreen = lazy(() => import('../screens/ShootingScreen').then((m) => ({ default: m.ShootingScreen })));
 export const LeaderboardScreen = lazy(() => import('../screens/LeaderboardScreen').then((m) => ({ default: m.LeaderboardScreen })));
 
 export function ScreenFallback() {

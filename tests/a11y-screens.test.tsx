@@ -12,6 +12,7 @@ import { MissionMapScreen } from '../src/screens/MissionMapScreen';
 import { QuizScreen } from '../src/screens/QuizScreen';
 import { ResultScreen } from '../src/screens/ResultScreen';
 import { SettingsScreen } from '../src/screens/SettingsScreen';
+import { ShootingScreen } from '../src/screens/ShootingScreen';
 import { TitleScreen } from '../src/screens/TitleScreen';
 import { SAFE_SCRIPTS, run } from './helpers';
 
@@ -46,6 +47,7 @@ describe('qulaylik (a11y): asosiy ekranlar', () => {
     ['natija', ResultScreen],
     ['sozlamalar', SettingsScreen],
     ['sinov', QuizScreen],
+    ['nishonlar zali', ShootingScreen],
   ])('%s — bitta h1, main, nomlangan tugmalar, haqiqiy havola yo‘q', (_name, Screen) => {
     const { container } = render(<Screen />);
     expect(container.querySelectorAll('main')).toHaveLength(1);

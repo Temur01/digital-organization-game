@@ -1,0 +1,277 @@
+/* 3D nishonlar zali */
+.modes {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-4);
+}
+.mode {
+  --glow: 56 189 248;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-5);
+  border: 1px solid rgb(var(--glow) / 0.45);
+  border-radius: 1.4rem;
+  color: var(--color-text);
+  text-align: left;
+  background: linear-gradient(165deg, rgb(var(--glow) / 0.24), rgb(255 255 255 / 0.03) 65%);
+  cursor: pointer;
+  transition:
+    transform var(--transition),
+    box-shadow var(--transition);
+}
+.mode:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 1rem 2.5rem rgb(var(--glow) / 0.25);
+}
+.mode_hunt {
+  --glow: 251 113 133;
+}
+.mode_answers {
+  --glow: 61 214 198;
+}
+.mode_myths {
+  --glow: 167 139 250;
+}
+.mode strong {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+.modeIcon {
+  display: grid;
+  place-items: center;
+  height: 7rem;
+  margin-bottom: var(--space-2);
+  border-radius: 1rem;
+  font-size: 3rem;
+  background:
+    repeating-radial-gradient(circle at center, rgb(var(--glow) / 0.35) 0 2px, transparent 2px 1.1rem),
+    rgb(5 10 28 / 0.7);
+}
+.modeIcon > span {
+  transform: perspective(20rem) rotateY(-14deg);
+}
+.modeMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.86rem;
+  color: var(--color-muted);
+}
+.modeMeta b {
+  color: var(--color-accent);
+}
+.controls {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-5);
+  color: var(--color-muted);
+}
+
+.play {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100dvh;
+  min-height: 32rem;
+  padding: var(--space-3);
+}
+.playList {
+  height: auto;
+  min-height: 100dvh;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.barTitle {
+  display: grid;
+  margin-right: auto;
+}
+.barTitle strong {
+  font-family: var(--font-display);
+}
+.barTitle span {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.streak {
+  font-weight: 800;
+  color: var(--color-accent);
+}
+.question {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 1.1rem;
+  background: var(--color-surface);
+}
+.question h1 {
+  margin: var(--space-1) 0 0;
+  font-size: 1.15rem;
+  color: var(--color-primary-strong);
+}
+.questionIcon {
+  font-size: 2rem;
+}
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  border: 1px solid var(--color-border);
+  border-radius: 1.4rem;
+  background: #050a1c;
+  overflow: hidden;
+}
+.playList .stage {
+  overflow: visible;
+  padding: var(--space-4);
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  cursor: none;
+  touch-action: manipulation;
+}
+.waveCard,
+.listCard {
+  position: relative;
+  z-index: 1;
+  place-self: center;
+  width: min(calc(100% - 1.5rem), 38rem);
+  max-height: calc(100% - 1.5rem);
+  overflow: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 1.4rem;
+  text-align: center;
+  background: rgb(11 18 44 / 0.94);
+  box-shadow: var(--shadow);
+}
+.waveCard ul {
+  text-align: left;
+}
+.playList .waveCard,
+.playList .listCard {
+  max-height: none;
+}
+.waveCard > * + *,
+.listCard > * + * {
+  margin-top: var(--space-3);
+}
+.listCard > div {
+  justify-content: center;
+}
+.listText {
+  font-size: 1.5rem;
+}
+.waveScore {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--color-accent);
+}
+.listOptions {
+  align-self: start;
+}
+.feed {
+  position: absolute;
+  z-index: 1;
+  inset: auto var(--space-3) var(--space-3);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.playList .feed,
+.playList .explain {
+  position: static;
+  margin-top: var(--space-4);
+}
+.feed p {
+  max-width: 44rem;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 1rem;
+}
+.feed p > span {
+  display: block;
+}
+.feedOk {
+  border: 1px solid var(--color-safe);
+  background: rgb(8 45 40 / 0.95);
+}
+.feedBad {
+  border: 1px solid var(--color-critical);
+  background: rgb(62 18 36 / 0.95);
+}
+.explain {
+  position: absolute;
+  z-index: 1;
+  inset: auto var(--space-3) var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 1rem;
+}
+.explain > div {
+  flex: 1 1 16rem;
+}
+.explain p {
+  margin: var(--space-1) 0 0;
+}
+.finalScore {
+  font-size: 1.2rem;
+}
+.finalScore strong {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  color: var(--color-accent);
+}
+.chips {
+  justify-content: flex-start;
+}
+
+@media (max-width: 599px) {
+  .play {
+    height: auto;
+    min-height: 100dvh;
+    padding: var(--space-2);
+  }
+  /* Matn kattalashtirilsa ham sahna o‘ynaladigan o‘lchamda qoladi */
+  .stage {
+    min-height: min(26rem, 72dvh);
+  }
+  .barLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .bar button {
+    padding-inline: var(--space-3);
+  }
+  .questionIcon {
+    display: none;
+  }
+  .question {
+    padding: var(--space-2) var(--space-3);
+  }
+}

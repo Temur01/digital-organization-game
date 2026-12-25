@@ -10,7 +10,7 @@ import type { AppScreen } from '../types/models';
 import { Toasts } from '../ui/Toasts';
 import { useReducedMotion } from './hooks';
 import { isLowPowerDevice } from './device';
-import { AuthScreen, GameScreen, LeaderboardScreen, ProfileScreen, QuizScreen, ScreenBoundary, ScreenFallback } from './lazyScreens';
+import { AuthScreen, GameScreen, LeaderboardScreen, ProfileScreen, QuizScreen, ScreenBoundary, ScreenFallback, ShootingScreen } from './lazyScreens';
 import { useAuthStore } from './auth';
 import { audioManager, installAudioLifecycle } from '../game/audio';
 import { musicForRoom } from '../game/audio/audioConfig';
@@ -31,6 +31,7 @@ const SCREENS: Record<AppScreen, ComponentType> = {
   auth: AuthScreen,
   profile: ProfileScreen,
   quiz: QuizScreen,
+  shooting: ShootingScreen,
   leaderboard: LeaderboardScreen,
 };
 
@@ -53,7 +54,7 @@ export function App() {
 
   // Fon musiqasi ekranga qarab: missiya ichida — xonaga mos (tun/kun), qolgan joyda — menyu
   const missionId = useGameStore((s) => s.mission?.missionId ?? null);
-  const music: MusicId = screen === 'playing' && missionId ? musicForRoom(MISSIONS[missionId].room) : 'menu';
+  const music: MusicId = screen === 'playing' && missionId ? musicForRoom(MISSIONS[missionId].room) : screen === 'shooting' ? 'tense' : 'menu';
   useBackgroundMusic(music);
 
   // Tugma, tab va tanlov kartalarini bosganda yumshoq «tik» (sozlamalarda tovush o‘chirilsa — jim)

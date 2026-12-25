@@ -27,6 +27,7 @@ export const SFX: Record<SfxId, SfxDef> = {
   missionFailed: { bus: 'sfx', volume: 0.9, priority: 3, cooldownMs: 1000 },
   correctAnswer: { bus: 'sfx', volume: 0.85, priority: 2, cooldownMs: 150 },
   incorrectAnswer: { bus: 'sfx', volume: 0.85, priority: 2, cooldownMs: 150 },
+  shot: { bus: 'sfx', volume: 0.5, priority: 1, cooldownMs: 60, maxInstances: 3 },
 };
 
 export const LOOPS: Record<LoopId, LoopDef> = {

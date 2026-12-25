@@ -17,6 +17,7 @@ describe('marshrutlar', () => {
     ['#/xarita', { screen: 'map' }],
     ['#/qahramon', { screen: 'characterSelect' }],
     ['#/sinov', { screen: 'quiz' }],
+    ['#/nishon', { screen: 'shooting' }],
     ['#/reyting', { screen: 'leaderboard' }],
     ['#/kirish', { screen: 'auth' }],
     ['#/profil', { screen: 'profile' }],

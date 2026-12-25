@@ -17,6 +17,7 @@ export type Route =
   | { screen: 'auth' }
   | { screen: 'profile' }
   | { screen: 'quiz' }
+  | { screen: 'shooting' }
   | { screen: 'leaderboard' }
   | { screen: 'briefing'; missionId: MissionId }
   | { screen: 'playing'; missionId: MissionId }
@@ -30,6 +31,7 @@ const STATIC: Record<string, Route['screen']> = {
   kirish: 'auth',
   profil: 'profile',
   sinov: 'quiz',
+  nishon: 'shooting',
   reyting: 'leaderboard',
 };
 const SLUG = Object.fromEntries(Object.entries(STATIC).map(([slug, screen]) => [screen, slug])) as Record<string, string>;
@@ -97,6 +99,7 @@ export function applyRoute(route: Route): void {
     case 'auth':
     case 'profile':
     case 'quiz':
+    case 'shooting':
     case 'leaderboard':
       return s.openAux(route.screen);
     case 'settings':

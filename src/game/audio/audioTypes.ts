@@ -28,7 +28,8 @@ export type SfxId =
   | 'missionComplete'
   | 'missionFailed'
   | 'correctAnswer'
-  | 'incorrectAnswer';
+  | 'incorrectAnswer'
+  | 'shot';
 
 /** Takrorlanuvchi (loop) tovushlar: qo‘ng‘iroq, xona shovqini, 3D manbalar */
 export type LoopId = 'phoneRing' | 'roomToneDay' | 'roomToneNight' | 'computerHum' | 'phoneBuzz' | 'coffeeMachine' | 'waterCooler' | 'clockTick';

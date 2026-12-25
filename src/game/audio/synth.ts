@@ -172,6 +172,12 @@ const SFX_SYNTH: Record<SfxId, (c: BaseAudioContext, d: AudioNode, t: number) =>
     buzz(c, d, t + 0.45, 0.32);
     return 0.8;
   },
+  // Energiya nuri: yumshoq pasayuvchi «pyu», o‘q ovoziga o‘xshamaydi
+  shot: (c, d, t) => {
+    note(c, d, t, { freq: 1400, at: 0, dur: 0.16, gain: 0.1, type: 'triangle', slideTo: 320 });
+    note(c, d, t, { freq: 2100, at: 0, dur: 0.08, gain: 0.04, slideTo: 900 });
+    return 0.2;
+  },
   star: (c, d, t) => {
     note(c, d, t, { freq: 1318.5, at: 0, dur: 0.25, gain: 0.1, slideTo: 1760 });
     note(c, d, t, { freq: 2637, at: 0.04, dur: 0.3, gain: 0.04 });

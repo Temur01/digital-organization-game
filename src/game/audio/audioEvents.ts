@@ -12,6 +12,7 @@ export type GameAudioEvent =
   | { type: 'decision'; outcome: ChoiceOutcome }
   | { type: 'objectiveComplete' }
   | { type: 'quizAnswer'; correct: boolean }
+  | { type: 'shot' }
   | { type: 'missionEnded'; passed: boolean }
   | { type: 'resultStar' }
   | { type: 'ui'; action: 'tap' | 'windowOpen' | 'windowClose' | 'menuOpen' | 'notify' | 'vibrate' };
@@ -28,6 +29,8 @@ export function sfxForEvent(e: GameAudioEvent): SfxId {
       return 'objective';
     case 'quizAnswer':
       return e.correct ? 'correctAnswer' : 'incorrectAnswer';
+    case 'shot':
+      return 'shot';
     case 'missionEnded':
       return e.passed ? 'missionComplete' : 'missionFailed';
     case 'resultStar':

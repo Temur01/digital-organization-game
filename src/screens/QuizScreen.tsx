@@ -7,7 +7,7 @@ import { loadQuizSession, saveQuizSession } from '../app/session';
 import { useGameStore } from '../app/store';
 import { packById, QUIZ_PACKS } from '../content/quiz/packs';
 import { QUIZ_TOPICS } from '../content/quiz/questions';
-import { quiz as t } from '../content/uz/extra';
+import { quiz as t, range } from '../content/uz/extra';
 import {
   answerQuestion,
   applyFiftyFifty,
@@ -71,6 +71,7 @@ export function QuizScreen() {
 
 function QuizIntro({ bests, onStart }: { bests: Record<string, number>; onStart(packId: string): void }) {
   const closeAux = useGameStore((s) => s.closeAux);
+  const openAux = useGameStore((s) => s.openAux);
   const heading = useScreenHeading<HTMLHeadingElement>();
   return (
     <main className={styles.page}>
@@ -101,6 +102,19 @@ function QuizIntro({ bests, onStart }: { bests: Record<string, number>; onStart(
             </motion.li>
           ))}
         </ul>
+        <button type="button" className={[styles.pack, styles.rangeCard].join(' ')} onClick={() => openAux('shooting')}>
+          <span className={styles.packIcon} aria-hidden="true">
+            🎯
+          </span>
+          <span className={styles.packBody}>
+            <span className={styles.packMeta}>
+              <em>{range.eyebrow}</em>
+            </span>
+            <strong>{range.heading}</strong>
+            <span>{range.card}</span>
+          </span>
+          <span className={styles.rangeOpen}>{range.open} →</span>
+        </button>
         <h2 id="packs-heading" className={styles.packsHeading}>
           {t.choose}
         </h2>

@@ -49,6 +49,7 @@ Formats: `.ogg` (Opus/Vorbis) is preferred; `.mp3` works everywhere. Positional 
 | `star` | sfx | `public/audio/sfx/star.ogg` | each star on the result screen |
 | `missionComplete` / `missionFailed` | sfx | `public/audio/sfx/mission-complete.ogg`, `mission-failed.ogg` | result screen |
 | `correctAnswer` / `incorrectAnswer` | sfx | `public/audio/sfx/quiz-correct.ogg`, `quiz-incorrect.ogg` | quiz answers |
+| `shot` | sfx | `public/audio/sfx/shot.ogg` | energy beam in the 3D target range |
 
 ## Generated music
 

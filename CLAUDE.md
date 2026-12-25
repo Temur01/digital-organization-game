@@ -134,6 +134,7 @@ These are product requirements, not preferences:
 - Animate multi-step values such as shakes with a tween (`SHAKE` in `src/ui/anim.ts`); springs accept only two keyframes and throw.
 - `createScene3D.ts` merges decor without an `animate` function (`mergeStatic` in `kit.ts`); return `animate` only for furniture that really moves. `src/game/cast.ts` gives each colleague a base figure and outfit by name and swaps the base when it matches the player's hero.
 - Colleagues: outfits live in `COLLEAGUES` (`src/content/characters.ts`), recolouring and accessories in `src/game/wardrobe.ts`, motion in `src/game/three/puppet.ts` (pure poses) and `npcRig.ts`, room lighting, volume, and floor shadows for all people in `figure.ts`. Add every new NPC name to `COLLEAGUES`. `npc.pace` lets one stroll; keep the path free of solid decor.
+- 3D target range (`#/nishon`): `src/quiz/hunt.ts` holds the pure rules, `src/content/quiz/threats.ts` the items, `src/game/three/shootingRange.ts` only draws and reports hits/passes, `src/screens/ShootingScreen.tsx` connects them. Targets are messages, files, and habits — never people — and the emitter is a shield beam, not a weapon. All targets look the same until judged.
 - Do not style the safe choice differently from the others, and avoid making it the longest answer.
 - The root font size grows with the viewport (`--root-size`), so size UI in `rem`, not `px`.
 - Keep the logical scene coordinate system at 960x540. Hotspot bounds/interact points must stay inside the room walkable area.
