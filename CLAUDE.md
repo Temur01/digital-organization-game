@@ -66,6 +66,15 @@ Follow the Matt Pocock engineering-skills cycle. If the plugin is installed, run
 
 Corresponding skills, when available: `/grill-me` or `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/tdd`, `/implement`, `/code-review`, `/improve-codebase-architecture`.
 
+### Commit and push
+
+The user has given standing permission to commit and push in this repository after a change is implemented successfully.
+
+- Push only when `bun run typecheck`, `bun run lint`, and `bun run test` pass (and `bun run build` when it applies). If a check fails, do not push; report it.
+- Commit only the files and hunks that belong to your task. Other sessions may be editing the same working tree, so review `git status` and `git diff` first and never use `git add -A`.
+- If you are on `main`, create a feature branch and push that. Do not merge into `main`, force-push, or rewrite history unless the user asks.
+- Never commit secrets or `.env` files.
+
 ## Architecture
 
 ```
@@ -129,7 +138,7 @@ These are product requirements, not preferences:
 - Use existing primitives (`Button`, `Modal`, `SimFrame`, panels) before creating new ones. Styling is CSS Modules plus tokens from `src/styles/tokens.css`.
 - Movement is velocity-based and pathfinds around solid decor (`src/game/three/locomotion.ts`). Every hotspot must be reachable from `room.spawn`; `tests/locomotion.test.ts` checks this for each mission.
 - Rendering adapts to the device (`src/game/three/quality.ts`): the scene runs at about 10 FPS behind open panels, and sustained slow frames turn off bloom and then lower resolution. The shadow map redraws only when the room changes, so set `renderer.shadowMap.needsUpdate` if you add a change that affects shadows.
-- Rooms: the shell, soffit sign, and side walls live in `src/game/three/architecture.ts` (`sign`, `sides`, and `theme` in the room definition); furniture in `builders.ts` and `decorExtra.ts`. Keep pendants away from screens and posters.
+- Rooms: the shell, soffit sign, and side walls live in `src/game/three/architecture.ts` (`sign`, `sides`, and `theme` in the room definition); furniture in `furniture.ts` (desks, tables, counters, seating, planters), `builders.ts`, and `decorExtra.ts`. Desks and tables take a `style` in the room data; two desks in one room must differ. Hotspots rest on `SURFACE_Y` (`kit.ts`), so keep those heights and the footprint when reshaping furniture (`tests/furniture.test.ts`). Keep pendants away from screens and posters.
 - Wood and fabric materials go through `grained()` (`src/game/three/surface.ts`), so merged furniture gets a procedural surface. `tests/rooms.test.ts` rejects overlapping furniture, wall items that cover each other, and blocked spawn or interact points.
 - Animate multi-step values such as shakes with a tween (`SHAKE` in `src/ui/anim.ts`); springs accept only two keyframes and throw.
 - `createScene3D.ts` merges decor without an `animate` function (`mergeStatic` in `kit.ts`); return `animate` only for furniture that really moves. `src/game/cast.ts` gives each colleague a base figure and outfit by name and swaps the base when it matches the player's hero.
@@ -198,4 +207,4 @@ These are product requirements, not preferences:
 - In-progress mission state lives in `sessionStorage` so a refresh resumes, but a closed tab discards it. Do not move it into durable progress.
 - `dist/` must use relative paths (`base: './'`) and cannot be opened via `file://`; serve it over HTTP.
 - Binary assets in `src/assets/` are source art. Do not regenerate or replace them unless the task explicitly asks.
-- Do not commit unless the user explicitly asks for a commit.
+- Commit and push finished work as described in [Commit and push](#commit-and-push); no separate request is needed.

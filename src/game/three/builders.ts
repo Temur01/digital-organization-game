@@ -1,49 +1,14 @@
 import * as THREE from 'three';
 import type { DecorItem, HotspotVisualState, InteractiveObject, RoomDefinition } from '../../types/models';
 import { buildExtraDecor } from './decorExtra';
-import { box, cssHex, cyl, footprint, M, mergeStatic, mug, onWall, shadowed, std, type Animator, type Built } from './kit';
+import { accentOf, buildCounter, buildMeetingTable, buildSofa, buildTaskChair, buildWorkSurface, tinted } from './furniture';
+import { box, cssHex, cyl, footprint, M, mergeStatic, mug, onWall, shadowed, std, SURFACE_Y, type Animator, type Built } from './kit';
 import { toX, toZ, WALL_HEIGHT_M } from './space';
 import { NpcRig } from './npcRig';
 import { GRAIN, grained } from './surface';
 import * as tex from './textures';
 
 // ---------- Jihozlar ----------
-
-/** Stol yuzasi: har bir xonaning o‘z yog‘och tusi */
-function deskTop(room: RoomDefinition): THREE.MeshStandardMaterial {
-  switch (room.theme.desk) {
-    case 'walnut':
-      return grained(std(0x7f5438, 0.45), GRAIN.wood);
-    case 'white':
-      return std(0xf1f2f3, 0.4);
-    case 'black':
-      return std(0x232936, 0.4, 0.1);
-    default:
-      return grained(std(0xb98350, 0.5), GRAIN.wood);
-  }
-}
-
-const accentOf = (room: RoomDefinition) => room.theme.accent ?? 0x2f6f73;
-const tinted = (color: number, lightness: number) => new THREE.Color(color).multiplyScalar(lightness).getHex();
-
-/** Zamonaviy «qobiq» stul (majlis xonasi): o‘rindiq, suyanchiq va ingichka oyoqlar */
-function shellChair(color: number): THREE.Group {
-  const g = new THREE.Group();
-  const shell = std(color, 0.55);
-  const seat = box(0.46, 0.06, 0.44, shell, 0.03);
-  seat.position.y = 0.46;
-  const back = box(0.46, 0.42, 0.05, shell, 0.03);
-  back.position.set(0, 0.7, -0.2);
-  back.rotation.x = -0.12;
-  g.add(seat, back);
-  for (const sx of [-1, 1])
-    for (const sz of [-1, 1]) {
-      const leg = cyl(0.012, 0.012, 0.44, M.metal(), 8);
-      leg.position.set(sx * 0.19, 0.22, sz * 0.17);
-      g.add(leg);
-    }
-  return g;
-}
 
 /** Monstera bargi: yurak shaklidagi tekis shakl */
 let leafGeo: THREE.ShapeGeometry | null = null;
@@ -246,143 +211,40 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
       return { object: rug };
     }
     case 'desk':
-    case 'table': {
-      const f = footprint(r, room);
-      const g = new THREE.Group();
-      const h = item.kind === 'desk' ? 0.76 : 0.7;
-      const top = box(f.w, 0.06, f.d, item.kind === 'desk' ? deskTop(room) : grained(std(0xd9c3a0, 0.5), GRAIN.wood), 0.02);
-      top.position.y = h;
-      g.add(top);
-      const legMat = M.metal();
-      for (const sx of [-1, 1]) {
-        for (const sz of [-1, 1]) {
-          const leg = box(0.05, h, 0.05, legMat, 0.01);
-          leg.position.set(sx * (f.w / 2 - 0.08), h / 2, sz * (f.d / 2 - 0.08));
-          g.add(leg);
-        }
-      }
-      if (item.kind === 'desk') {
-        const panel = box(f.w - 0.2, 0.42, 0.03, std(tinted(accentOf(room), 0.75), 0.6), 0.01);
-        panel.position.set(0, h - 0.24, -f.d / 2 + 0.06);
-        const drawers = box(0.42, h - 0.1, f.d - 0.2, M.white(), 0.02);
-        drawers.position.set(f.w / 2 - 0.3, (h - 0.1) / 2, 0);
-        g.add(panel, drawers);
-        for (let i = 0; i < 3; i++) {
-          const handle = box(0.12, 0.015, 0.02, M.chrome(), 0.005);
-          handle.position.set(f.w / 2 - 0.3, 0.14 + i * 0.2, f.d / 2 - 0.09);
-          g.add(handle);
-        }
-        const m = mug([0xd1495b, 0x2a9d8f, 0xf2b134][seed % 3]!);
-        m.object.position.set(-f.w / 2 + 0.35, h + 0.03, f.d * 0.15);
-        const papers = box(0.3, 0.02, 0.22, std(0xffffff, 0.8), 0.004);
-        papers.rotation.y = 0.2;
-        papers.position.set(-f.w / 2 + 0.75, h + 0.04, f.d * 0.2);
-        // Ish joyi «yashaydi»: charm taglik, qalamdon va kichik gul
-        const mat = box(0.95, 0.008, 0.42, std(tinted(accentOf(room), 0.35), 0.85), 0);
-        mat.position.set(0, h + 0.034, f.d * 0.12);
-        const cup = cyl(0.04, 0.035, 0.1, std(0x232936, 0.5), 16);
-        cup.position.set(f.w / 2 - 0.3, h + 0.08, -f.d * 0.22);
-        g.add(m.object, papers, mat, cup);
-        [0xf2b134, 0xd1495b, 0x3d5a80].forEach((c, i) => {
-          const pen = cyl(0.006, 0.006, 0.17, std(c, 0.5), 6);
-          pen.position.set(f.w / 2 - 0.315 + i * 0.015, h + 0.14, -f.d * 0.22);
-          pen.rotation.z = (i - 1) * 0.18;
-          g.add(pen);
-        });
-        if (!night) {
-          const pot = cyl(0.06, 0.045, 0.1, std(0xf1ede6, 0.8), 16);
-          pot.position.set(-f.w / 2 + 0.2, h + 0.08, -f.d * 0.25);
-          const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.095, 1), std(0x4c8752, 0.85, 0, { flatShading: true }));
-          leaf.position.set(-f.w / 2 + 0.2, h + 0.2, -f.d * 0.25);
-          g.add(pot, leaf);
-        }
-        if (night) {
-          // Kechqurun: iliq stol chirog‘i o‘z yorug‘lik doirasi bilan
-          const lamp = new THREE.Group();
-          const baseL = cyl(0.08, 0.09, 0.02, std(0x1f2937, 0.4, 0.5), 20);
-          const armL = cyl(0.012, 0.012, 0.42, std(0x1f2937, 0.4, 0.5), 8);
-          armL.position.set(0.05, 0.21, 0);
-          armL.rotation.z = -0.25;
-          const head = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.12, 20, 1, true), std(0x1f2937, 0.4, 0.5, { side: THREE.DoubleSide }));
-          head.position.set(0.13, 0.42, 0);
-          head.rotation.z = 0.6;
-          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe2b0, toneMapped: false }));
-          bulb.position.set(0.15, 0.39, 0);
-          const pool = new THREE.PointLight(0xffc98a, 3.2, 2.6, 1.8);
-          pool.position.set(0.2, 0.3, 0.1);
-          lamp.add(baseL, armL, head, bulb, pool);
-          lamp.position.set(-f.w / 2 + 0.2, h + 0.03, -f.d * 0.2);
-          g.add(lamp);
-        }
-      }
-      g.position.set(f.cx, 0, f.cz);
-      return { object: shadowed(g) };
-    }
-    case 'counter': {
-      const f = footprint(r, room);
-      const g = new THREE.Group();
-      const body = box(f.w, 1.02, f.d * 0.7, std(0x2a3342, 0.55), 0.04);
-      body.position.y = 0.51;
-      const accent = box(f.w * 0.86, 0.5, 0.02, std(accentOf(room), 0.5), 0.01);
-      accent.position.set(0, 0.55, f.d * 0.35 + 0.01);
-      const led = box(f.w * 0.9, 0.025, 0.02, new THREE.MeshBasicMaterial({ color: 0xffe2b0, toneMapped: false }), 0);
-      led.position.set(0, 0.15, f.d * 0.35 + 0.02);
-      const top = box(f.w + 0.08, 0.06, f.d * 0.7 + 0.16, std(0xf1f3f5, 0.25), 0.02);
-      top.position.y = 1.05;
-      const sign = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.1, 0.32),
-        new THREE.MeshBasicMaterial({ map: tex.label(room.id === 'station' ? 'MA’LUMOT' : 'QABULXONA', '#1b2230', '#fff4de'), transparent: true }),
-      );
-      sign.position.set(0, 0.55, f.d * 0.35 + 0.025);
-      g.add(body, accent, led, top, sign);
-      g.position.set(f.cx, 0, f.cz);
-      return { object: shadowed(g) };
-    }
+    case 'table':
+      return buildWorkSurface(item, room, seed);
+    case 'counter':
+      return buildCounter(item, room);
     case 'cabinet': {
       const f = footprint(r, room);
       const g = new THREE.Group();
       const h = 1.35;
-      const body = box(f.w, h, Math.min(f.d, 0.7), std(0x9aa5b1, 0.45, 0.3), 0.02);
-      body.position.y = h / 2;
-      g.add(body);
+      const kick = 0.08;
+      const d = Math.min(f.d, 0.7);
+      const plinth = box(f.w - 0.08, kick, d - 0.1, std(0x1b2230, 0.7), 0);
+      plinth.position.y = kick / 2;
+      const body = box(f.w, h - kick, d, std(0x7b8694, 0.5, 0.3), 0.02);
+      body.position.y = kick + (h - kick) / 2;
+      g.add(plinth, body);
+      const rh = (h - kick - 0.05) / 3;
       for (let i = 0; i < 3; i++) {
-        const drawer = box(f.w - 0.08, h / 3 - 0.06, 0.02, std(0x8792a0, 0.45, 0.3), 0.01);
-        drawer.position.set(0, h / 6 + (i * h) / 3, Math.min(f.d, 0.7) / 2 + 0.005);
-        const handle = box(0.18, 0.025, 0.03, M.chrome(), 0.008);
-        handle.position.set(0, h / 6 + (i * h) / 3 + 0.12, Math.min(f.d, 0.7) / 2 + 0.03);
-        g.add(drawer, handle);
+        const y = kick + 0.025 + rh * (i + 0.5);
+        const drawer = box(f.w - 0.06, rh - 0.03, 0.035, std(0x9aa5b1, 0.45, 0.3), 0.01);
+        drawer.position.set(0, y, d / 2 + 0.012);
+        const handle = box(0.2, 0.025, 0.035, M.chrome(), 0.008);
+        handle.position.set(0, y + 0.04, d / 2 + 0.045);
+        const tag = box(0.14, 0.06, 0.006, std(0xf4f1ea, 0.8), 0);
+        tag.position.set(0, y + 0.12, d / 2 + 0.031);
+        g.add(drawer, handle, tag);
       }
-      const plant = mug(0xffffff);
-      plant.object.position.set(0, h, 0);
-      g.add(plant.object);
+      const cup = mug(0xffffff);
+      cup.object.position.set(0, h, 0);
+      g.add(cup.object);
       g.position.set(f.cx, 0, Math.min(f.z0 + 0.36, f.cz));
       return { object: shadowed(g) };
     }
-    case 'chair': {
-      const f = footprint(r, room);
-      const g = new THREE.Group();
-      const fabric = M.fabric(night ? 0x2f3a55 : tinted(accentOf(room), 0.5));
-      const seat = box(0.5, 0.09, 0.48, fabric, 0.04);
-      seat.position.y = 0.48;
-      const back = box(0.48, 0.55, 0.07, fabric, 0.04);
-      back.position.set(0, 0.82, 0.22);
-      back.rotation.x = 0.08;
-      const pole = cyl(0.025, 0.025, 0.4, M.chrome());
-      pole.position.y = 0.26;
-      g.add(seat, back, pole);
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2;
-        const leg = box(0.3, 0.03, 0.04, M.metal(), 0.01);
-        leg.position.set(Math.cos(a) * 0.15, 0.05, Math.sin(a) * 0.15);
-        leg.rotation.y = -a;
-        const wheel = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), M.metal());
-        wheel.position.set(Math.cos(a) * 0.29, 0.03, Math.sin(a) * 0.29);
-        g.add(leg, wheel);
-      }
-      g.position.set(f.cx, 0, f.cz);
-      g.rotation.y = Math.PI + (seed % 2 ? 0.25 : -0.2);
-      return { object: shadowed(g) };
-    }
+    case 'chair':
+      return buildTaskChair(item, room, seed);
     case 'plant': {
       const f = footprint(r, room);
       const g = new THREE.Group();
@@ -420,29 +282,47 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
       const g = new THREE.Group();
       const d = 0.64;
       const h = 0.9;
-      const base = box(f.w, h, d, std(0xf4f1ea, 0.5), 0.02);
-      base.position.y = h / 2;
+      const kick = 0.1;
+      const plinth = box(f.w - 0.04, kick, d - 0.1, std(0x1b2230, 0.7), 0);
+      plinth.position.set(0, kick / 2, -0.05);
+      const base = box(f.w, h - kick, d, std(0xf4f1ea, 0.5), 0.02);
+      base.position.y = kick + (h - kick) / 2;
+      // Fartuk: peshtaxta va javon orasidagi yuviladigan panel
+      const splash = box(f.w, 0.5, 0.02, std(0xf4f1ea, 0.25), 0);
+      splash.position.set(0, h + 0.28, -d / 2 + 0.01);
       const top = box(f.w + 0.04, 0.05, d + 0.04, std(0x3b4252, 0.3, 0.1), 0.01);
       top.position.y = h + 0.02;
-      g.add(base, top);
+      g.add(plinth, base, splash, top);
       const doors = Math.max(2, Math.round(f.w / 0.6));
       for (let i = 0; i < doors; i++) {
         const dw = f.w / doors;
-        const door = box(dw - 0.04, h - 0.16, 0.02, std(tinted(accentOf(room), 0.8), 0.5), 0.01);
-        door.position.set(-f.w / 2 + dw * (i + 0.5), h / 2, d / 2 + 0.005);
+        const door = box(dw - 0.03, h - kick - 0.06, 0.03, std(tinted(accentOf(room), 0.8), 0.5), 0.01);
+        door.position.set(-f.w / 2 + dw * (i + 0.5), kick + (h - kick) / 2 - 0.01, d / 2 + 0.01);
         const knob = box(0.1, 0.015, 0.02, M.chrome(), 0.005);
-        knob.position.set(-f.w / 2 + dw * (i + 0.5), h - 0.18, d / 2 + 0.03);
+        knob.position.set(-f.w / 2 + dw * (i + 0.5), h - 0.12, d / 2 + 0.035);
         g.add(door, knob);
       }
       const sink = box(0.42, 0.02, 0.32, M.chrome(), 0.01);
       sink.position.set(f.w / 2 - 0.4, h + 0.05, 0);
+      const basin = box(0.34, 0.012, 0.24, std(0x5b6675, 0.35, 0.7), 0);
+      basin.position.set(f.w / 2 - 0.4, h + 0.057, 0.01);
       const tap = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.012, 8, 16, Math.PI), M.chrome());
       tap.position.set(f.w / 2 - 0.4, h + 0.06, -0.12);
       const kettle = cyl(0.07, 0.09, 0.2, std(0xd1495b, 0.3, 0.2));
       kettle.position.set(-f.w / 2 + 0.25, h + 0.14, -0.05);
+      const spout = cyl(0.012, 0.02, 0.12, std(0xd1495b, 0.3, 0.2), 10);
+      spout.position.set(-f.w / 2 + 0.36, h + 0.17, -0.05);
+      spout.rotation.z = -0.8;
+      const grip = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.011, 8, 16, Math.PI), std(0x1b2230, 0.5));
+      grip.position.set(-f.w / 2 + 0.25, h + 0.23, -0.05);
       const shelf = box(f.w * 0.7, 0.04, 0.24, M.wood(), 0.01);
       shelf.position.set(-f.w * 0.1, h + 0.75, -d / 2 + 0.12);
-      g.add(sink, tap, kettle, shelf);
+      g.add(sink, basin, tap, kettle, spout, grip, shelf);
+      for (const sx of [-1, 1]) {
+        const bracket = box(0.03, 0.12, 0.2, M.metal(), 0);
+        bracket.position.set(-f.w * 0.1 + sx * f.w * 0.3, h + 0.68, -d / 2 + 0.1);
+        g.add(bracket);
+      }
       [0xffffff, 0x2a9d8f, 0xf2b134, 0xffffff, 0xd1495b].forEach((c, i) => {
         const m = mug(c);
         m.object.position.set(-f.w * 0.1 - f.w * 0.3 + i * 0.16, h + 0.77, -d / 2 + 0.12);
@@ -454,17 +334,31 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
     case 'fridge': {
       const f = footprint(r, room);
       const g = new THREE.Group();
-      const body = box(Math.min(f.w, 0.75), 1.85, 0.68, std(0xe5e9f0, 0.25, 0.4), 0.05);
-      body.position.y = 0.925;
-      const seam = box(Math.min(f.w, 0.75) - 0.04, 0.012, 0.01, std(0x9aa5b1, 0.4), 0);
-      seam.position.set(0, 1.25, 0.345);
-      const h1 = box(0.03, 0.4, 0.04, M.chrome(), 0.01);
-      h1.position.set(Math.min(f.w, 0.75) / 2 - 0.08, 1.5, 0.37);
+      const w = Math.min(f.w, 0.75);
+      const steel = std(0xe5e9f0, 0.25, 0.4);
+      const plinth = box(w - 0.06, 0.08, 0.56, std(0x1b2230, 0.7), 0);
+      plinth.position.y = 0.04;
+      // Korpus to‘q: eshiklar orasida zichlagich chizig‘i ko‘rinadi
+      const body = box(w - 0.01, 1.77, 0.6, steel, 0.03);
+      body.position.set(0, 0.965, -0.04);
+      const gasket = box(w - 0.04, 1.72, 0.03, std(0x3a4354, 0.8), 0);
+      gasket.position.set(0, 0.965, 0.265);
+      g.add(plinth, body, gasket);
+      for (const [dh, y] of [
+        [1.15, 0.665],
+        [0.58, 1.555],
+      ] as const) {
+        const door = box(w, dh, 0.075, steel, 0.025);
+        door.position.set(0, y, 0.31);
+        g.add(door);
+      }
+      const h1 = box(0.03, 0.34, 0.045, M.chrome(), 0.01);
+      h1.position.set(w / 2 - 0.08, 1.5, 0.37);
       const h2 = h1.clone();
-      h2.position.y = 0.95;
+      h2.position.y = 0.98;
       const magnet = box(0.12, 0.09, 0.01, std(0xf2b134, 0.6), 0.005);
       magnet.position.set(-0.12, 1.55, 0.35);
-      g.add(body, seam, h1, h2, magnet);
+      g.add(h1, h2, magnet);
       g.position.set(f.cx, 0, f.z0 + 0.36);
       return { object: shadowed(g) };
     }
@@ -501,44 +395,8 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
       g.position.set(f.cx, 0, f.cz);
       return { object: shadowed(g) };
     }
-    case 'sofa': {
-      const f = footprint(r, room);
-      const g = new THREE.Group();
-      const color = night ? 0x3b4a6b : new THREE.Color(accentOf(room)).lerp(new THREE.Color(0xc9bda9), 0.62).getHex();
-      const fabric = M.fabric(color);
-      const w = f.w;
-      const d = Math.min(f.d, 0.95);
-      const base = box(w, 0.4, d, fabric, 0.08);
-      base.position.y = 0.26;
-      const back = box(w, 0.55, 0.22, fabric, 0.09);
-      back.position.set(0, 0.62, -d / 2 + 0.11);
-      g.add(base, back);
-      for (const sx of [-1, 1]) {
-        const arm = box(0.2, 0.58, d, fabric, 0.09);
-        arm.position.set(sx * (w / 2 - 0.1), 0.35, 0);
-        g.add(arm);
-      }
-      const n = Math.max(2, Math.round((w - 0.4) / 0.7));
-      const cw = (w - 0.4) / n;
-      const cushionMat = M.fabric(new THREE.Color(color).offsetHSL(0, 0, 0.05).getHex());
-      for (let i = 0; i < n; i++) {
-        const cushion = box(cw - 0.03, 0.14, d - 0.3, cushionMat, 0.06);
-        cushion.position.set(-w / 2 + 0.2 + cw * (i + 0.5), 0.53, 0.05);
-        g.add(cushion);
-      }
-      const pillow = box(0.38, 0.32, 0.12, M.fabric(room.theme.accent ?? 0xd1495b), 0.06);
-      pillow.position.set(-w / 2 + 0.45, 0.72, -d / 2 + 0.3);
-      pillow.rotation.set(-0.25, 0.25, 0.1);
-      g.add(pillow);
-      for (const sx of [-1, 1])
-        for (const sz of [-1, 1]) {
-          const leg = cyl(0.025, 0.018, 0.08, M.woodDark(), 10);
-          leg.position.set(sx * (w / 2 - 0.12), 0.04, sz * (d / 2 - 0.12));
-          g.add(leg);
-        }
-      g.position.set(f.cx, 0, f.cz);
-      return { object: shadowed(g) };
-    }
+    case 'sofa':
+      return buildSofa(item, room);
     case 'monstera': {
       const f = footprint(r, room);
       const g = new THREE.Group();
@@ -679,51 +537,8 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
         },
       };
     }
-    case 'meetingTable': {
-      const f = footprint(r, room);
-      const g = new THREE.Group();
-      const h = 0.74;
-      const top = box(f.w, 0.06, f.d, grained(std(0x7f5a3e, 0.45), GRAIN.wood), 0.03);
-      top.position.y = h;
-      g.add(top);
-      for (const sx of [-1, 1]) {
-        const leg = box(0.08, h, f.d * 0.6, std(0x1f2937, 0.4, 0.5), 0.02);
-        leg.position.set(sx * (f.w / 2 - 0.35), h / 2, 0);
-        g.add(leg);
-      }
-      // Stulchalar: devor tomonda va ikki uchida (old tomoni o‘yinchi uchun ochiq)
-      const chairColor = night ? 0x475569 : [0xe9e4dc, 0x3f4b5b][seed % 2]!;
-      const n = Math.max(2, Math.floor(f.w / 0.75));
-      for (let i = 0; i < n; i++) {
-        const c = shellChair(chairColor);
-        c.position.set(-f.w / 2 + (f.w / n) * (i + 0.5), 0, -f.d / 2 - 0.25);
-        g.add(c);
-      }
-      for (const sx of [-1, 1]) {
-        const c = shellChair(chairColor);
-        c.position.set(sx * (f.w / 2 + 0.3), 0, 0);
-        c.rotation.y = sx * (Math.PI / 2);
-        g.add(c);
-      }
-      // Stol ustida: noutbuk yopiq, shisha suv, tort
-      const water = cyl(0.035, 0.035, 0.2, std(0xbfe3f5, 0.05, 0, { transparent: true, opacity: 0.45 }), 16);
-      water.position.set(-f.w / 2 + 0.6, h + 0.13, 0);
-      const cake = new THREE.Group();
-      const sponge = cyl(0.2, 0.2, 0.14, std(0xf5e6d3, 0.7), 32);
-      sponge.position.y = 0.07;
-      const icing = cyl(0.205, 0.205, 0.03, std(0xf472b6, 0.4), 32);
-      icing.position.y = 0.15;
-      cake.add(sponge, icing);
-      for (let i = 0; i < 5; i++) {
-        const candle = cyl(0.008, 0.008, 0.08, std(0xfbbf24, 0.5), 6);
-        candle.position.set(Math.cos(i * 1.26) * 0.11, 0.2, Math.sin(i * 1.26) * 0.11);
-        cake.add(candle);
-      }
-      cake.position.set(-f.w * 0.15, h + 0.03, 0.02);
-      g.add(water, cake);
-      g.position.set(f.cx, 0, f.cz);
-      return { object: shadowed(g) };
-    }
+    case 'meetingTable':
+      return buildMeetingTable(item, room, seed);
     case 'glassWall': {
       // Xira shisha devor bo‘lagi (majlis xonasi va yo‘lak orasida)
       const p = onWall(r, room);
@@ -744,6 +559,15 @@ export function buildDecor(item: DecorItem, room: RoomDefinition, seed: number):
         m.position.set(-p.w / 2 + (p.w / cols) * i, 0, 0.04);
         g.add(m);
       }
+      // Yuqori va pastki yo‘naltirgichlar, eshik tutqichi
+      for (const y of [p.h / 2 - 0.03, -p.h / 2 + 0.04]) {
+        const rail = box(p.w + 0.04, 0.07, 0.08, mullion, 0.005);
+        rail.position.set(0, y, 0.05);
+        g.add(rail);
+      }
+      const pull = cyl(0.014, 0.014, 0.5, M.chrome(), 10);
+      pull.position.set(-p.w / 2 + p.w / cols - 0.1, -p.h * 0.15, 0.1);
+      g.add(pull);
       g.position.set(p.cx, p.cy, 0.02);
       return { object: g };
     }
@@ -799,7 +623,7 @@ function surfaceUnder(def: InteractiveObject, decor: DecorItem[], room: RoomDefi
   const cx = def.bounds.x + def.bounds.width / 2;
   const surfaces = decor.filter(
     (d) =>
-      (d.kind === 'desk' || d.kind === 'table' || d.kind === 'meetingTable' || d.kind === 'coffeeTable' || d.kind === 'counter' || d.kind === 'kitchen') &&
+      d.kind in SURFACE_Y &&
       cx >= d.rect.x &&
       cx <= d.rect.x + d.rect.width,
   );
@@ -808,7 +632,7 @@ function surfaceUnder(def: InteractiveObject, decor: DecorItem[], room: RoomDefi
   let bestDist = Infinity;
   for (const s of surfaces) {
     const f = footprint(s.rect, room);
-    const y = s.kind === 'desk' ? 0.79 : s.kind === 'table' ? 0.73 : s.kind === 'meetingTable' ? 0.77 : s.kind === 'kitchen' ? 0.94 : s.kind === 'coffeeTable' ? 0.44 : 1.08;
+    const y = SURFACE_Y[s.kind as keyof typeof SURFACE_Y];
     // Oshxona peshtaxtasi devorga taqalgan — chuqurligi kichik
     const z = s.kind === 'kitchen' ? f.z0 + 0.32 : Math.min(Math.max(zWanted, f.z0 + 0.25), f.z1 - 0.25);
     const dist = Math.abs(zWanted - z);

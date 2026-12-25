@@ -97,10 +97,15 @@ export type DecorKind =
   | 'bin'
   | 'sconce';
 
+/** Stol tuzilishi (`desk` va `table`): xonalar bir-biridan shakli bilan ham farq qiladi */
+export type DeskStyle = 'frame' | 'pedestal' | 'executive' | 'panel' | 'bench' | 'trestle' | 'home';
+
 export interface DecorItem {
   kind: DecorKind;
   rect: Rect;
   solid?: boolean;
+  /** Faqat `desk` va `table` uchun (standart: 'frame') */
+  style?: DeskStyle;
 }
 
 export interface RoomTheme {

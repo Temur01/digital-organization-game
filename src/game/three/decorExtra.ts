@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { DecorItem, RoomDefinition } from '../../types/models';
-import { box, cyl, footprint, M, mergeStatic, mug, onWall, shadowed, std, tiledPlane, type Built } from './kit';
+import { bentPanel, box, cyl, footprint, M, mergeStatic, mug, onWall, shadowed, slab, std, tapered, tiledPlane, type Built } from './kit';
+import { buildPlanter } from './furniture';
 import * as tex from './textures';
 
 const BOOKS = [0xf4f1de, 0x3d5a80, 0xd9c3a0, 0x5c6b73, 0xb5573a, 0x2f6f73];
@@ -114,18 +115,35 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
       const h = 2.15;
       const d = 0.75;
       const frame = std(0x0d1118, 0.4, 0.5);
+      const rail = std(0x2f3a4d, 0.4, 0.6);
       const n = Math.max(1, Math.round(f.w / 0.75));
       const w = f.w / n;
       for (let i = 0; i < n; i++) {
         const x = -f.w / 2 + w * (i + 0.5);
-        const body = box(w - 0.03, h, d, frame, 0.015);
-        body.position.set(x, h / 2, 0);
+        const body = box(w - 0.03, h - 0.06, d, frame, 0.015);
+        body.position.set(x, h / 2 + 0.03, 0);
+        // Eshik romi, yon ustunlar va oyoqchalar: old panel ichkarida qoladi
+        for (const sx of [-1, 1]) {
+          const post = box(0.045, h - 0.06, 0.05, rail, 0.008);
+          post.position.set(x + sx * (w / 2 - 0.04), h / 2, d / 2 + 0.012);
+          const foot = cyl(0.035, 0.045, 0.06, rail, 10);
+          foot.position.set(x + sx * (w / 2 - 0.1), 0.03, d / 2 - 0.08);
+          g.add(post, foot);
+        }
+        for (const y of [0.13, h - 0.055]) {
+          const bar = box(w - 0.1, 0.05, 0.045, rail, 0.008);
+          bar.position.set(x, y, d / 2 + 0.01);
+          g.add(bar);
+        }
+        const latch = box(0.022, 0.24, 0.03, M.chrome(), 0.006);
+        latch.position.set(x + w / 2 - 0.04, h * 0.5, d / 2 + 0.05);
+        g.add(latch);
         const variant = (i + seed) % 3;
         const front = new THREE.Mesh(
-          new THREE.PlaneGeometry(w - 0.12, h - 0.16),
+          new THREE.PlaneGeometry(w - 0.12, h - 0.24),
           std(0xffffff, 0.35, 0.35, { map: tex.rackFront(variant, false), emissive: 0xffffff, emissiveMap: tex.rackFront(variant, true), emissiveIntensity: 1.6 }),
         );
-        front.position.set(x, h / 2, d / 2 + 0.003);
+        front.position.set(x, h / 2 + 0.04, d / 2 + 0.003);
         g.add(body, front);
       }
       // Kabel novi
@@ -143,7 +161,7 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
       g.add(light);
       g.position.set(f.cx, 0, f.z0 + d / 2);
       return {
-        object: shadowed(g),
+        object: mergeStatic(shadowed(g)),
         animate: (t, _dt, rm) => {
           if (!rm) light.intensity = (night ? 2.6 : 1) * (0.94 + Math.sin(t * 5 + seed) * 0.06);
         },
@@ -166,6 +184,19 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
         const back = box(f.w, h, 0.02, std(0x3b2c22, 0.8), 0);
         back.position.set(0, h / 2, -d / 2 + 0.01);
         g.add(back);
+      } else {
+        // Metall javon: orqa «X» tortqilar va oyoq taglamalari
+        const span = f.w - 0.06;
+        const rise = h - 0.3;
+        for (const dir of [-1, 1]) {
+          const brace = box(Math.hypot(span, rise), 0.025, 0.012, post, 0);
+          brace.rotation.z = dir * Math.atan2(rise, span);
+          brace.position.set(0, h / 2, -d / 2 + 0.01);
+          g.add(brace);
+          const pad = box(0.1, 0.02, d + 0.02, std(0x1b2230, 0.7), 0);
+          pad.position.set(dir * (f.w / 2 - 0.02), 0.01, 0);
+          g.add(pad);
+        }
       }
       for (let row = 0; row <= rows; row++) {
         const y = 0.06 + (row * (h - 0.09)) / rows;
@@ -178,11 +209,19 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
           const n = Math.floor(f.w / 0.36);
           for (let i = 0; i < n; i++, k++) {
             if (k % 8 === 6) continue;
-            const crate = box(0.31, 0.29, 0.34, std([0xc99a63, 0xb98a55, 0xd3aa76, 0x7d8ea3][k % 4]!, 0.85), 0.008);
-            crate.position.set(-f.w / 2 + (f.w / n) * (i + 0.5), y + 0.165, 0.01);
+            // Qutilar balandligi har xil, ba’zilari ozgina burilgan
+            const ch = 0.22 + ((k * 3) % 4) * 0.028;
+            const turn = ((k % 5) - 2) * 0.03;
+            const crate = box(0.3, ch, 0.33, std([0xc99a63, 0xb98a55, 0xd3aa76, 0x7d8ea3][k % 4]!, 0.85), 0);
+            crate.position.set(-f.w / 2 + (f.w / n) * (i + 0.5), y + 0.02 + ch / 2, 0.01);
+            crate.rotation.y = turn;
+            const lid = box(0.315, 0.045, 0.345, crate.material as THREE.Material, 0);
+            lid.position.set(crate.position.x, y + 0.02 + ch, 0.01);
+            lid.rotation.y = turn;
             const label = box(0.14, 0.07, 0.004, std(0xffffff, 0.8), 0);
-            label.position.set(crate.position.x, y + 0.18, 0.183);
-            g.add(crate, label);
+            label.position.set(crate.position.x + Math.sin(turn) * 0.17, y + 0.02 + ch * 0.45, 0.01 + 0.168);
+            label.rotation.y = turn;
+            g.add(crate, lid, label);
           }
         } else {
           for (let x = -f.w / 2 + 0.06; x < f.w / 2 - 0.1; k++) {
@@ -227,16 +266,22 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
       const fabric = M.fabric(new THREE.Color(accent).lerp(new THREE.Color(0xe9e2d6), 0.25).getHex());
       const seat = box(0.72, 0.2, 0.7, fabric, 0.08);
       seat.position.y = 0.38;
-      const back = box(0.76, 0.62, 0.18, fabric, 0.09);
-      back.position.set(0, 0.68, -0.3);
-      back.rotation.x = -0.14;
-      g.add(seat, back);
+      // Suyanchiq tanani quchib turadi, ichida alohida yostiq
+      const back = bentPanel(0.84, 0.66, 0.12, 0.16, fabric);
+      back.position.set(0, 0.7, -0.36);
+      back.rotation.x = -0.16;
+      const rest = box(0.5, 0.42, 0.13, fabric, 0.06);
+      rest.position.set(0, 0.68, -0.25);
+      rest.rotation.x = -0.18;
+      g.add(seat, back, rest);
       for (const sx of [-1, 1]) {
-        const arm = box(0.14, 0.34, 0.66, fabric, 0.07);
+        const arm = tapered(box(0.13, 0.32, 0.64, fabric, 0.06), 0.75, 0.85);
+        arm.rotation.z = -sx * 0.08;
         arm.position.set(sx * 0.38, 0.48, 0);
         g.add(arm);
         for (const sz of [-1, 1]) {
           const leg = cyl(0.02, 0.014, 0.28, M.woodDark(), 8);
+          leg.rotation.set(-sz * 0.14, 0, sx * 0.14);
           leg.position.set(sx * 0.29, 0.14, sz * 0.26);
           g.add(leg);
         }
@@ -268,27 +313,8 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
       g.position.set(f.cx, 0, f.cz);
       return { object: shadowed(g) };
     }
-    case 'planter': {
-      // Past yashil to‘siq: zonalarni ajratadi
-      const f = footprint(item.rect, room);
-      const d = Math.min(f.d, 0.42);
-      const trough = box(f.w, 0.5, d, std(night ? 0x2b3346 : 0xf1ede6, 0.7), 0.03);
-      trough.position.y = 0.25;
-      g.add(trough);
-      const leaves = new THREE.Group();
-      const n = Math.max(3, Math.round(f.w / 0.2));
-      for (let i = 0; i < n; i++) {
-        const bush = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.17 + (i % 3) * 0.03, 1),
-          std([0x4c8752, 0x639a5f, 0x3b7044][(i + seed) % 3]!, 0.9, 0, { flatShading: true }),
-        );
-        bush.position.set(-f.w / 2 + (f.w / n) * (i + 0.5), 0.6 + (i % 2) * 0.09, ((i % 3) - 1) * 0.05);
-        leaves.add(bush);
-      }
-      g.add(leaves);
-      g.position.set(f.cx, 0, f.cz);
-      return { object: shadowed(g) };
-    }
+    case 'planter':
+      return buildPlanter(item, room, seed);
     case 'turnstile': {
       const f = footprint(item.rect, room);
       const steel = std(0xc7ccd4, 0.28, 0.75);
@@ -296,18 +322,23 @@ export function buildExtraDecor(item: DecorItem, room: RoomDefinition, seed: num
       const gap = (f.w - 0.22) / (posts - 1);
       for (let i = 0; i < posts; i++) {
         const x = -f.w / 2 + 0.11 + gap * i;
-        const body = box(0.22, 0.95, Math.max(0.7, f.d), steel, 0.05);
+        const body = slab(0.22, 0.95, Math.max(0.7, f.d), 0.1, steel);
+        const plate = slab(0.3, 0.02, Math.max(0.7, f.d) + 0.06, 0.13, std(0x3a4354, 0.5, 0.5));
+        plate.position.set(x, 0.01, 0);
         body.position.set(x, 0.475, 0);
-        const top = box(0.2, 0.03, Math.max(0.66, f.d - 0.04), std(0x141925, 0.25, 0.3), 0.01);
+        const top = slab(0.2, 0.03, Math.max(0.66, f.d - 0.04), 0.09, std(0x141925, 0.25, 0.3));
         top.position.set(x, 0.965, 0);
         const lamp = box(0.09, 0.012, 0.16, new THREE.MeshBasicMaterial({ color: i % 2 ? 0x34d399 : 0xfb7185, toneMapped: false }), 0);
         lamp.position.set(x, 0.985, 0.12);
-        g.add(body, top, lamp);
+        g.add(plate, body, top, lamp);
         if (i === posts - 1) break;
         for (const side of [0, 1]) {
-          const wing = box(gap / 2 - 0.16, 0.5, 0.025, std(0xbfe3f5, 0.08, 0.1, { transparent: true, opacity: 0.5 }), 0.01);
+          const wing = box(gap / 2 - 0.16, 0.5, 0.025, std(0x8fc3e0, 0.08, 0.1, { transparent: true, opacity: 0.62 }), 0.01);
           wing.position.set(x + 0.13 + (gap / 2 - 0.16) / 2 + side * (gap / 2 - 0.1), 0.68, 0);
-          g.add(wing);
+          // Metall qirra: shisha qanot uzoqdan ham ko‘rinadi
+          const edge = box(gap / 2 - 0.16, 0.025, 0.035, steel, 0.008);
+          edge.position.set(wing.position.x, 0.94, 0);
+          g.add(wing, edge);
         }
       }
       g.position.set(f.cx, 0, f.cz);

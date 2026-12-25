@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rect, RoomDefinition } from '../../types/models';
 import { toX, toZ, wallY } from './space';
 import { addGrain, GRAIN, grainOf, grained } from './surface';
@@ -47,6 +47,60 @@ export function box(w: number, h: number, d: number, mat: THREE.Material, r = 0.
 export function cyl(rt: number, rb: number, h: number, mat: THREE.Material, seg = 24): THREE.Mesh {
   return new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
 }
+
+/** Tepadan qaraganda burchaklari yumaloq taxta (peshtaxta, majlis stoli, o‘rindiq) */
+export function slab(w: number, h: number, d: number, radius: number, mat: THREE.Material): THREE.Mesh {
+  const bevel = Math.min(0.012, h / 3);
+  const x = w / 2 - bevel;
+  const z = d / 2 - bevel;
+  const r = Math.min(radius, x - 0.001, z - 0.001);
+  const shape = new THREE.Shape()
+    .moveTo(-x + r, -z)
+    .lineTo(x - r, -z)
+    .absarc(x - r, -z + r, r, -Math.PI / 2, 0)
+    .lineTo(x, z - r)
+    .absarc(x - r, z - r, r, 0, Math.PI / 2)
+    .lineTo(-x + r, z)
+    .absarc(-x + r, z - r, r, Math.PI / 2, Math.PI)
+    .lineTo(-x, -z + r)
+    .absarc(-x + r, -z + r, r, Math.PI, Math.PI * 1.5);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: h - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 8 });
+  geo.translate(0, 0, bevel - h / 2);
+  geo.rotateX(-Math.PI / 2);
+  return new THREE.Mesh(toCreasedNormals(geo, 0.6), mat);
+}
+
+/** Yoysimon panel (stul suyanchig‘i): chetlari `bend` metrga +z tomonga egiladi */
+export function bentPanel(w: number, h: number, t: number, bend: number, mat: THREE.Material): THREE.Mesh {
+  const geo = new THREE.BoxGeometry(w, h, t, 10, 6, 1);
+  const pos = geo.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const k = pos.getX(i) / (w / 2);
+    const v = pos.getY(i) / (h / 2);
+    // Yuqori va pastki qirralar chetga qarab yumaloqlanadi
+    pos.setY(i, pos.getY(i) * (1 - 0.16 * k ** 4));
+    pos.setX(i, pos.getX(i) * (1 - 0.08 * v ** 4));
+    pos.setZ(i, pos.getZ(i) + bend * k * k);
+  }
+  return new THREE.Mesh(toCreasedNormals(geo, 0.6), mat);
+}
+
+/** Pastga toraygan shakl: pastki qirra `kx`, `kz` marta kichik */
+export function tapered(mesh: THREE.Mesh, kx: number, kz: number): THREE.Mesh {
+  const geo = mesh.geometry;
+  geo.computeBoundingBox();
+  const { min, max } = geo.boundingBox!;
+  const pos = geo.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const down = (max.y - pos.getY(i)) / (max.y - min.y);
+    pos.setX(i, pos.getX(i) * (1 - down * (1 - kx)));
+    pos.setZ(i, pos.getZ(i) * (1 - down * (1 - kz)));
+  }
+  return mesh;
+}
+
+/** Obyektlar turadigan yuzalar balandligi (m): jihoz shakli o‘zgarsa ham saqlanadi */
+export const SURFACE_Y = { desk: 0.79, table: 0.73, meetingTable: 0.77, kitchen: 0.94, coffeeTable: 0.44, counter: 1.08 } as const;
 
 /** Pol jihozi uchun 2D to‘rtburchakdan 3D «iz» */
 export function footprint(rect: Rect, room: RoomDefinition) {
