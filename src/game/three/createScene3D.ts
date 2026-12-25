@@ -13,6 +13,7 @@ import { buildDecor, buildHotspot, type BuiltHotspot } from './builders';
 import { CharacterRig } from './characterRig';
 import { contactShadow, mergeStatic, type Animator } from './kit';
 import { audioManager } from '../audio';
+import { wardrobeStats } from '../wardrobe';
 import { FOOTSTEP_CADENCE } from '../audio/audioConfig';
 import type { LoopHandle, LoopId } from '../audio/audioTypes';
 import { buildAtmosphere, Bursts } from './fx';
@@ -715,6 +716,19 @@ export function createScene(container: HTMLElement, bridge: GameBridge): () => v
     const end = path[path.length - 1];
     if (end) bursts.ripple(toX(end.x), toZ(end.y, room));
   };
+  // Faqat ishlab chiqishda: xona og‘irligini o‘lchash (docs/PROJECT-OPTIMIZATION.md)
+  if (import.meta.env.DEV) {
+    const stats = () => {
+      const { info } = renderer;
+      info.autoReset = false;
+      info.reset();
+      composer.render(0);
+      const { calls, triangles } = info.render;
+      info.autoReset = true;
+      return { room: room?.id, calls, triangles, geometries: info.memory.geometries, textures: info.memory.textures, quality: governor.current, wardrobe: wardrobeStats() };
+    };
+    (window as unknown as { __scene?: { stats: typeof stats } }).__scene = { stats };
+  }
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);

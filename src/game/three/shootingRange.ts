@@ -5,6 +5,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { isLowPowerDevice } from '../../app/device';
+import { buildCreature, SPECIES, type Creature, type Mood, type Species } from './creatures';
 import { FrameGovernor, qualityLadder, shouldRenderFrame } from './quality';
 import * as tex from './textures';
 
@@ -31,8 +32,11 @@ export interface Range {
   /** Ketma-ket uchib keladigan nishonlar */
   launchWave(targets: RangeTarget[], pace: { travel: number; interval: number }): void;
   mark(id: string, tone: 'good' | 'bad' | 'dim'): void;
-  /** Qalqon chaqnashi va uchqunlar */
-  feedback(id: string, good: boolean): void;
+  /** Qalqon chaqnashi va uchqunlar. `hidden` — nishon ichidan chiqadigan jonzot (faqat qarordan keyin aytiladi) */
+  feedback(id: string, good: boolean, hidden?: Species): void;
+  /** Javob taxtalari yonidagi raqib: to‘g‘ri javobda yo‘q qilinadi, xatoda kuladi */
+  setRival(species: Species): void;
+  rivalReact(good: boolean): void;
   shootSlot(slot: number): void;
   setPaused(paused: boolean): void;
   dispose(): void;
@@ -245,6 +249,33 @@ function buildHall(scene: THREE.Scene, low: boolean): (t: number, dt: number) =>
   };
 }
 
+interface Roamer {
+  creature: Creature;
+  seed: number;
+  side: number;
+  floor: boolean;
+}
+
+/** Zal oxirida kezib yuradigan jonzotlar: nishonlardan uzoqda, matnni to‘smaydi */
+function buildRoamers(scene: THREE.Scene, low: boolean): (t: number) => void {
+  const list = SPECIES.slice(0, low ? 2 : 5).map((species, i): Roamer => {
+    const creature = buildCreature(species);
+    creature.group.scale.setScalar(1.5);
+    scene.add(creature.group);
+    return { creature, seed: i * 1.9, side: i % 2 ? 1 : -1, floor: species === 'worm' || species === 'trojan' };
+  });
+  return (t) => {
+    list.forEach((r, i) => {
+      const { group } = r.creature;
+      const x = r.side * (5.4 + Math.sin(t * 0.35 + r.seed) * 1.3);
+      const z = -13 - i * 1.9 + Math.sin(t * 0.22 + r.seed) * 1.5;
+      group.position.set(x, r.floor ? -2.6 : -0.6 + Math.sin(t * 0.8 + r.seed) * 0.7 + (i % 3), z);
+      group.rotation.y = Math.cos(t * 0.35 + r.seed) * 0.7 * r.side;
+      r.creature.update(t + r.seed, 'idle');
+    });
+  };
+}
+
 /** Qalqon nuri qurilmasi: qurol emas — aylanuvchi halqali energiya manbai */
 function buildEmitter(): { group: THREE.Group; ring: THREE.Mesh; core: THREE.MeshBasicMaterial } {
   const group = new THREE.Group();
@@ -292,6 +323,7 @@ export function createRange(container: HTMLElement, events: RangeEvents, reduced
   key.position.set(2, 4, 5);
   scene.add(key);
   const animateHall = buildHall(scene, low);
+  const animateRoamers = buildRoamers(scene, low);
   const emitter = buildEmitter();
   scene.add(emitter.group);
 
@@ -324,6 +356,7 @@ export function createRange(container: HTMLElement, events: RangeEvents, reduced
   let pace = { travel: 8, interval: 2.5 };
   let sinceLaunch = Infinity;
   let paused = false;
+  let rival: { creature: Creature; mood: Mood; age: number; dead: boolean } | null = null;
   let shieldFlash = 0;
   let recoil = 0;
   let time = 0;
@@ -440,6 +473,64 @@ export function createRange(container: HTMLElement, events: RangeEvents, reduced
     });
   };
 
+  /** Nishondan sakrab chiqqan jonzot: urilgan bo‘lsa — nur ichida yo‘q bo‘ladi, o‘tib ketgan bo‘lsa — kulib qochadi */
+  const release = (species: Species, at: THREE.Vector3, defeated: boolean) => {
+    const creature = buildCreature(species);
+    const start = at.clone();
+    start.z += 0.7;
+    let popped = false;
+    addEffect(creature.group, defeated ? 1 : 1.5, (k) => {
+      const t = time;
+      const calm = reducedMotion ? 0 : 1;
+      if (defeated) {
+        creature.group.position.set(start.x + Math.sin(t * 55) * 0.07 * calm, start.y + k * 0.35, start.z);
+        creature.group.rotation.z = Math.sin(t * 40) * 0.15 * calm;
+        creature.group.scale.setScalar(k < 0.2 ? 0.3 + k * 6 : k < 0.72 ? 1.5 : Math.max(0.001, 1.5 * (1 - (k - 0.72) / 0.28)));
+        if (k > 0.72 && !popped) {
+          popped = true;
+          shards(creature.group.position, COLORS.good);
+        }
+      } else {
+        // Qalqonga uriladi, kuladi va yuqoriga qochadi — pastdagi izohni to‘smaydi
+        const leave = Math.max(0, (k - 0.55) / 0.45);
+        creature.group.position.set(start.x * (1 - leave * 0.4), start.y + Math.abs(Math.sin(k * 14)) * 0.16 * calm + leave * leave * 4, start.z);
+        creature.group.rotation.y = leave * 5 * calm;
+        creature.group.scale.setScalar(Math.min(1, k * 8) * 1.15);
+      }
+      creature.update(reducedMotion ? 0 : t, defeated ? 'hurt' : 'laugh');
+    });
+  };
+
+  const dropRival = () => {
+    if (rival) disposeOf(rival.creature.group);
+    rival = null;
+  };
+
+  const animateRival = (dt: number) => {
+    if (!rival) return;
+    rival.age += dt;
+    const { group } = rival.creature;
+    const portrait = camera.aspect < PORTRAIT_ASPECT;
+    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * -BOARD_Z;
+    const calm = reducedMotion ? 0 : 1;
+    const size = (portrait ? 0.62 : Math.min(1.5, Math.max(0.9, (half - 5.2) * 1.4))) * Math.min(1, rival.age * 3 + 0.1);
+    // Keng ekranda taxtalarning chap yonida, tor ekranda pastki burchakda
+    if (portrait) group.position.set(-half + 0.6, -3.05, BOARD_Z + 0.4);
+    else group.position.set(-(half + 5.85) / 2, -0.2, BOARD_Z);
+    group.position.y += Math.sin(time * 1.6) * 0.14 * calm;
+    if (rival.mood === 'laugh') group.position.y += Math.abs(Math.sin(time * 9)) * 0.18 * calm;
+    if (rival.mood === 'hurt') group.position.x += Math.sin(time * 55) * 0.07 * calm;
+    const grow = rival.mood === 'laugh' ? 1.18 : 1;
+    const dying = rival.dead ? Math.max(0.001, 1 - rival.age / 0.9) : 1;
+    group.scale.setScalar(size * grow * dying);
+    group.rotation.y = portrait ? 0.3 : 0.45;
+    rival.creature.update(reducedMotion ? 0 : time, rival.mood);
+    if (rival.dead && rival.age >= 0.9) {
+      shards(group.position, COLORS.good);
+      dropRival();
+    }
+  };
+
   const shoot = (point: THREE.Vector3, entry: Entry | null) => {
     aim.copy(point);
     recoil = 1;
@@ -505,6 +596,8 @@ export function createRange(container: HTMLElement, events: RangeEvents, reduced
   const step = (dt: number) => {
     time += dt;
     animateHall(time, reducedMotion ? 0 : dt);
+    animateRoamers(reducedMotion ? 0 : time);
+    animateRival(dt);
 
     if (queue.length > 0) {
       sinceLaunch += dt;
@@ -527,13 +620,15 @@ export function createRange(container: HTMLElement, events: RangeEvents, reduced
       }
     }
 
-    effects = effects.filter((f) => {
+    // Effekt ichida yangi effekt tug‘ilishi mumkin (urilish → uchqunlar): u yangi ro‘yxatga tushadi
+    const running = effects;
+    effects = [];
+    for (const f of running) {
       f.age += dt;
       f.update(Math.min(1, f.age / f.life), dt);
-      if (f.age < f.life) return true;
-      disposeOf(f.obj);
-      return false;
-    });
+      if (f.age < f.life) effects.push(f);
+      else disposeOf(f.obj);
+    }
 
     recoil = Math.max(0, recoil - dt * 7);
     emitter.group.lookAt(muzzle.clone().multiplyScalar(2).sub(aim));
@@ -590,17 +685,31 @@ export function createRange(container: HTMLElement, events: RangeEvents, reduced
       if (tone === 'good' && !reducedMotion) e.spin = Math.PI * 2;
       if (tone === 'bad') e.shake = 1;
     },
-    feedback(id, good) {
+    feedback(id, good, hidden) {
       const e = entries.get(id);
       if (!e) return;
       const color = good ? COLORS.good : COLORS.bad;
       shards(e.group.position, color);
+      if (hidden) release(hidden, e.group.position, good);
       if (!e.moving) return;
       if (e.age >= pace.travel) {
         (shield.material as THREE.MeshBasicMaterial).color.setHex(color);
         shieldFlash = 1;
       }
       remove(e);
+    },
+    setRival(species) {
+      dropRival();
+      const creature = buildCreature(species);
+      scene.add(creature.group);
+      rival = { creature, mood: 'idle', age: 0, dead: false };
+    },
+    rivalReact(good) {
+      if (!rival) return;
+      rival.mood = good ? 'hurt' : 'laugh';
+      if (!good) return;
+      rival.dead = true;
+      rival.age = 0;
     },
     shootSlot(slot) {
       const id = slots[slot];

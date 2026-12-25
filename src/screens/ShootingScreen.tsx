@@ -4,9 +4,10 @@ import { useReducedMotion, useScreenHeading } from '../app/hooks';
 import { useGameStore } from '../app/store';
 import { MYTHS } from '../content/quiz/myths';
 import { QUIZ_QUESTIONS, type QuizQuestion } from '../content/quiz/questions';
-import { THREAT_KINDS, THREATS, type ThreatItem } from '../content/quiz/threats';
+import { THREAT_KINDS, THREATS, type ThreatItem, type ThreatKind } from '../content/quiz/threats';
 import { quiz, range as t } from '../content/uz/extra';
 import { playGameAudio } from '../game/audio/audioEvents';
+import { SPECIES, type Species } from '../game/three/creatures';
 import { createRange, type Range, type RangeEvents, type RangeTarget } from '../game/three/shootingRange';
 import { answerQuestion, buildQuizResult, createQuizSession, currentQuestion, nextQuestion, type QuizResult } from '../quiz/engine';
 import { buildHuntResult, createHunt, HUNT_ID, huntMistakes, judge, startWave, WAVE_PACE, type HuntState } from '../quiz/hunt';
@@ -35,6 +36,8 @@ const QUESTION_MODES: Record<'answers' | 'myths', { id: string; pool: QuizQuesti
   answers: { id: 'nishon-javob-v1', pool: QUIZ_QUESTIONS, count: 8 },
   myths: { id: 'nishon-afsona-v1', pool: MYTHS, count: 10 },
 };
+/** Tahdid turi → ichidan chiqadigan jonzot */
+const CREATURE_OF: Record<ThreatKind, Species> = { message: 'phisher', file: 'trojan', web: 'worm', call: 'spy', habit: 'virus' };
 const quizIdOf = (mode: ModeId) => (mode === 'hunt' ? HUNT_ID : QUESTION_MODES[mode].id);
 const threatMistake = (i: ThreatItem): Mistake => ({ id: i.id, icon: THREAT_KINDS[i.kind].icon, title: i.text, answer: i.threat ? t.isBad : t.isSafe, why: i.why });
 
@@ -261,7 +264,9 @@ function HuntPlay({ onFinish, onExit }: PlayProps) {
     const correct = next.verdicts[id]!.correct;
     // Xavfsiz nishon jimgina o‘tadi: tovush faqat harakat yoki xato uchun
     if (shot || !correct) playGameAudio({ type: 'quizAnswer', correct });
-    range?.feedback(id, correct);
+    const target = wave.find((i) => i.id === id)!;
+    // Jonzot faqat qarordan keyin ko‘rinadi: nishonlar oldindan bir xil
+    range?.feedback(id, correct, target.threat ? CREATURE_OF[target.kind] : undefined);
     setLastId(id);
     setState(next);
   };
@@ -403,12 +408,14 @@ function QuestionPlay({ mode, onFinish, onExit }: PlayProps & { mode: 'answers' 
 
   useEffect(() => {
     range?.showBoard(sq.options.map((o) => ({ id: o.id, text: o.text })));
-  }, [range, sq.options]);
+    range?.setRival(SPECIES[state.index % SPECIES.length]!);
+  }, [range, sq.options, state.index]);
 
   useEffect(() => {
     if (!range || !answer) return;
     for (const o of sq.options) range.mark(o.id, o.id === q.correct ? 'good' : o.id === answer.choice ? 'bad' : 'dim');
     range.feedback(answer.choice, answer.correct);
+    range.rivalReact(answer.correct);
   }, [range, answer, sq.options, q.correct]);
 
   useEffect(() => {

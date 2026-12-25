@@ -2,7 +2,7 @@
 
 ## Scope and evidence
 
-This is a code-based optimization review, not a benchmark report. No production traces, bundle analyzer output, or target-device timing was available. Measure the proposed hot paths before making changes that add complexity or alter assets.
+This started as a code-based review. The “Measured” notes below were added on 2026-12-25 from a fast development computer; no low-power office PC or phone has been measured yet. In development, `window.__scene.stats()` reports draw calls, triangles, textures, quality level, and wardrobe cache sizes for the open room.
 
 ## Existing optimizations to preserve
 
@@ -34,6 +34,8 @@ These systems are useful foundations. Do not remove them for a broad rewrite wit
 
 **Acceptance:** no visual seams or baseline jitter; frame count and order remain correct; startup time and transferred bytes improve on the target device. Keep the runtime extractor until all consumers have verified replacements.
 
+**Done (2026-12-25):** each base sheet is analysed once and shared by the player and every outfit (`baseIdle`, `baseFrames` in `wardrobe.ts`); mask widening is separable (`dilate`), which cut extraction from 30–54 ms to 16–41 ms per sheet; outfit frames are recoloured in slices, so the longest block while recolouring one walk set is about 12 ms. All nine outfits were compared pixel by pixel with the previous code: no differences. Preprocessed frame files are not needed unless a low-power device still pauses.
+
 ### 3. Keep the NPC wardrobe cache bounded and observable
 
 **Observation:** dressed images, portraits, and walking frames are cached by base character and outfit. `COLLEAGUES` currently has a finite set, so this is bounded in normal gameplay, but adding many variants increases both canvas work and retained memory.
@@ -41,6 +43,8 @@ These systems are useful foundations. Do not remove them for a broad rewrite wit
 **Proposal:** add a development-only cache-size diagnostic before adding a large outfit catalog. If memory grows materially, deduplicate outfit keys, create a small LRU for derived canvases, and avoid recoloring the same base/outfit twice. Keep source assets immutable.
 
 **Acceptance:** repeated use of the same outfit hits the cache; revisiting missions does not grow the cache beyond the finite supported variant set; no portrait/frame mismatch occurs after eviction and regeneration.
+
+**Measured:** revisiting a mission leaves the cache and texture counts unchanged. The set is bounded by the nine outfits (each on at most two bases), so no LRU is needed.
 
 ### 4. Watch room mesh and texture growth
 
@@ -50,6 +54,8 @@ These systems are useful foundations. Do not remove them for a broad rewrite wit
 
 **Acceptance:** all hotspots remain visually distinguishable and reachable, shadows remain correct after room changes, and frame time meets the existing project target on representative devices.
 
+**Measured (all passes, people included):** 95–137 draw calls and 40,000–77,000 triangles per room, 46–50 textures. The café (137 calls) and the lobby (77,000 triangles) are the heaviest. No room needs reduction now.
+
 ### 5. Keep asset delivery intentional
 
 **Observation:** character and room art is imported through Vite. Character art already uses WebP runtime copies with PNG originals retained. Static imports create build references, but actual request timing depends on when the browser needs each image URL. New high-resolution transparent art can still increase transfer and decode costs.
@@ -58,11 +64,15 @@ These systems are useful foundations. Do not remove them for a broad rewrite wit
 
 **Acceptance:** title/map do not fetch scene-only walk sheets prematurely; the chosen character’s scene assets load before movement is enabled; transparent edges remain clean.
 
+**Verified:** the title requests only the four portraits and the map only the selected one. Walk sheets load with the mission.
+
 ### 6. Keep dependency and lockfile state clear
 
 **Observation:** the repository declares Bun as the package manager while multiple lockfile formats are present. More than one active lockfile can make local and CI dependency resolution diverge.
 
 **Proposal:** confirm the CI/install path, designate Bun’s current lockfile as canonical, and remove stale lockfiles only as an intentional maintenance change. Do not hand-edit lockfiles.
+
+**Finding:** `bun.lock`, the file current Bun reads, was missing `@typesafe-ai/sdk` and `prettier`; it was regenerated with `bun install --lockfile-only` and no other version changed. `bun.lockb` and `package-lock.json` are redundant and can be deleted once the owner agrees.
 
 **Acceptance:** a clean install using the documented package manager produces the same dependency graph in local development and CI.
 

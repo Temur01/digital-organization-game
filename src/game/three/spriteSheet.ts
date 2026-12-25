@@ -140,6 +140,31 @@ function overlaps(a: Component, b: Component, pad: number) {
   return a.minX - pad <= b.maxX && a.maxX + pad >= b.minX && a.minY - pad <= b.maxY && a.maxY + pad >= b.minY;
 }
 
+/** Niqobni har tomonga `r` px kengaytiradi: avval qatorlar, keyin ustunlar (kvadrat yadro bilan bir xil natija, ancha tez) */
+export function dilate(mask: Uint8Array, w: number, h: number, r: number): Uint8Array {
+  const rows = new Uint8Array(w * h);
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    let reach = -1;
+    for (let x = 0; x < w + r; x++) {
+      if (x < w && mask[y * w + x]) reach = x + r;
+      const at = x - r;
+      if (at >= 0 && reach >= x) rows[y * w + at] = 1;
+      if (x < w && reach >= x) rows[y * w + x] = 1;
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let reach = -1;
+    for (let y = 0; y < h + r; y++) {
+      if (y < h && rows[y * w + x]) reach = y + r;
+      const at = y - r;
+      if (at >= 0 && reach >= y) out[at * w + x] = 1;
+      if (y < h && reach >= y) out[y * w + x] = 1;
+    }
+  }
+  return out;
+}
+
 /** Figura niqobidan (bir nechta komponent) toza canvas yasaydi — asl yumshoq chetlar saqlanadi */
 function renderFigure(data: Uint8ClampedArray, w: number, parts: Component[]) {
   const minX = Math.min(...parts.map((p) => p.minX)) - SOFT_EDGE;
@@ -148,20 +173,14 @@ function renderFigure(data: Uint8ClampedArray, w: number, parts: Component[]) {
   const maxY = Math.max(...parts.map((p) => p.maxY)) + SOFT_EDGE;
   const bw = maxX - minX + 1;
   const bh = maxY - minY + 1;
-  const mask = new Uint8Array(bw * bh);
+  const solid = new Uint8Array(bw * bh);
   for (const part of parts) {
     for (const p of part.pixels) {
-      const x = (p % w) - minX;
-      const y = Math.floor(p / w) - minY;
-      for (let dy = -SOFT_EDGE; dy <= SOFT_EDGE; dy++) {
-        for (let dx = -SOFT_EDGE; dx <= SOFT_EDGE; dx++) {
-          const xx = x + dx;
-          const yy = y + dy;
-          if (xx >= 0 && yy >= 0 && xx < bw && yy < bh) mask[yy * bw + xx] = 1;
-        }
-      }
+      const x = p % w;
+      solid[((p - x) / w - minY) * bw + x - minX] = 1;
     }
   }
+  const mask = dilate(solid, bw, bh, SOFT_EDGE);
   const canvas = document.createElement('canvas');
   canvas.width = bw;
   canvas.height = bh;

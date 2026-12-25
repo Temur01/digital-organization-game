@@ -215,10 +215,33 @@ function remember<T>(cache: Map<string, Promise<T>>, id: string, make: () => Pro
   return p;
 }
 
+const baseIdleCache = new Map<string, Promise<HTMLCanvasElement>>();
+const baseFramesCache = new Map<string, Promise<Frame[]>>();
+
+/** Asl figura va yurish kadrlari: piksel tahlili qimmat, shuning uchun qahramon va barcha kiyimlar uchun bir marta. O‘zgartirilmaydi! */
+export const baseIdle = (base: CharacterId) => remember(baseIdleCache, base, async () => cleanSingle(await loadImage(CHARACTERS[base].art)));
+export const baseFrames = (base: CharacterId) => remember(baseFramesCache, base, async () => extractFrames(await loadImage(CHARACTERS[base].walkSheet)));
+
+function copy(source: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = source.width;
+  c.height = source.height;
+  c.getContext('2d')!.drawImage(source, 0, 0);
+  return c;
+}
+
+/** Kesh o‘lchamlari: kiyimlar soni chekli, xonalar qayta ochilganda o‘smasligi kerak (dev’da window.__scene.stats()) */
+export const wardrobeStats = () => ({
+  outfits: dressedCache.size,
+  walkSets: framesCache.size,
+  portraits: portraitCache.size,
+  baseSheets: baseFramesCache.size,
+});
+
 /** Turgan holat: ko‘zi ochiq va yumilgan */
 export function dress(base: CharacterId, outfit?: Outfit): Promise<Dressed> {
   return remember(dressedCache, key(base, outfit), async () => {
-    const open = cleanSingle(await loadImage(CHARACTERS[base].art));
+    const open = copy(await baseIdle(base));
     if (outfit) recolour(open, base, outfit);
     const closed = closeEyes(open, base);
     if (outfit) for (const c of [open, closed]) drawAccessories(c, base, outfit);
@@ -229,9 +252,17 @@ export function dress(base: CharacterId, outfit?: Outfit): Promise<Dressed> {
 /** Shu kiyimdagi yurish kadrlari */
 export function dressFrames(base: CharacterId, outfit?: Outfit): Promise<Frame[]> {
   return remember(framesCache, key(base, outfit), async () => {
-    const frames = extractFrames(await loadImage(CHARACTERS[base].walkSheet));
-    if (outfit) for (const f of frames) recolour(f.canvas, base, outfit);
-    return frames;
+    const source = await baseFrames(base);
+    if (!outfit) return source;
+    const out: Frame[] = [];
+    for (const f of source) {
+      const canvas = copy(f.canvas);
+      recolour(canvas, base, outfit);
+      out.push({ ...f, canvas });
+      // Har kadrdan keyin brauzerga navbat beramiz: kuchsiz kompyuterda sahna qotib qolmaydi
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    return out;
   });
 }
 

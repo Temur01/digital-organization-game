@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Character, Direction } from '../../types/models';
 import { applyFigure, disposeFigure, figureMaterial, figureTextures, floorShadow, type FigureTextures } from './figure';
-import { cleanSingle, extractFrames, loadImage, type Frame } from './spriteSheet';
+import { baseFrames, baseIdle } from '../wardrobe';
+import type { Frame } from './spriteSheet';
 import { strideRate, WALK_SPEED } from './locomotion';
 import * as tex from './textures';
 
@@ -25,22 +26,15 @@ interface RigArt {
   frames: Frame[];
 }
 
-/** Piksel tahlili qimmat: har qahramon uchun bir marta bajariladi (qayta boshlash tez bo‘ladi) */
-const artCache = new Map<string, Promise<RigArt>>();
-
-function loadArt(character: Character): Promise<RigArt> {
-  const cached = artCache.get(character.id);
-  if (cached) return cached;
-  const pending = Promise.all([
-    loadImage(character.art),
-    loadImage(character.walkSheet).catch((err: unknown) => {
+async function loadArt(character: Character): Promise<RigArt> {
+  const [idle, frames] = await Promise.all([
+    baseIdle(character.id),
+    baseFrames(character.id).catch((err: unknown) => {
       console.warn('[scene] yurish kadrlari yuklanmadi', err);
-      return null;
+      return [];
     }),
-  ]).then(([idleImg, sheetImg]) => ({ idle: cleanSingle(idleImg), frames: sheetImg ? extractFrames(sheetImg) : [] }));
-  artCache.set(character.id, pending);
-  pending.catch(() => artCache.delete(character.id));
-  return pending;
+  ]);
+  return { idle, frames };
 }
 
 const damp = (current: number, target: number, rate: number, dt: number) => current + (target - current) * (1 - Math.exp(-rate * dt));

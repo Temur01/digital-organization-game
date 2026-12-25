@@ -63,7 +63,7 @@ Sign-in flow: register (name, position, email, password) or sign in with email +
 
 ### 3D target range
 
-`#/nishon` (opened from the quiz page or the map) is a 3D practice hall with three modes: **Tahdid ovi** (shoot incoming threats, let safe items pass; 3 waves of 8), **To‘g‘ri javobni ur** (shoot the panel with the right answer), and **Haqiqat yoki afsona**. Mouse, touch, and number keys work; "Ro‘yxat rejimi" plays the same content without 3D or time pressure and is used automatically when WebGL is unavailable. Results are practice only and never reach the leaderboard. Hunt items live in `src/content/quiz/threats.ts`.
+`#/nishon` (opened from the quiz page or the map) is a 3D practice hall with three modes: **Tahdid ovi** (shoot incoming threats, let safe items pass; 3 waves of 8), **To‘g‘ri javobni ur** (shoot the panel with the right answer), and **Haqiqat yoki afsona**. Mouse, touch, and number keys work; "Ro‘yxat rejimi" plays the same content without 3D or time pressure and is used automatically when WebGL is unavailable. Results are practice only and never reach the leaderboard. Animated virus creatures burst out of threats after the player decides, taunt from beside the answer panels, and roam the back of the hall (`src/game/three/creatures.ts`). Hunt items live in `src/content/quiz/threats.ts`.
 
 ## Organization customization
 
